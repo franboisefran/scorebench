@@ -1,0 +1,82 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Actions\Evaluation;
+
+use App\Domain\Evaluation\Data\AllocationSubmission;
+use App\Domain\Evaluation\Exceptions\EvaluationWorkflowException;
+use App\Domain\Evaluation\Services\EvaluatorAllocator;
+use App\Enums\AssignmentStatus;
+use App\Enums\ChallengeStatus;
+use App\Enums\UserRole;
+use App\Models\Challenge;
+use App\Models\EvaluationAssignment;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
+
+final readonly class AllocateChallengeEvaluatorsAction
+{
+    public function __construct(
+        private EvaluatorAllocator $allocator,
+    ) {}
+
+    /**
+     * @return Collection<int, EvaluationAssignment>
+     */
+    public function execute(Challenge $challenge): Collection
+    {
+        if (! in_array($challenge->status, [ChallengeStatus::OPEN, ChallengeStatus::EVALUATING], true)) {
+            throw EvaluationWorkflowException::challengeNotReadyForAllocation($challenge->status);
+        }
+
+        $evaluatorIds = $challenge->evaluators()
+            ->where('users.role', UserRole::EVALUATOR->value)
+            ->pluck('users.id')
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->values()
+            ->all();
+
+        $submissions = $challenge->submissions()
+            ->with('assignments:id,submission_id,evaluator_id')
+            ->orderBy('id')
+            ->get();
+
+        $allocationSubmissions = $submissions
+            ->map(static fn ($submission): AllocationSubmission => new AllocationSubmission(
+                submissionId: $submission->id,
+                existingEvaluatorIds: $submission->assignments
+                    ->pluck('evaluator_id')
+                    ->map(static fn (mixed $id): int => (int) $id)
+                    ->values()
+                    ->all(),
+            ))
+            ->values()
+            ->all();
+
+        $planned = $this->allocator->allocate(
+            submissions: $allocationSubmissions,
+            evaluatorIds: $evaluatorIds,
+            evaluatorsPerSubmission: $challenge->evaluators_per_submission,
+        );
+
+        return DB::transaction(function () use ($challenge, $planned): Collection {
+            $created = new Collection;
+
+            foreach ($planned as $item) {
+                $created->push(EvaluationAssignment::create([
+                    'challenge_id' => $challenge->id,
+                    'submission_id' => $item->submissionId,
+                    'evaluator_id' => $item->evaluatorId,
+                    'status' => AssignmentStatus::PENDING,
+                ]));
+            }
+
+            if ($challenge->status === ChallengeStatus::OPEN && $created->isNotEmpty()) {
+                $challenge->update(['status' => ChallengeStatus::EVALUATING]);
+            }
+
+            return $created;
+        });
+    }
+}
