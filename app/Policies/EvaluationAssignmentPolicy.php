@@ -34,4 +34,9 @@ class EvaluationAssignmentPolicy
 
         return $assignment->challenge->status === ChallengeStatus::EVALUATING;
     }
+
+    public function viewAny(User $user): bool
+    {
+        return $user->isAdmin() || $user->isEvaluator();
+    }
 }

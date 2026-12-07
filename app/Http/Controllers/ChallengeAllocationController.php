@@ -1,0 +1,31 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers;
+
+use App\Actions\Evaluation\AllocateChallengeEvaluatorsAction;
+use App\Domain\Evaluation\Exceptions\EvaluationWorkflowException;
+use App\Domain\Evaluation\Exceptions\InvalidAllocationException;
+use App\Models\Challenge;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
+
+class ChallengeAllocationController extends Controller
+{
+    public function __invoke(
+        Challenge $challenge,
+        AllocateChallengeEvaluatorsAction $allocateEvaluators,
+    ): RedirectResponse {
+        Gate::authorize('allocate', $challenge);
+
+        try {
+            $allocateEvaluators->execute($challenge);
+        } catch (EvaluationWorkflowException|InvalidAllocationException $exception) {
+            throw ValidationException::withMessages(['allocation' => $exception->getMessage()]);
+        }
+
+        return to_route('challenges.show', $challenge);
+    }
+}

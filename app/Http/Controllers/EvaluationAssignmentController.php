@@ -1,0 +1,163 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers;
+
+use App\Actions\Evaluation\SubmitEvaluationAction;
+use App\Domain\Evaluation\Exceptions\EvaluationWorkflowException;
+use App\Domain\Evaluation\Exceptions\InvalidFormulaException;
+use App\Enums\AssignmentStatus;
+use App\Http\Requests\Evaluations\SubmitEvaluationRequest;
+use App\Models\EvaluationAssignment;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class EvaluationAssignmentController extends Controller
+{
+    public function index(Request $request): Response
+    {
+        Gate::authorize('viewAny', EvaluationAssignment::class);
+
+        $user = $request->user();
+
+        $query = EvaluationAssignment::query()
+            ->with([
+                'challenge:id,title,slug,status',
+                'submission:id,title,candidate_id,submitted_at',
+                'submission.candidate:id,name',
+                'evaluator:id,name',
+            ])
+            ->orderByRaw('CASE WHEN status = ? THEN 0 ELSE 1 END', [AssignmentStatus::PENDING->value])
+            ->latest('id');
+
+        if ($user->isEvaluator()) {
+            $query->where('evaluator_id', $user->id);
+        }
+
+        $assignments = $query->get()->map(static fn (EvaluationAssignment $assignment): array => [
+            'id' => $assignment->id,
+            'status' => $assignment->status->value,
+            'status_label' => $assignment->status->label(),
+            'computed_score' => $assignment->computed_score,
+            'completed_at' => $assignment->completed_at?->toIso8601String(),
+            'challenge' => [
+                'id' => $assignment->challenge->id,
+                'title' => $assignment->challenge->title,
+                'slug' => $assignment->challenge->slug,
+                'status' => $assignment->challenge->status->value,
+                'status_label' => $assignment->challenge->status->label(),
+            ],
+            'submission' => [
+                'id' => $assignment->submission->id,
+                'title' => $assignment->submission->title,
+                'candidate_name' => $assignment->submission->candidate->name,
+                'submitted_at' => $assignment->submission->submitted_at->toIso8601String(),
+            ],
+            'evaluator' => [
+                'id' => $assignment->evaluator->id,
+                'name' => $assignment->evaluator->name,
+            ],
+        ]);
+
+        return Inertia::render('evaluations/index', [
+            'assignments' => $assignments,
+        ]);
+    }
+
+    public function show(Request $request, EvaluationAssignment $assignment): Response
+    {
+        Gate::authorize('view', $assignment);
+
+        $assignment->load([
+            'challenge.criteria',
+            'submission.candidate:id,name',
+            'evaluator:id,name',
+            'scores.criterion:id,key,name',
+        ]);
+
+        return Inertia::render('evaluations/show', [
+            'assignment' => [
+                'id' => $assignment->id,
+                'status' => $assignment->status->value,
+                'status_label' => $assignment->status->label(),
+                'computed_score' => $assignment->computed_score,
+                'feedback' => $assignment->feedback,
+                'completed_at' => $assignment->completed_at?->toIso8601String(),
+                'evaluator' => [
+                    'id' => $assignment->evaluator->id,
+                    'name' => $assignment->evaluator->name,
+                ],
+                'scores' => $assignment->scores->map(static fn ($score): array => [
+                    'criterion_id' => $score->criterion_id,
+                    'criterion_key' => $score->criterion->key,
+                    'criterion_name' => $score->criterion->name,
+                    'score' => $score->score,
+                    'comment' => $score->comment,
+                ]),
+            ],
+            'challenge' => [
+                'id' => $assignment->challenge->id,
+                'title' => $assignment->challenge->title,
+                'slug' => $assignment->challenge->slug,
+                'formula' => $assignment->challenge->formula,
+                'status' => $assignment->challenge->status->value,
+                'status_label' => $assignment->challenge->status->label(),
+                'criteria' => $assignment->challenge->criteria->map(static fn ($criterion): array => [
+                    'id' => $criterion->id,
+                    'name' => $criterion->name,
+                    'key' => $criterion->key,
+                    'min_score' => $criterion->min_score,
+                    'max_score' => $criterion->max_score,
+                    'sort_order' => $criterion->sort_order,
+                ]),
+            ],
+            'submission' => [
+                'id' => $assignment->submission->id,
+                'title' => $assignment->submission->title,
+                'repository_url' => $assignment->submission->repository_url,
+                'notes' => $assignment->submission->notes,
+                'submitted_at' => $assignment->submission->submitted_at->toIso8601String(),
+                'candidate_name' => $assignment->submission->candidate->name,
+            ],
+            'canEvaluate' => $request->user()->can('evaluate', $assignment),
+        ]);
+    }
+
+    public function submit(
+        SubmitEvaluationRequest $request,
+        EvaluationAssignment $assignment,
+        SubmitEvaluationAction $submitEvaluation,
+    ): RedirectResponse {
+        $validated = $request->validated();
+
+        /** @var array<string, float> $scores */
+        $scores = [];
+        foreach ($validated['scores'] as $key => $value) {
+            $scores[(string) $key] = (float) $value;
+        }
+
+        /** @var array<string, ?string> $comments */
+        $comments = [];
+        foreach ($validated['comments'] ?? [] as $key => $value) {
+            $comments[(string) $key] = $value !== null ? (string) $value : null;
+        }
+
+        try {
+            $submitEvaluation->execute(
+                assignment: $assignment,
+                scoresByCriterionKey: $scores,
+                feedback: $validated['feedback'] ?? null,
+                commentsByCriterionKey: $comments,
+            );
+        } catch (EvaluationWorkflowException|InvalidFormulaException $exception) {
+            throw ValidationException::withMessages(['scores' => $exception->getMessage()]);
+        }
+
+        return to_route('evaluations.show', $assignment);
+    }
+}

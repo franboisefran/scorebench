@@ -2,8 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\ChallengeAllocationController;
 use App\Http\Controllers\ChallengeController;
+use App\Http\Controllers\ChallengeRankingController;
 use App\Http\Controllers\ChallengeStatusController;
+use App\Http\Controllers\EvaluationAssignmentController;
+use App\Http\Controllers\SubmissionController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'verified'])->group(function (): void {
@@ -12,4 +16,13 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::post('challenges', [ChallengeController::class, 'store'])->name('challenges.store');
     Route::get('challenges/{challenge:slug}', [ChallengeController::class, 'show'])->name('challenges.show');
     Route::patch('challenges/{challenge:slug}/status', ChallengeStatusController::class)->name('challenges.status.update');
+    Route::post('challenges/{challenge:slug}/allocate', ChallengeAllocationController::class)->name('challenges.allocate');
+    Route::get('challenges/{challenge:slug}/ranking', ChallengeRankingController::class)->name('challenges.ranking');
+
+    Route::post('challenges/{challenge:slug}/submissions', [SubmissionController::class, 'store'])->name('challenges.submissions.store');
+    Route::get('submissions/{submission}', [SubmissionController::class, 'show'])->name('submissions.show');
+
+    Route::get('evaluations', [EvaluationAssignmentController::class, 'index'])->name('evaluations.index');
+    Route::get('evaluations/{assignment}', [EvaluationAssignmentController::class, 'show'])->name('evaluations.show');
+    Route::post('evaluations/{assignment}/submit', [EvaluationAssignmentController::class, 'submit'])->name('evaluations.submit');
 });
