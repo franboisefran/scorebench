@@ -1,0 +1,169 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Enums\ChallengeStatus;
+use App\Models\Challenge;
+use App\Models\User;
+use Inertia\Testing\AssertableInertia as Assert;
+
+beforeEach(function (): void {
+    config()->set('inertia.testing.ensure_pages_exist', false);
+});
+
+it('lists challenges according to user role', function (): void {
+    $admin = User::factory()->admin()->create();
+    $assignedEvaluator = User::factory()->evaluator()->create();
+    $candidate = User::factory()->candidate()->create();
+
+    $draft = Challenge::factory()->create(['status' => ChallengeStatus::DRAFT]);
+    $assignedOpen = Challenge::factory()->open()->create();
+    $unassignedOpen = Challenge::factory()->open()->create();
+
+    $assignedOpen->evaluators()->attach($assignedEvaluator->id);
+
+    $this->actingAs($admin)
+        ->get(route('challenges.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('challenges/index')
+            ->where('canCreate', true)
+            ->has('challenges', 3));
+
+    $this->actingAs($assignedEvaluator)
+        ->get(route('challenges.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('challenges/index')
+            ->where('canCreate', false)
+            ->has('challenges', 1)
+            ->where('challenges.0.id', $assignedOpen->id));
+
+    $this->actingAs($candidate)
+        ->get(route('challenges.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('challenges/index')
+            ->where('canCreate', false)
+            ->has('challenges', 2));
+});
+
+it('allows admin to create a challenge with validated formula and criteria', function (): void {
+    $admin = User::factory()->admin()->create();
+    $evaluators = User::factory()->evaluator()->count(2)->create();
+
+    $response = $this->actingAs($admin)->post(route('challenges.store'), [
+        'title' => 'Desafio Arquitetura Distribuída',
+        'description' => 'Avaliação prática de sistemas concorrentes',
+        'formula' => '(architecture * 0.6) + (tests * 0.4)',
+        'evaluators_per_submission' => 2,
+        'status' => ChallengeStatus::OPEN->value,
+        'criteria' => [
+            ['name' => 'Arquitetura', 'key' => 'architecture', 'min_score' => 0, 'max_score' => 10, 'sort_order' => 1],
+            ['name' => 'Testes', 'key' => 'tests', 'min_score' => 0, 'max_score' => 10, 'sort_order' => 2],
+        ],
+        'evaluator_ids' => $evaluators->pluck('id')->all(),
+    ]);
+
+    $challenge = Challenge::where('slug', 'desafio-arquitetura-distribuida')->first();
+
+    expect($challenge)->not->toBeNull()
+        ->and($challenge->status)->toBe(ChallengeStatus::OPEN)
+        ->and($challenge->criteria)->toHaveCount(2)
+        ->and($challenge->evaluators)->toHaveCount(2);
+
+    $response->assertRedirect(route('challenges.show', $challenge));
+});
+
+it('returns a validation error when storing a challenge with an invalid formula', function (): void {
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)
+        ->post(route('challenges.store'), [
+            'title' => 'Desafio Fórmula Inválida',
+            'formula' => '(code + nonexistent) / 2',
+            'evaluators_per_submission' => 2,
+            'criteria' => [
+                ['name' => 'Código', 'key' => 'code', 'min_score' => 0, 'max_score' => 10],
+            ],
+        ])
+        ->assertSessionHasErrors('formula');
+
+    expect(Challenge::count())->toBe(0);
+});
+
+it('forbids non-admin users from accessing challenge creation or storing challenges', function (): void {
+    $evaluator = User::factory()->evaluator()->create();
+    $candidate = User::factory()->candidate()->create();
+
+    foreach ([$evaluator, $candidate] as $user) {
+        $this->actingAs($user)
+            ->get(route('challenges.create'))
+            ->assertForbidden();
+
+        $this->actingAs($user)
+            ->post(route('challenges.store'), [
+                'title' => 'Tentativa sem permissão',
+                'formula' => 'code',
+                'evaluators_per_submission' => 1,
+                'criteria' => [
+                    ['name' => 'Código', 'key' => 'code', 'min_score' => 0, 'max_score' => 10],
+                ],
+            ])
+            ->assertForbidden();
+    }
+});
+
+it('enforces view authorization on challenge detail page', function (): void {
+    $admin = User::factory()->admin()->create();
+    $assignedEvaluator = User::factory()->evaluator()->create();
+    $unassignedEvaluator = User::factory()->evaluator()->create();
+    $candidate = User::factory()->candidate()->create();
+
+    $draft = Challenge::factory()->create(['status' => ChallengeStatus::DRAFT]);
+    $open = Challenge::factory()->open()->create();
+    $open->evaluators()->attach($assignedEvaluator->id);
+
+    $this->actingAs($admin)->get(route('challenges.show', $draft))->assertOk();
+    $this->actingAs($candidate)->get(route('challenges.show', $draft))->assertForbidden();
+
+    $this->actingAs($candidate)
+        ->get(route('challenges.show', $open))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('challenges/show')
+            ->where('permissions.canSubmit', true)
+            ->where('permissions.canUpdate', false)
+            ->where('permissions.canViewRanking', false));
+
+    $this->actingAs($assignedEvaluator)->get(route('challenges.show', $open))->assertOk();
+    $this->actingAs($unassignedEvaluator)->get(route('challenges.show', $open))->assertForbidden();
+});
+
+it('transitions challenge status along valid steps and rejects invalid transitions', function (): void {
+    $admin = User::factory()->admin()->create();
+    $candidate = User::factory()->candidate()->create();
+    $challenge = Challenge::factory()->create(['status' => ChallengeStatus::DRAFT]);
+
+    $this->actingAs($candidate)
+        ->patch(route('challenges.status.update', $challenge), ['status' => ChallengeStatus::OPEN->value])
+        ->assertForbidden();
+
+    $this->actingAs($admin)
+        ->patch(route('challenges.status.update', $challenge), ['status' => ChallengeStatus::OPEN->value])
+        ->assertRedirect(route('challenges.show', $challenge));
+
+    expect($challenge->fresh()->status)->toBe(ChallengeStatus::OPEN);
+
+    $this->actingAs($admin)
+        ->patch(route('challenges.status.update', $challenge), ['status' => ChallengeStatus::CLOSED->value])
+        ->assertRedirect(route('challenges.show', $challenge));
+
+    expect($challenge->fresh()->status)->toBe(ChallengeStatus::CLOSED);
+
+    $this->actingAs($admin)
+        ->patch(route('challenges.status.update', $challenge), ['status' => ChallengeStatus::OPEN->value])
+        ->assertSessionHasErrors('status');
+
+    expect($challenge->fresh()->status)->toBe(ChallengeStatus::CLOSED);
+});

@@ -53,4 +53,9 @@ final class ChallengeException extends DomainException
     {
         return new self('Este candidato já enviou uma submissão para este desafio');
     }
+
+    public static function invalidStatusTransition(ChallengeStatus $from, ChallengeStatus $to): self
+    {
+        return new self("Não é possível alterar o status do desafio de '{$from->label()}' para '{$to->label()}'");
+    }
 }
