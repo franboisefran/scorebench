@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import './neobrutalism.css';
 
 @plugin 'tailwindcss-animate';
 
