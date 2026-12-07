@@ -1,0 +1,39 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Policies;
+
+use App\Enums\ChallengeStatus;
+use App\Models\Challenge;
+use App\Models\Submission;
+use App\Models\User;
+
+class SubmissionPolicy
+{
+    public function create(User $user, Challenge $challenge): bool
+    {
+        if (! $user->isCandidate() || $challenge->status !== ChallengeStatus::OPEN) {
+            return false;
+        }
+
+        return ! $challenge->submissions()
+            ->where('candidate_id', $user->id)
+            ->exists();
+    }
+
+    public function view(User $user, Submission $submission): bool
+    {
+        if ($user->isAdmin()) {
+            return true;
+        }
+
+        if ($user->isCandidate()) {
+            return $submission->candidate_id === $user->id;
+        }
+
+        return $submission->assignments()
+            ->where('evaluator_id', $user->id)
+            ->exists();
+    }
+}
