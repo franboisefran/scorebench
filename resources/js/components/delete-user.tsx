@@ -1,5 +1,5 @@
 import { useForm } from '@inertiajs/react';
-import { FormEventHandler, useRef } from 'react';
+import { SubmitEventHandler, useRef } from 'react';
 
 // Components...
 import InputError from '@/components/input-error';
@@ -15,7 +15,7 @@ export default function DeleteUser() {
     const passwordInput = useRef<HTMLInputElement>(null);
     const { data, setData, delete: destroy, processing, reset, errors, clearErrors } = useForm({ password: '' });
 
-    const deleteUser: FormEventHandler = (e) => {
+    const deleteUser: SubmitEventHandler = (e) => {
         e.preventDefault();
 
         destroy(route('profile.destroy'), {

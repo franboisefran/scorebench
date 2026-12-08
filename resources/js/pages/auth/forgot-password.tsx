@@ -1,63 +1,62 @@
-// Components
-import { Head, useForm } from '@inertiajs/react';
-import { LoaderCircle } from 'lucide-react';
-import { FormEventHandler } from 'react';
-
 import InputError from '@/components/input-error';
 import TextLink from '@/components/text-link';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AuthLayout from '@/layouts/auth-layout';
+import { Head, useForm } from '@inertiajs/react';
+import { LoaderCircle } from 'lucide-react';
+import { type SubmitEventHandler } from 'react';
 
 export default function ForgotPassword({ status }: { status?: string }) {
-    const { data, setData, post, processing, errors } = useForm({
+    const { data, setData, post, processing, errors } = useForm<Required<{ email: string }>>({
         email: '',
     });
 
-    const submit: FormEventHandler = (e) => {
+    const submit: SubmitEventHandler<HTMLFormElement> = (e) => {
         e.preventDefault();
-
         post(route('password.email'));
     };
 
     return (
-        <AuthLayout title="Forgot password" description="Enter your email to receive a password reset link">
-            <Head title="Forgot password" />
+        <AuthLayout title="Recuperar senha" description="Informe seu e-mail para receber o link de redefinição de senha">
+            <Head title="Recuperar senha" />
 
-            {status && <div className="mb-4 text-center text-sm font-medium text-green-600">{status}</div>}
-
-            <div className="space-y-6">
-                <form onSubmit={submit}>
-                    <div className="grid gap-2">
-                        <Label htmlFor="email">Email address</Label>
-                        <Input
-                            id="email"
-                            type="email"
-                            name="email"
-                            autoComplete="off"
-                            value={data.email}
-                            autoFocus
-                            onChange={(e) => setData('email', e.target.value)}
-                            placeholder="email@example.com"
-                        />
-
-                        <InputError message={errors.email} />
-                    </div>
-
-                    <div className="my-6 flex items-center justify-start">
-                        <Button className="w-full" disabled={processing}>
-                            {processing && <LoaderCircle className="h-4 w-4 animate-spin" />}
-                            Email password reset link
-                        </Button>
-                    </div>
-                </form>
-
-                <div className="text-muted-foreground space-x-1 text-center text-sm">
-                    <span>Or, return to</span>
-                    <TextLink href={route('login')}>log in</TextLink>
+            {status && (
+                <div className="nb-card-muted border-2 border-[var(--nb-ink)] bg-lime-200 p-3 text-center text-sm font-bold text-neutral-950">
+                    {status}
                 </div>
-            </div>
+            )}
+
+            <form className="flex flex-col gap-5" onSubmit={submit}>
+                <div className="grid gap-1.5">
+                    <Label htmlFor="email" className="text-xs font-extrabold uppercase">
+                        E-mail
+                    </Label>
+                    <input
+                        id="email"
+                        type="email"
+                        name="email"
+                        autoComplete="off"
+                        value={data.email}
+                        autoFocus
+                        onChange={(e) => setData('email', e.target.value)}
+                        placeholder="voce@exemplo.com"
+                        className="nb-input"
+                    />
+                    <InputError message={errors.email} />
+                </div>
+
+                <button type="submit" className="nb-btn nb-btn-primary w-full justify-center" disabled={processing}>
+                    {processing && <LoaderCircle className="size-4 animate-spin" />}
+                    Enviar link de redefinição
+                </button>
+
+                <div className="text-center text-sm opacity-85">
+                    Lembrou da senha?{' '}
+                    <TextLink href={route('login')} className="font-extrabold">
+                        Voltar para o login
+                    </TextLink>
+                </div>
+            </form>
         </AuthLayout>
     );
 }
