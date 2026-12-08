@@ -2,6 +2,7 @@ import { FormulaPill } from '@/components/scorebench/formula-pill';
 import { ChallengeStatusBadge } from '@/components/scorebench/status-badge';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
+import { Pencil } from 'lucide-react';
 import {
     type ChallengeDetail,
     type ChallengePermissions,
@@ -144,6 +145,16 @@ export default function ChallengesShow({ challenge, mySubmission, permissions }:
                                     <ArrowLeft className="size-4" />
                                     Voltar
                                 </Link>
+
+                                {permissions.canUpdate && challenge.status !== 'closed' && (
+                                    <Link
+                                        href={`/challenges/${challenge.slug}/edit`}
+                                        className="nb-btn nb-btn-secondary"
+                                    >
+                                        <Pencil className="size-4" />
+                                        Editar
+                                    </Link>
+                                )}
 
                                 {permissions.canViewRanking && (
                                     <Link

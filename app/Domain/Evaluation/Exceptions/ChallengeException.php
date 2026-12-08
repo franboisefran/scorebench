@@ -63,4 +63,9 @@ final class ChallengeException extends DomainException
     {
         return new self('O prazo para envio de submissões deste desafio já foi encerrado!');
     }
+
+    public static function cannotEditClosedChallenge(): self
+    {
+        return new self('Desafios encerrados não podem mais ser editados!');
+    }
 }

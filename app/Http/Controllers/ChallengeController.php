@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Actions\Challenges\CreateChallengeAction;
+use App\Actions\Challenges\UpdateChallengeAction;
 use App\Domain\Evaluation\Data\CriterionInput;
 use App\Domain\Evaluation\Exceptions\ChallengeException;
 use App\Domain\Evaluation\Exceptions\InvalidAllocationException;
@@ -14,6 +15,7 @@ use App\Enums\ChallengeStatus;
 use App\Enums\SubmissionFormat;
 use App\Enums\UserRole;
 use App\Http\Requests\Challenges\StoreChallengeRequest;
+use App\Http\Requests\Challenges\UpdateChallengeRequest;
 use App\Models\Challenge;
 use App\Models\Submission;
 use App\Models\User;
@@ -278,6 +280,169 @@ class ChallengeController extends Controller
                 'canViewRanking' => $user->can('viewRanking', $challenge),
             ],
         ]);
+    }
+
+    public function edit(Challenge $challenge): Response|RedirectResponse
+    {
+        Gate::authorize('update', $challenge);
+
+        if ($challenge->status === ChallengeStatus::CLOSED) {
+            return to_route('challenges.show', $challenge)
+                ->withErrors(['status' => 'Desafios encerrados não podem mais ser editados.']);
+        }
+
+        $challenge->load(['criteria', 'evaluators:id']);
+
+        $evaluators = User::query()
+            ->where('role', UserRole::EVALUATOR->value)
+            ->orderBy('name')
+            ->get(['id', 'name', 'email']);
+
+        $submissionFormat = $challenge->submission_format ?? SubmissionFormat::BOTH;
+
+        return Inertia::render('challenges/edit', [
+            'challenge' => [
+                'id' => $challenge->id,
+                'title' => $challenge->title,
+                'slug' => $challenge->slug,
+                'description' => $challenge->description,
+                'track' => $challenge->track,
+                'difficulty' => $challenge->difficulty?->value,
+                'allowed_languages' => $challenge->allowed_languages ?? [],
+                'submission_format' => $submissionFormat->value,
+                'submission_deadline' => $challenge->submission_deadline?->format('Y-m-d\TH:i'),
+                'starter_url' => $challenge->starter_url,
+                'briefing' => $challenge->hasBriefing() ? [
+                    'name' => $challenge->briefing_original_name ?? basename((string) $challenge->briefing_path),
+                    'size' => $challenge->briefing_size,
+                    'download_url' => route('challenges.briefing', $challenge),
+                ] : null,
+                'formula' => $challenge->formula,
+                'evaluators_per_submission' => $challenge->evaluators_per_submission,
+                'status' => $challenge->status->value,
+                'status_label' => $challenge->status->label(),
+                'can_edit_structure' => $challenge->status === ChallengeStatus::DRAFT,
+                'criteria' => $challenge->criteria->map(static fn ($criterion): array => [
+                    'name' => $criterion->name,
+                    'key' => $criterion->key,
+                    'min_score' => $criterion->min_score,
+                    'max_score' => $criterion->max_score,
+                    'sort_order' => $criterion->sort_order,
+                ]),
+                'evaluator_ids' => $challenge->evaluators->pluck('id')->all(),
+            ],
+            'evaluators' => $evaluators,
+            'difficultyOptions' => array_map(
+                static fn (ChallengeDifficulty $difficulty): array => [
+                    'value' => $difficulty->value,
+                    'label' => $difficulty->label(),
+                ],
+                ChallengeDifficulty::cases(),
+            ),
+            'submissionFormatOptions' => array_map(
+                static fn (SubmissionFormat $format): array => [
+                    'value' => $format->value,
+                    'label' => $format->label(),
+                ],
+                SubmissionFormat::cases(),
+            ),
+        ]);
+    }
+
+    public function update(
+        UpdateChallengeRequest $request,
+        Challenge $challenge,
+        UpdateChallengeAction $updateChallenge,
+    ): RedirectResponse {
+        $validated = $request->validated();
+
+        $isDraft = $challenge->status === ChallengeStatus::DRAFT;
+        $criteria = null;
+
+        if ($isDraft && isset($validated['criteria'])) {
+            $criteria = array_values(array_map(
+                static fn (array $criterion, int $index): CriterionInput => new CriterionInput(
+                    name: (string) $criterion['name'],
+                    key: (string) $criterion['key'],
+                    minScore: (float) $criterion['min_score'],
+                    maxScore: (float) $criterion['max_score'],
+                    sortOrder: isset($criterion['sort_order']) ? (int) $criterion['sort_order'] : $index + 1,
+                ),
+                $validated['criteria'],
+                array_keys($validated['criteria']),
+            ));
+        }
+
+        $evaluatorIds = array_values(array_map(
+            static fn (mixed $id): int => (int) $id,
+            $validated['evaluator_ids'] ?? [],
+        ));
+
+        $difficulty = $request->enum('difficulty', ChallengeDifficulty::class);
+        $submissionFormat = $request->enum('submission_format', SubmissionFormat::class) ?? SubmissionFormat::BOTH;
+        $submissionDeadline = ! empty($validated['submission_deadline'])
+            ? Carbon::parse((string) $validated['submission_deadline'])
+            : null;
+        $removeBriefing = $request->boolean('remove_briefing');
+
+        $previousBriefingPath = $challenge->briefing_path;
+        $newBriefingPath = null;
+        $newBriefingOriginalName = null;
+        $newBriefingSize = null;
+
+        if ($request->hasFile('briefing')) {
+            $file = $request->file('briefing');
+            $newBriefingPath = $file->store('challenges/briefings');
+            $newBriefingOriginalName = $file->getClientOriginalName();
+            $newBriefingSize = $file->getSize() ?: null;
+        }
+
+        try {
+            $updated = $updateChallenge->execute(
+                editor: $request->user(),
+                challenge: $challenge,
+                title: (string) $validated['title'],
+                description: $validated['description'] ?? null,
+                evaluatorsPerSubmission: (int) $validated['evaluators_per_submission'],
+                evaluatorIds: $evaluatorIds,
+                track: $validated['track'] ?? null,
+                difficulty: $difficulty,
+                allowedLanguages: $validated['allowed_languages'] ?? null,
+                submissionFormat: $submissionFormat,
+                submissionDeadline: $submissionDeadline,
+                starterUrl: $validated['starter_url'] ?? null,
+                formula: $isDraft ? (string) $validated['formula'] : null,
+                criteria: $criteria,
+                briefingPath: $newBriefingPath,
+                briefingOriginalName: $newBriefingOriginalName,
+                briefingSize: $newBriefingSize,
+                removeBriefing: $removeBriefing,
+            );
+        } catch (InvalidFormulaException $exception) {
+            if ($newBriefingPath !== null) {
+                Storage::delete($newBriefingPath);
+            }
+
+            throw ValidationException::withMessages(['formula' => $exception->getMessage()]);
+        } catch (InvalidAllocationException $exception) {
+            if ($newBriefingPath !== null) {
+                Storage::delete($newBriefingPath);
+            }
+
+            throw ValidationException::withMessages(['evaluators_per_submission' => $exception->getMessage()]);
+        } catch (ChallengeException $exception) {
+            if ($newBriefingPath !== null) {
+                Storage::delete($newBriefingPath);
+            }
+
+            throw ValidationException::withMessages(['criteria' => $exception->getMessage()]);
+        }
+
+        if ($previousBriefingPath !== null && ($newBriefingPath !== null || $removeBriefing)) {
+            Storage::delete($previousBriefingPath);
+        }
+
+        return to_route('challenges.show', $updated);
     }
 
     public function downloadBriefing(Challenge $challenge): StreamedResponse

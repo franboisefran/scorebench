@@ -16,6 +16,8 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::get('challenges/create', [ChallengeController::class, 'create'])->name('challenges.create');
     Route::post('challenges', [ChallengeController::class, 'store'])->name('challenges.store');
     Route::get('challenges/{challenge:slug}', [ChallengeController::class, 'show'])->name('challenges.show');
+    Route::get('challenges/{challenge:slug}/edit', [ChallengeController::class, 'edit'])->name('challenges.edit');
+    Route::put('challenges/{challenge:slug}', [ChallengeController::class, 'update'])->name('challenges.update');
     Route::get('challenges/{challenge:slug}/briefing', [ChallengeController::class, 'downloadBriefing'])->name('challenges.briefing');
     Route::patch('challenges/{challenge:slug}/status', ChallengeStatusController::class)->name('challenges.status.update');
     Route::post('challenges/{challenge:slug}/allocate', ChallengeAllocationController::class)->name('challenges.allocate');
