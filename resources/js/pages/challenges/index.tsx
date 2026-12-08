@@ -28,7 +28,7 @@ export default function ChallengesIndex({ challenges, canCreate }: ChallengesInd
                         <p className="text-xs font-extrabold tracking-widest uppercase opacity-70">ScoreBench</p>
                         <h1 className="mt-1 text-2xl font-black tracking-tight sm:text-3xl">Desafios</h1>
                         <p className="mt-1 text-sm opacity-80">
-                            Acompanhe desafios ativos, critérios de pontuação e resultados por etapa.
+                            Acompanhe desafios ativos, critérios de pontuação e resultados por etapa
                         </p>
                     </div>
 
@@ -48,8 +48,8 @@ export default function ChallengesIndex({ challenges, canCreate }: ChallengesInd
                         <h2 className="text-lg font-black">Nenhum desafio disponível</h2>
                         <p className="max-w-md text-sm opacity-75">
                             {canCreate
-                                ? 'Crie o primeiro desafio definindo os critérios, a fórmula de cálculo e a banca de avaliadores.'
-                                : 'Ainda não há desafios visíveis para o seu perfil neste momento.'}
+                                ? 'Crie o primeiro desafio definindo os critérios, a fórmula de cálculo e a banca de avaliadores'
+                                : 'Ainda não há desafios visíveis para o seu perfil neste momento'}
                         </p>
                         {canCreate && (
                             <Link href="/challenges/create" className="nb-btn nb-btn-primary mt-2">

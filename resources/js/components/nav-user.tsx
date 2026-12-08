@@ -17,13 +17,16 @@ export function NavUser() {
             <SidebarMenuItem>
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                        <SidebarMenuButton size="lg" className="text-sidebar-accent-foreground data-[state=open]:bg-sidebar-accent group">
+                        <SidebarMenuButton
+                            size="lg"
+                            className="group rounded-md border-2 border-black bg-white text-neutral-950 shadow-[2px_2px_0_0_#000] transition-all hover:bg-amber-100 data-[state=open]:bg-amber-200 dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-100 dark:shadow-[2px_2px_0_0_#404040]"
+                        >
                             <UserInfo user={auth.user} />
                             <ChevronsUpDown className="ml-auto size-4" />
                         </SidebarMenuButton>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent
-                        className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"
+                        className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-md border-2 border-black bg-white shadow-[4px_4px_0_0_#000] dark:border-neutral-600 dark:bg-neutral-900 dark:shadow-[4px_4px_0_0_#404040]"
                         align="end"
                         side={isMobile ? 'bottom' : state === 'collapsed' ? 'left' : 'bottom'}
                     >

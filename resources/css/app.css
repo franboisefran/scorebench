@@ -157,3 +157,15 @@
         @apply bg-background text-foreground;
     }
 }
+
+.nb-paper-grid {
+    background-color: #f6f1e7;
+    background-image: radial-gradient(rgba(17, 17, 17, 0.13) 1px, transparent 1px);
+    background-size: 20px 20px;
+}
+
+.dark .nb-paper-grid {
+    background-color: #141413;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+    background-size: 20px 20px;
+}

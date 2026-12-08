@@ -42,11 +42,15 @@ export function AppSidebar() {
     }
 
     return (
-        <Sidebar collapsible="icon" variant="inset">
-            <SidebarHeader>
+        <Sidebar
+            collapsible="icon"
+            variant="sidebar"
+            className="border-r-2 border-black bg-[#fbf8f2] dark:border-neutral-700 dark:bg-neutral-950"
+        >
+            <SidebarHeader className="border-b-2 border-black/15 pb-3 dark:border-neutral-800">
                 <SidebarMenu>
                     <SidebarMenuItem>
-                        <SidebarMenuButton size="lg" asChild>
+                        <SidebarMenuButton size="lg" asChild className="hover:bg-transparent">
                             <Link href="/dashboard" prefetch>
                                 <AppLogo />
                             </Link>
@@ -61,11 +65,11 @@ export function AppSidebar() {
                 )}
             </SidebarHeader>
 
-            <SidebarContent>
+            <SidebarContent className="pt-3">
                 <NavMain items={mainNavItems} />
             </SidebarContent>
 
-            <SidebarFooter>
+            <SidebarFooter className="border-t-2 border-black/15 px-3.5 py-3 group-data-[collapsible=icon]:px-2 dark:border-neutral-800">
                 <NavUser />
             </SidebarFooter>
         </Sidebar>
