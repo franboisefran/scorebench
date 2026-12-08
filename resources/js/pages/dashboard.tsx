@@ -110,10 +110,10 @@ export default function Dashboard({
                         </h1>
                         <p className="text-sm opacity-80">
                             {role === 'admin'
-                                ? 'Gerencie desafios, distribua avaliadores e acompanhe o progresso das avaliações.'
+                                ? 'Gerencie desafios, distribua avaliadores e acompanhe o progresso das avaliações'
                                 : role === 'evaluator'
-                                  ? 'Acesse sua fila de avaliações pendentes e acompanhe os desafios da sua banca.'
-                                  : 'Explore desafios abertos, acompanhe suas entregas e consulte os rankings encerrados.'}
+                                  ? 'Acesse sua fila de avaliações pendentes e acompanhe os desafios da sua banca'
+                                  : 'Explore desafios abertos, acompanhe suas entregas e consulte os rankings encerrados'}
                         </p>
                     </div>
 
@@ -167,7 +167,7 @@ export default function Dashboard({
 
                         {recentChallenges.length === 0 ? (
                             <div className="nb-card-muted p-6 text-center text-sm opacity-75">
-                                Nenhum desafio disponível no momento.
+                                Nenhum desafio disponível no momento
                             </div>
                         ) : (
                             <div className="flex flex-col gap-3">
@@ -214,7 +214,7 @@ export default function Dashboard({
 
                                 {mySubmissions.length === 0 ? (
                                     <div className="nb-card-muted p-6 text-center text-sm opacity-75">
-                                        Você ainda não enviou nenhuma submissão.
+                                        Você ainda não enviou nenhuma submissão
                                     </div>
                                 ) : (
                                     <div className="flex flex-col gap-3">

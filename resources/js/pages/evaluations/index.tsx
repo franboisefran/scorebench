@@ -106,8 +106,8 @@ export default function EvaluationsIndex({ assignments }: EvaluationsIndexProps)
                         <h2 className="text-lg font-black">Nenhuma avaliação encontrada</h2>
                         <p className="max-w-md text-sm opacity-75">
                             {assignments.length === 0
-                                ? 'Ainda não há alocações de avaliação registradas para este perfil.'
-                                : 'Não existem avaliações com o filtro selecionado.'}
+                                ? 'Ainda não há alocações de avaliação registradas para este perfil'
+                                : 'Não existem avaliações com o filtro selecionado'}
                         </p>
                     </div>
                 ) : (
