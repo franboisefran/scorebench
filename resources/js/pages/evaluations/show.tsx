@@ -1,19 +1,26 @@
 import { FormulaPill } from '@/components/scorebench/formula-pill';
 import { AssignmentStatusBadge, ChallengeStatusBadge } from '@/components/scorebench/status-badge';
 import AppLayout from '@/layouts/app-layout';
+import { formatDateTime, formatFileSize } from '@/lib/scorebench';
 import { type BreadcrumbItem } from '@/types';
 import {
     type AssignmentDetail,
     type ChallengeStatus,
     type CriterionItem,
+    type FileAttachment,
 } from '@/types/scorebench';
 import { Head, Link, useForm } from '@inertiajs/react';
 import {
     ArrowLeft,
     CheckCircle2,
+    Code2,
+    Download,
     ExternalLink,
+    FileArchive,
     FileText,
+    Globe,
     MessageSquare,
+    Paperclip,
     Send,
     User,
 } from 'lucide-react';
@@ -26,6 +33,7 @@ interface EvaluationChallengeSummary {
     formula: string;
     status: ChallengeStatus;
     status_label: string;
+    briefing: FileAttachment | null;
     criteria: CriterionItem[];
 }
 
@@ -33,6 +41,9 @@ interface EvaluationSubmissionSummary {
     id: number;
     title: string;
     repository_url: string | null;
+    tech_stack: string | null;
+    demo_url: string | null;
+    archive: FileAttachment | null;
     notes: string | null;
     submitted_at: string;
     candidate_name: string;
@@ -62,13 +73,6 @@ function formatScore(value: number | null): string {
     });
 }
 
-function formatDateTime(iso: string): string {
-    return new Intl.DateTimeFormat('pt-BR', {
-        dateStyle: 'short',
-        timeStyle: 'short',
-    }).format(new Date(iso));
-}
-
 export default function EvaluationsShow({
     assignment,
     challenge,
@@ -90,6 +94,8 @@ export default function EvaluationsShow({
     });
 
     const errorMap = errors as Record<string, string | undefined>;
+    const archiveSize = formatFileSize(submission.archive?.size ?? null);
+    const briefingSize = formatFileSize(challenge.briefing?.size ?? null);
 
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Avaliações', href: '/evaluations' },
@@ -122,35 +128,47 @@ export default function EvaluationsShow({
             <Head title={`Avaliação — ${submission.title}`} />
 
             <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 md:p-6">
-                {/* Cabeçalho */}
-                <div className="nb-card flex flex-col gap-4 p-5">
-                    <div className="flex flex-wrap items-start justify-between gap-4">
-                        <div className="flex flex-col gap-2">
-                            <div className="flex flex-wrap items-center gap-2">
-                                <AssignmentStatusBadge status={assignment.status} label={assignment.status_label} />
-                                <ChallengeStatusBadge status={challenge.status} label={challenge.status_label} />
-                                <span className="text-xs font-bold opacity-75">
-                                    Avaliador: {assignment.evaluator.name}
-                                </span>
-                            </div>
-                            <h1 className="text-2xl font-black tracking-tight sm:text-3xl">{submission.title}</h1>
-                            <p className="text-sm font-bold opacity-80">{challenge.title}</p>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-2">
-                            <Link href="/evaluations" className="nb-btn nb-btn-secondary">
-                                <ArrowLeft className="size-4" />
-                                Fila de avaliações
-                            </Link>
-                            <Link href={`/challenges/${challenge.slug}`} className="nb-btn nb-btn-secondary">
-                                Ver desafio
-                            </Link>
-                        </div>
+                {/* Cabeçalho editorial */}
+                <div className="nb-card overflow-hidden p-0">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-black bg-[#fbf8f2] px-5 py-2 dark:border-neutral-700 dark:bg-neutral-900">
+                        <span className="font-mono text-[11px] font-black tracking-widest uppercase opacity-75">
+                            SCOREBENCH // AVALIAÇÃO TÉCNICA
+                        </span>
+                        <span className="font-mono text-[11px] font-bold opacity-60">Alocação #{assignment.id}</span>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-3">
-                        <span className="text-xs font-extrabold uppercase opacity-75">Fórmula de cálculo:</span>
-                        <FormulaPill formula={challenge.formula} />
+                    <div className="flex flex-col gap-4 p-5">
+                        <div className="flex flex-wrap items-start justify-between gap-4">
+                            <div className="flex flex-col gap-2">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <AssignmentStatusBadge
+                                        status={assignment.status}
+                                        label={assignment.status_label}
+                                    />
+                                    <ChallengeStatusBadge status={challenge.status} label={challenge.status_label} />
+                                    <span className="text-xs font-bold opacity-75">
+                                        Avaliador: {assignment.evaluator.name}
+                                    </span>
+                                </div>
+                                <h1 className="text-2xl font-black tracking-tight sm:text-3xl">{submission.title}</h1>
+                                <p className="text-sm font-bold opacity-80">{challenge.title}</p>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-2">
+                                <Link href="/evaluations" className="nb-btn nb-btn-secondary">
+                                    <ArrowLeft className="size-4" />
+                                    Fila de avaliações
+                                </Link>
+                                <Link href={`/challenges/${challenge.slug}`} className="nb-btn nb-btn-secondary">
+                                    Ver desafio
+                                </Link>
+                            </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-3 border-t border-black/15 pt-3 dark:border-white/15">
+                            <span className="text-xs font-extrabold uppercase opacity-75">Fórmula de cálculo:</span>
+                            <FormulaPill formula={challenge.formula} />
+                        </div>
                     </div>
                 </div>
 
@@ -173,14 +191,26 @@ export default function EvaluationsShow({
                             </div>
                         </div>
 
+                        {submission.tech_stack && (
+                            <div className="flex flex-col gap-1.5">
+                                <p className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase opacity-70">
+                                    <Code2 className="size-3.5" />
+                                    Stack utilizada
+                                </p>
+                                <p className="w-fit rounded-sm border-2 border-black bg-[#fbf8f2] px-2 py-0.5 font-mono text-xs font-bold text-neutral-950 dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-100">
+                                    {submission.tech_stack}
+                                </p>
+                            </div>
+                        )}
+
                         <div className="flex flex-col gap-1.5">
                             <p className="text-xs font-extrabold uppercase opacity-70">Repositório</p>
                             {submission.repository_url ? (
                                 <a
                                     href={submission.repository_url}
                                     target="_blank"
-                                    rel="noreferrer"
-                                    className="nb-code max-w-full gap-2 underline hover:bg-yellow-300 hover:text-black"
+                                    rel="noopener noreferrer"
+                                    className="nb-code max-w-full gap-2 underline hover:bg-amber-300 hover:text-black"
                                 >
                                     <ExternalLink className="size-3.5 shrink-0" />
                                     <span className="truncate">{submission.repository_url}</span>
@@ -189,6 +219,69 @@ export default function EvaluationsShow({
                                 <p className="text-sm opacity-75">Nenhum repositório informado</p>
                             )}
                         </div>
+
+                        {submission.demo_url && (
+                            <div className="flex flex-col gap-1.5">
+                                <p className="text-xs font-extrabold uppercase opacity-70">Demonstração / Swagger</p>
+                                <a
+                                    href={submission.demo_url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="nb-code max-w-full gap-2 underline hover:bg-sky-200 hover:text-black"
+                                >
+                                    <Globe className="size-3.5 shrink-0" />
+                                    <span className="truncate">{submission.demo_url}</span>
+                                </a>
+                            </div>
+                        )}
+
+                        {submission.archive && (
+                            <div className="flex flex-col gap-1.5">
+                                <p className="text-xs font-extrabold uppercase opacity-70">Arquivo da entrega</p>
+                                <a
+                                    href={submission.archive.download_url}
+                                    className="nb-card-interactive flex items-center justify-between gap-2 px-3 py-2.5"
+                                >
+                                    <div className="flex min-w-0 items-center gap-2">
+                                        <FileArchive className="size-4 shrink-0" />
+                                        <div className="min-w-0">
+                                            <p className="truncate text-xs font-black">{submission.archive.name}</p>
+                                            {archiveSize && (
+                                                <p className="font-mono text-[11px] opacity-70">{archiveSize}</p>
+                                            )}
+                                        </div>
+                                    </div>
+                                    <span className="inline-flex shrink-0 items-center gap-1 text-xs font-extrabold uppercase underline">
+                                        <Download className="size-3.5" />
+                                        .zip
+                                    </span>
+                                </a>
+                            </div>
+                        )}
+
+                        {challenge.briefing && (
+                            <div className="flex flex-col gap-1.5">
+                                <p className="text-xs font-extrabold uppercase opacity-70">Especificação do desafio</p>
+                                <a
+                                    href={challenge.briefing.download_url}
+                                    className="nb-card-interactive flex items-center justify-between gap-2 px-3 py-2.5"
+                                >
+                                    <div className="flex min-w-0 items-center gap-2">
+                                        <Paperclip className="size-4 shrink-0" />
+                                        <div className="min-w-0">
+                                            <p className="truncate text-xs font-black">{challenge.briefing.name}</p>
+                                            {briefingSize && (
+                                                <p className="font-mono text-[11px] opacity-70">{briefingSize}</p>
+                                            )}
+                                        </div>
+                                    </div>
+                                    <span className="inline-flex shrink-0 items-center gap-1 text-xs font-extrabold uppercase underline">
+                                        <Download className="size-3.5" />
+                                        Edital
+                                    </span>
+                                </a>
+                            </div>
+                        )}
 
                         <div className="flex flex-col gap-1.5">
                             <p className="text-xs font-extrabold uppercase opacity-70">Observações</p>
@@ -215,7 +308,7 @@ export default function EvaluationsShow({
                                         <CheckCircle2 className="size-5" />
                                         <h2 className="text-base font-black uppercase">Avaliação concluída</h2>
                                     </div>
-                                    <span className="nb-badge bg-yellow-300 text-sm">
+                                    <span className="nb-badge bg-amber-300 text-sm text-neutral-950">
                                         Nota calculada: {formatScore(assignment.computed_score)}
                                     </span>
                                 </div>
@@ -234,7 +327,7 @@ export default function EvaluationsShow({
                                                     <p className="font-bold">{item.criterion_name}</p>
                                                     <span className="nb-code mt-1">{item.criterion_key}</span>
                                                 </div>
-                                                <span className="nb-badge bg-emerald-300 text-sm">
+                                                <span className="nb-badge bg-emerald-300 text-sm text-neutral-950">
                                                     {formatScore(item.score)}
                                                 </span>
                                             </div>
@@ -266,7 +359,7 @@ export default function EvaluationsShow({
                                     <h2 className="text-base font-black uppercase">Lançar avaliação</h2>
                                     <p className="text-xs opacity-75">
                                         A nota final será calculada automaticamente no servidor a partir da fórmula do
-                                        desafio.
+                                        desafio
                                     </p>
                                 </div>
 

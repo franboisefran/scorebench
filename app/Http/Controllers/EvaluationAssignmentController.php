@@ -107,6 +107,11 @@ class EvaluationAssignmentController extends Controller
                 'formula' => $assignment->challenge->formula,
                 'status' => $assignment->challenge->status->value,
                 'status_label' => $assignment->challenge->status->label(),
+                'briefing' => $assignment->challenge->hasBriefing() ? [
+                    'name' => $assignment->challenge->briefing_original_name ?? basename((string) $assignment->challenge->briefing_path),
+                    'size' => $assignment->challenge->briefing_size,
+                    'download_url' => route('challenges.briefing', $assignment->challenge),
+                ] : null,
                 'criteria' => $assignment->challenge->criteria->map(static fn ($criterion): array => [
                     'id' => $criterion->id,
                     'name' => $criterion->name,
@@ -120,6 +125,13 @@ class EvaluationAssignmentController extends Controller
                 'id' => $assignment->submission->id,
                 'title' => $assignment->submission->title,
                 'repository_url' => $assignment->submission->repository_url,
+                'tech_stack' => $assignment->submission->tech_stack,
+                'demo_url' => $assignment->submission->demo_url,
+                'archive' => $assignment->submission->hasArchive() ? [
+                    'name' => $assignment->submission->archive_original_name ?? basename((string) $assignment->submission->archive_path),
+                    'size' => $assignment->submission->archive_size,
+                    'download_url' => route('submissions.archive', $assignment->submission),
+                ] : null,
                 'notes' => $assignment->submission->notes,
                 'submitted_at' => $assignment->submission->submitted_at->toIso8601String(),
                 'candidate_name' => $assignment->submission->candidate->name,
