@@ -1,17 +1,14 @@
+import HeadingSmall from '@/components/heading-small';
 import InputError from '@/components/input-error';
+import PasswordInput from '@/components/password-input';
+import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import { type BreadcrumbItem } from '@/types';
 import { Transition } from '@headlessui/react';
 import { Head, useForm } from '@inertiajs/react';
-import { SubmitEventHandler, useRef } from 'react';
-import PasswordInput from '@/components/password-input';
-
-import HeadingSmall from '@/components/heading-small';
-import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-
-
+import { LoaderCircle } from 'lucide-react';
+import { type SubmitEventHandler, useRef } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -30,7 +27,7 @@ export default function Password() {
         password_confirmation: '',
     });
 
-    const updatePassword: SubmitEventHandler = (e) => {
+    const updatePassword: SubmitEventHandler<HTMLFormElement> = (e) => {
         e.preventDefault();
 
         put(route('password.update'), {
@@ -55,19 +52,20 @@ export default function Password() {
             <Head title="Configurações de senha" />
 
             <SettingsLayout>
-                <div className="space-y-6">
+                <div className="nb-card space-y-6 p-6">
                     <HeadingSmall title="Atualizar senha" description="Use uma senha longa e aleatória para manter sua conta segura" />
 
-                    <form onSubmit={updatePassword} className="space-y-6">
-                        <div className="grid gap-2">
-                            <Label htmlFor="current_password">Senha atual</Label>
+                    <form onSubmit={updatePassword} className="space-y-5">
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="current_password" className="text-xs font-extrabold uppercase">
+                                Senha atual
+                            </Label>
 
                             <PasswordInput
                                 id="current_password"
                                 ref={currentPasswordInput}
                                 value={data.current_password}
                                 onChange={(e) => setData('current_password', e.target.value)}
-                                className="mt-1"
                                 autoComplete="current-password"
                                 placeholder="Senha atual"
                             />
@@ -75,15 +73,16 @@ export default function Password() {
                             <InputError message={errors.current_password} />
                         </div>
 
-                        <div className="grid gap-2">
-                            <Label htmlFor="password">Nova senha</Label>
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="password" className="text-xs font-extrabold uppercase">
+                                Nova senha
+                            </Label>
 
                             <PasswordInput
                                 id="password"
                                 ref={passwordInput}
                                 value={data.password}
                                 onChange={(e) => setData('password', e.target.value)}
-                                className="mt-1"
                                 autoComplete="new-password"
                                 placeholder="Nova senha"
                             />
@@ -91,23 +90,27 @@ export default function Password() {
                             <InputError message={errors.password} />
                         </div>
 
-                        <div className="grid gap-2">
-                            <Label htmlFor="password_confirmation">Confirmar senha</Label>
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="password_confirmation" className="text-xs font-extrabold uppercase">
+                                Confirmar nova senha
+                            </Label>
 
                             <PasswordInput
                                 id="password_confirmation"
                                 value={data.password_confirmation}
                                 onChange={(e) => setData('password_confirmation', e.target.value)}
-                                className="mt-1"
                                 autoComplete="new-password"
-                                placeholder="Confirmar senha"
+                                placeholder="Confirmar nova senha"
                             />
 
                             <InputError message={errors.password_confirmation} />
                         </div>
 
                         <div className="flex items-center gap-4">
-                            <Button disabled={processing}>Salvar senha</Button>
+                            <button type="submit" className="nb-btn nb-btn-primary" disabled={processing}>
+                                {processing && <LoaderCircle className="size-4 animate-spin" />}
+                                Salvar senha
+                            </button>
 
                             <Transition
                                 show={recentlySuccessful}
@@ -116,7 +119,7 @@ export default function Password() {
                                 leave="transition ease-in-out"
                                 leaveTo="opacity-0"
                             >
-                                <p className="text-sm text-neutral-600">Senha atualizada</p>
+                                <p className="text-sm font-bold text-emerald-700 dark:text-emerald-400">Senha atualizada</p>
                             </Transition>
                         </div>
                     </form>

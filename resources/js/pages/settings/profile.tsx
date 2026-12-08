@@ -1,20 +1,19 @@
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Transition } from '@headlessui/react';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { SubmitEventHandler } from 'react';
+import { LoaderCircle } from 'lucide-react';
+import { type SubmitEventHandler } from 'react';
 
 import DeleteUser from '@/components/delete-user';
 import HeadingSmall from '@/components/heading-small';
 import InputError from '@/components/input-error';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
-        title: 'Profile settings',
+        title: 'Configurações do perfil',
         href: '/settings/profile',
     },
 ];
@@ -27,7 +26,7 @@ export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: 
         email: auth.user.email,
     });
 
-    const submit: SubmitEventHandler = (e) => {
+    const submit: SubmitEventHandler<HTMLFormElement> = (e) => {
         e.preventDefault();
 
         patch(route('profile.update'));
@@ -38,67 +37,74 @@ export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: 
             <Head title="Configurações do perfil" />
 
             <SettingsLayout>
-                <div className="space-y-6">
-                    <HeadingSmall title="Informações do perfil" description="Atualize seu nome e endereço de email" />
+                <div className="nb-card space-y-6 p-6">
+                    <HeadingSmall title="Informações do perfil" description="Atualize seu nome e endereço de e-mail" />
 
-                    <form onSubmit={submit} className="space-y-6">
-                        <div className="grid gap-2">
-                            <Label htmlFor="name">Nome completo</Label>
+                    <form onSubmit={submit} className="space-y-5">
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="name" className="text-xs font-extrabold uppercase">
+                                Nome completo
+                            </Label>
 
-                            <Input
+                            <input
                                 id="name"
-                                className="mt-1 block w-full"
+                                className="nb-input"
                                 value={data.name}
                                 onChange={(e) => setData('name', e.target.value)}
                                 required
                                 autoComplete="name"
-                                placeholder="Full name"
+                                placeholder="Seu nome completo"
                             />
 
-                            <InputError className="mt-2" message={errors.name} />
+                            <InputError message={errors.name} />
                         </div>
 
-                        <div className="grid gap-2">
-                            <Label htmlFor="email">Endereço de email</Label>
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="email" className="text-xs font-extrabold uppercase">
+                                Endereço de e-mail
+                            </Label>
 
-                            <Input
+                            <input
                                 id="email"
                                 type="email"
-                                className="mt-1 block w-full"
+                                className="nb-input"
                                 value={data.email}
                                 onChange={(e) => setData('email', e.target.value)}
                                 required
                                 autoComplete="username"
-                                placeholder="Email address"
+                                placeholder="voce@exemplo.com"
                             />
 
-                            <InputError className="mt-2" message={errors.email} />
+                            <InputError message={errors.email} />
                         </div>
 
                         {mustVerifyEmail && auth.user.email_verified_at === null && (
-                            <div>
-                                <p className="mt-2 text-sm text-neutral-800">
-                                    Seu endereço de e-mail ainda não foi verificado
+                            <div className="nb-card-muted border-2 border-[var(--nb-ink)] p-3 text-sm">
+                                <p>
+                                    Seu endereço de e-mail ainda não foi verificado.{' '}
                                     <Link
                                         href={route('verification.send')}
                                         method="post"
                                         as="button"
-                                        className="rounded-md text-sm text-neutral-600 underline hover:text-neutral-900 focus:ring-2 focus:ring-offset-2 focus:outline-hidden"
+                                        className="cursor-pointer font-extrabold underline"
                                     >
-                                        Clique aqui para reenviar o e-mail de verificação
+                                        Clique aqui para reenviar o e-mail de verificação.
                                     </Link>
                                 </p>
 
                                 {status === 'verification-link-sent' && (
-                                    <div className="mt-2 text-sm font-medium text-green-600">
-                                        Um novo link de verificação foi enviado para o seu e-mail
+                                    <div className="mt-2 border-2 border-[var(--nb-ink)] bg-lime-200 p-2 text-xs font-bold text-neutral-950">
+                                        Um novo link de verificação foi enviado para o seu e-mail.
                                     </div>
                                 )}
                             </div>
                         )}
 
                         <div className="flex items-center gap-4">
-                            <Button disabled={processing}>Salvar</Button>
+                            <button type="submit" className="nb-btn nb-btn-primary" disabled={processing}>
+                                {processing && <LoaderCircle className="size-4 animate-spin" />}
+                                Salvar
+                            </button>
 
                             <Transition
                                 show={recentlySuccessful}
@@ -107,7 +113,7 @@ export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: 
                                 leave="transition ease-in-out"
                                 leaveTo="opacity-0"
                             >
-                                <p className="text-sm text-neutral-600">Alterações salvas</p>
+                                <p className="text-sm font-bold text-emerald-700 dark:text-emerald-400">Alterações salvas</p>
                             </Transition>
                         </div>
                     </form>

@@ -13,20 +13,27 @@ export default function AppearanceToggleTab({ className = '', ...props }: HTMLAt
     ];
 
     return (
-        <div className={cn('inline-flex gap-1 rounded-lg bg-neutral-100 p-1 dark:bg-neutral-800', className)} {...props}>
+        <div
+            className={cn(
+                'inline-flex flex-wrap gap-2 border-2 border-[var(--nb-ink)] bg-[var(--nb-paper)] p-1.5 shadow-[3px_3px_0_0_var(--nb-ink)]',
+                className,
+            )}
+            {...props}
+        >
             {tabs.map(({ value, icon: Icon, label }) => (
                 <button
                     key={value}
+                    type="button"
                     onClick={() => updateAppearance(value)}
                     className={cn(
-                        'flex items-center rounded-md px-3.5 py-1.5 transition-colors',
+                        'flex cursor-pointer items-center gap-1.5 border-2 px-3.5 py-1.5 text-sm font-extrabold transition-colors',
                         appearance === value
-                            ? 'bg-white shadow-xs dark:bg-neutral-700 dark:text-neutral-100'
-                            : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-black dark:text-neutral-400 dark:hover:bg-neutral-700/60',
+                            ? 'border-[var(--nb-ink)] bg-amber-300 text-neutral-950 shadow-[2px_2px_0_0_var(--nb-ink)]'
+                            : 'border-transparent hover:border-[var(--nb-ink)]',
                     )}
                 >
-                    <Icon className="-ml-1 h-4 w-4" />
-                    <span className="ml-1.5 text-sm">{label}</span>
+                    <Icon className="size-4" />
+                    <span>{label}</span>
                 </button>
             ))}
         </div>

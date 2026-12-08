@@ -20,7 +20,7 @@ export default function Appearance() {
             <Head title="Configurações de aparência" />
 
             <SettingsLayout>
-                <div className="space-y-6">
+                <div className="nb-card space-y-6 p-6">
                     <HeadingSmall title="Configurações de aparência" description="Atualize as configurações de aparência da sua conta" />
                     <AppearanceTabs />
                 </div>
