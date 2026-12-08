@@ -11,10 +11,6 @@ use App\Models\Submission;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
-beforeEach(function (): void {
-    config()->set('inertia.testing.ensure_pages_exist', false);
-});
-
 it('allows a candidate to submit once and enforces submission view permissions', function (): void {
     $admin = User::factory()->admin()->create();
     $candidate = User::factory()->candidate()->create();

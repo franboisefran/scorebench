@@ -7,10 +7,6 @@ use App\Models\Challenge;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
-beforeEach(function (): void {
-    config()->set('inertia.testing.ensure_pages_exist', false);
-});
-
 it('lists challenges according to user role', function (): void {
     $admin = User::factory()->admin()->create();
     $assignedEvaluator = User::factory()->evaluator()->create();

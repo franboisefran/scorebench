@@ -1,0 +1,176 @@
+import { AssignmentStatusBadge, ChallengeStatusBadge } from '@/components/scorebench/status-badge';
+import AppLayout from '@/layouts/app-layout';
+import { type BreadcrumbItem } from '@/types';
+import { type AssignmentListItem, type AssignmentStatus } from '@/types/scorebench';
+import { Head, Link } from '@inertiajs/react';
+import { ArrowRight, CheckCircle2, ClipboardCheck, Clock, User } from 'lucide-react';
+import { useState } from 'react';
+
+interface EvaluationsIndexProps {
+    assignments: AssignmentListItem[];
+}
+
+type StatusFilter = 'all' | AssignmentStatus;
+
+const breadcrumbs: BreadcrumbItem[] = [
+    {
+        title: 'Avaliações',
+        href: '/evaluations',
+    },
+];
+
+function formatScore(value: number | null): string {
+    if (value === null) {
+        return '—';
+    }
+
+    return Number(value.toFixed(4)).toLocaleString('pt-BR', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 4,
+    });
+}
+
+function formatDateTime(iso: string): string {
+    return new Intl.DateTimeFormat('pt-BR', {
+        dateStyle: 'short',
+        timeStyle: 'short',
+    }).format(new Date(iso));
+}
+
+export default function EvaluationsIndex({ assignments }: EvaluationsIndexProps) {
+    const [filter, setFilter] = useState<StatusFilter>('all');
+
+    const pendingCount = assignments.filter((item) => item.status === 'pending').length;
+    const completedCount = assignments.filter((item) => item.status === 'completed').length;
+
+    const filteredAssignments =
+        filter === 'all' ? assignments : assignments.filter((item) => item.status === filter);
+
+    return (
+        <AppLayout breadcrumbs={breadcrumbs}>
+            <Head title="Avaliações" />
+
+            <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 md:p-6">
+                <div className="nb-card flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
+                    <div>
+                        <p className="text-xs font-extrabold tracking-widest uppercase opacity-70">ScoreBench</p>
+                        <h1 className="mt-1 text-2xl font-black tracking-tight sm:text-3xl">Avaliações</h1>
+                        <p className="mt-1 text-sm opacity-80">
+                            Gerencie submissões alocadas, lance notas por critério e consulte avaliações concluídas
+                        </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                        <span className="nb-badge bg-orange-300">
+                            <Clock className="size-3.5" />
+                            {pendingCount} pendente(s)
+                        </span>
+                        <span className="nb-badge bg-emerald-300">
+                            <CheckCircle2 className="size-3.5" />
+                            {completedCount} concluída(s)
+                        </span>
+                    </div>
+                </div>
+
+                {assignments.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-2">
+                        <button
+                            type="button"
+                            onClick={() => setFilter('all')}
+                            className={`nb-btn ${filter === 'all' ? 'nb-btn-primary' : 'nb-btn-secondary'}`}
+                        >
+                            Todas ({assignments.length})
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setFilter('pending')}
+                            className={`nb-btn ${filter === 'pending' ? 'nb-btn-primary' : 'nb-btn-secondary'}`}
+                        >
+                            Pendentes ({pendingCount})
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setFilter('completed')}
+                            className={`nb-btn ${filter === 'completed' ? 'nb-btn-primary' : 'nb-btn-secondary'}`}
+                        >
+                            Concluídas ({completedCount})
+                        </button>
+                    </div>
+                )}
+
+                {filteredAssignments.length === 0 ? (
+                    <div className="nb-card-muted flex flex-col items-center justify-center gap-3 p-10 text-center">
+                        <div className="nb-badge bg-sky-300 p-3">
+                            <ClipboardCheck className="size-6" />
+                        </div>
+                        <h2 className="text-lg font-black">Nenhuma avaliação encontrada</h2>
+                        <p className="max-w-md text-sm opacity-75">
+                            {assignments.length === 0
+                                ? 'Ainda não há alocações de avaliação registradas para este perfil.'
+                                : 'Não existem avaliações com o filtro selecionado.'}
+                        </p>
+                    </div>
+                ) : (
+                    <div className="grid gap-4 md:grid-cols-2">
+                        {filteredAssignments.map((assignment) => (
+                            <Link
+                                key={assignment.id}
+                                href={`/evaluations/${assignment.id}`}
+                                className="nb-card-interactive flex flex-col justify-between gap-4 p-5"
+                            >
+                                <div className="flex flex-col gap-3">
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <AssignmentStatusBadge
+                                            status={assignment.status}
+                                            label={assignment.status_label}
+                                        />
+                                        <ChallengeStatusBadge
+                                            status={assignment.challenge.status}
+                                            label={assignment.challenge.status_label}
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <p className="text-xs font-extrabold uppercase opacity-70">
+                                            {assignment.challenge.title}
+                                        </p>
+                                        <h2 className="mt-0.5 text-lg leading-snug font-black">
+                                            {assignment.submission.title}
+                                        </h2>
+                                    </div>
+
+                                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-semibold opacity-80">
+                                        <span className="inline-flex items-center gap-1">
+                                            <User className="size-3.5" />
+                                            Candidato: {assignment.submission.candidate_name}
+                                        </span>
+                                        <span>Avaliador: {assignment.evaluator.name}</span>
+                                    </div>
+                                </div>
+
+                                <div className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-dashed border-current/20 pt-3">
+                                    <div className="text-xs font-bold">
+                                        {assignment.status === 'completed' ? (
+                                            <span className="nb-code">
+                                                Nota: {formatScore(assignment.computed_score)}
+                                            </span>
+                                        ) : (
+                                            <span className="opacity-75">
+                                                Enviada em {formatDateTime(assignment.submission.submitted_at)}
+                                            </span>
+                                        )}
+                                    </div>
+
+                                    <span className="inline-flex items-center gap-1 text-xs font-extrabold uppercase">
+                                        {assignment.status === 'pending' ? 'Avaliar' : 'Ver detalhes'}
+                                        <ArrowRight className="size-3.5" />
+                                    </span>
+                                </div>
+                            </Link>
+                        ))}
+                    </div>
+                )}
+            </div>
+        </AppLayout>
+    );
+}
