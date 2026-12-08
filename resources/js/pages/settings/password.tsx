@@ -9,6 +9,7 @@ import { Transition } from '@headlessui/react';
 import { Head, useForm } from '@inertiajs/react';
 import { LoaderCircle } from 'lucide-react';
 import { type SubmitEventHandler, useRef } from 'react';
+import { PasswordRequirements } from '@/components/scorebench/password-requirements';
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -86,6 +87,8 @@ export default function Password() {
                                 autoComplete="new-password"
                                 placeholder="Nova senha"
                             />
+
+                            <PasswordRequirements password={data.password} />
 
                             <InputError message={errors.password} />
                         </div>

@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/sidebar';
 import { type NavItem, type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { ClipboardCheck, LayoutGrid, Trophy } from 'lucide-react';
+import { ClipboardCheck, LayoutGrid, Trophy, Users } from 'lucide-react';
 import AppLogo from './app-logo';
 
 export function AppSidebar() {
@@ -39,6 +39,14 @@ export function AppSidebar() {
             url: '/evaluations',
             icon: ClipboardCheck,
         });
+
+        if (role === 'admin') {
+            mainNavItems.push({
+                title: 'Usuários',
+                url: '/users',
+                icon: Users,
+            });
+        }
     }
 
     return (

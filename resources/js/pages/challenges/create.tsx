@@ -2,8 +2,20 @@ import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { type ChallengeStatus, type EvaluatorSummary, type StatusOption } from '@/types/scorebench';
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, Plus, Sigma, Trash2, Users } from 'lucide-react';
-import { type SubmitEvent } from 'react';
+import {
+    AlertTriangle,
+    ArrowDown,
+    ArrowLeft,
+    ArrowUp,
+    FileText,
+    ListOrdered,
+    Plus,
+    Sigma,
+    Trash2,
+    UserPlus,
+    Users,
+} from 'lucide-react';
+import { type SubmitEvent, useState } from 'react';
 
 interface CreateChallengeProps {
     evaluators: EvaluatorSummary[];
@@ -33,6 +45,23 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Novo desafio', href: '/challenges/create' },
 ];
 
+const FORMULA_OPERATORS = ['+', '-', '*', '/', '(', ')'] as const;
+
+function slugifyKey(name: string): string {
+    const normalized = name
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '_')
+        .replace(/^_+|_+$/g, '');
+
+    if (normalized === '') {
+        return '';
+    }
+
+    return /^[0-9]/.test(normalized) ? `c_${normalized}` : normalized;
+}
+
 export default function ChallengesCreate({ evaluators, availableStatuses }: CreateChallengeProps) {
     const { data, setData, post, processing, errors } = useForm<ChallengeFormData>({
         title: '',
@@ -46,6 +75,8 @@ export default function ChallengesCreate({ evaluators, availableStatuses }: Crea
         ],
         evaluator_ids: [],
     });
+
+    const [manualKeys, setManualKeys] = useState<boolean[]>([false, false]);
 
     const errorMap = errors as Record<string, string | undefined>;
 
@@ -65,6 +96,7 @@ export default function ChallengesCreate({ evaluators, availableStatuses }: Crea
                 sort_order: data.criteria.length + 1,
             },
         ]);
+        setManualKeys((prev) => [...prev, false]);
     }
 
     function removeCriterion(index: number): void {
@@ -77,6 +109,49 @@ export default function ChallengesCreate({ evaluators, availableStatuses }: Crea
             .map((item, i) => ({ ...item, sort_order: i + 1 }));
 
         setData('criteria', updated);
+        setManualKeys((prev) => prev.filter((_, i) => i !== index));
+    }
+
+    function moveCriterion(index: number, direction: -1 | 1): void {
+        const targetIndex = index + direction;
+        if (targetIndex < 0 || targetIndex >= data.criteria.length) {
+            return;
+        }
+
+        const updated = [...data.criteria];
+        [updated[index], updated[targetIndex]] = [updated[targetIndex], updated[index]];
+        setData(
+            'criteria',
+            updated.map((item, i) => ({ ...item, sort_order: i + 1 })),
+        );
+
+        setManualKeys((prev) => {
+            const next = [...prev];
+            [next[index], next[targetIndex]] = [next[targetIndex], next[index]];
+            return next;
+        });
+    }
+
+    function updateCriterionName(index: number, value: string): void {
+        const isManual = manualKeys[index] ?? false;
+        const updated = data.criteria.map((item, i) => {
+            if (i !== index) {
+                return item;
+            }
+
+            return {
+                ...item,
+                name: value,
+                key: isManual ? item.key : slugifyKey(value),
+            };
+        });
+
+        setData('criteria', updated);
+    }
+
+    function updateCriterionKey(index: number, value: string): void {
+        setManualKeys((prev) => prev.map((flag, i) => (i === index ? value.trim() !== '' : flag)));
+        updateCriterion(index, 'key', value);
     }
 
     function updateCriterion<K extends keyof CriterionFormItem>(
@@ -96,14 +171,21 @@ export default function ChallengesCreate({ evaluators, availableStatuses }: Crea
         );
     }
 
-    function appendKeyToFormula(key: string): void {
+    function appendTokenToFormula(token: string): void {
         const trimmed = data.formula.trim();
-        setData('formula', trimmed === '' ? key : `${trimmed} ${key}`);
+        setData('formula', trimmed === '' ? token : `${trimmed} ${token}`);
     }
 
-    const validKeys = data.criteria
-        .map((criterion) => criterion.key.trim())
-        .filter((key) => /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(key));
+    const validKeys = Array.from(
+        new Set(
+            data.criteria
+                .map((criterion) => criterion.key.trim())
+                .filter((key) => /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(key)),
+        ),
+    );
+
+    const hasInsufficientEvaluators =
+        data.status !== 'draft' && data.evaluator_ids.length < data.evaluators_per_submission;
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -125,13 +207,16 @@ export default function ChallengesCreate({ evaluators, availableStatuses }: Crea
                 </div>
 
                 <form onSubmit={handleSubmit} className="flex flex-col gap-6">
-                    {/* Informações principais */}
+                    {/* 1. Dados do desafio */}
                     <section className="nb-card flex flex-col gap-4 p-5">
-                        <h2 className="text-base font-black uppercase">1. Dados do desafio</h2>
+                        <div className="flex items-center gap-2">
+                            <FileText className="size-4" />
+                            <h2 className="text-base font-black uppercase">1. Dados do desafio</h2>
+                        </div>
 
                         <div className="flex flex-col gap-1.5">
                             <label htmlFor="title" className="text-xs font-extrabold uppercase">
-                                Título
+                                Título <span className="text-rose-600">*</span>
                             </label>
                             <input
                                 id="title"
@@ -139,6 +224,7 @@ export default function ChallengesCreate({ evaluators, availableStatuses }: Crea
                                 className="nb-input"
                                 value={data.title}
                                 onChange={(e) => setData('title', e.target.value)}
+                                placeholder="Ex.: Hackathon de APIs REST — Edição 2026"
                                 required
                             />
                             {errorMap.title && <p className="text-xs font-bold text-rose-600">{errorMap.title}</p>}
@@ -146,7 +232,7 @@ export default function ChallengesCreate({ evaluators, availableStatuses }: Crea
 
                         <div className="flex flex-col gap-1.5">
                             <label htmlFor="description" className="text-xs font-extrabold uppercase">
-                                Descrição
+                                Descrição <span className="font-semibold normal-case opacity-60">(opcional)</span>
                             </label>
                             <textarea
                                 id="description"
@@ -154,6 +240,7 @@ export default function ChallengesCreate({ evaluators, availableStatuses }: Crea
                                 className="nb-input"
                                 value={data.description}
                                 onChange={(e) => setData('description', e.target.value)}
+                                placeholder="Explique o objetivo do desafio, o que deve ser entregue e as regras gerais para os participantes..."
                             />
                             {errorMap.description && (
                                 <p className="text-xs font-bold text-rose-600">{errorMap.description}</p>
@@ -163,7 +250,7 @@ export default function ChallengesCreate({ evaluators, availableStatuses }: Crea
                         <div className="grid gap-4 sm:grid-cols-2">
                             <div className="flex flex-col gap-1.5">
                                 <label htmlFor="evaluators_per_submission" className="text-xs font-extrabold uppercase">
-                                    Avaliadores por submissão
+                                    Avaliadores por submissão <span className="text-rose-600">*</span>
                                 </label>
                                 <input
                                     id="evaluators_per_submission"
@@ -184,7 +271,7 @@ export default function ChallengesCreate({ evaluators, availableStatuses }: Crea
 
                             <div className="flex flex-col gap-1.5">
                                 <label htmlFor="status" className="text-xs font-extrabold uppercase">
-                                    Status inicial
+                                    Status inicial <span className="text-rose-600">*</span>
                                 </label>
                                 <select
                                     id="status"
@@ -203,14 +290,29 @@ export default function ChallengesCreate({ evaluators, availableStatuses }: Crea
                                 )}
                             </div>
                         </div>
+
+                        {hasInsufficientEvaluators && (
+                            <div className="flex items-start gap-2.5 rounded-md border-2 border-black bg-amber-100 p-3 text-xs text-neutral-950 dark:bg-amber-950/50 dark:text-amber-100">
+                                <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+                                <p className="font-semibold">
+                                    Você selecionou um status ativo com apenas{' '}
+                                    <strong>{data.evaluator_ids.length}</strong> avaliador(es) vinculado(s), mas pediu{' '}
+                                    <strong>{data.evaluators_per_submission}</strong> por submissão. Você ainda pode
+                                    salvar, mas precisará vincular mais avaliadores antes de distribuir as notas.
+                                </p>
+                            </div>
+                        )}
                     </section>
 
-                    {/* Critérios */}
+                    {/* 2. Critérios de avaliação */}
                     <section className="nb-card flex flex-col gap-4 p-5">
                         <div className="flex flex-wrap items-center justify-between gap-3">
                             <div>
-                                <h2 className="text-base font-black uppercase">2. Critérios de avaliação</h2>
-                                <p className="text-xs opacity-75">
+                                <div className="flex items-center gap-2">
+                                    <ListOrdered className="size-4" />
+                                    <h2 className="text-base font-black uppercase">2. Critérios de avaliação</h2>
+                                </div>
+                                <p className="mt-0.5 text-xs opacity-75">
                                     A ordem abaixo define também a prioridade de desempate no ranking
                                 </p>
                             </div>
@@ -225,98 +327,132 @@ export default function ChallengesCreate({ evaluators, availableStatuses }: Crea
 
                         <div className="flex flex-col gap-3">
                             {data.criteria.map((criterion, index) => (
-                                <div
-                                    key={index}
-                                    className="nb-card-muted grid gap-3 p-4 sm:grid-cols-12 sm:items-end"
-                                >
-                                    <div className="flex flex-col gap-1 sm:col-span-4">
-                                        <label className="text-xs font-extrabold uppercase">Nome</label>
-                                        <input
-                                            type="text"
-                                            className="nb-input"
-                                            value={criterion.name}
-                                            onChange={(e) => updateCriterion(index, 'name', e.target.value)}
-                                            placeholder="Ex.: Arquitetura"
-                                            required
-                                        />
-                                        {errorMap[`criteria.${index}.name`] && (
-                                            <p className="text-xs font-bold text-rose-600">
-                                                {errorMap[`criteria.${index}.name`]}
-                                            </p>
-                                        )}
+                                <div key={index} className="nb-card-muted flex flex-col gap-3 p-4">
+                                    <div className="flex items-center justify-between gap-2 border-b border-black/15 pb-2 dark:border-white/15">
+                                        <div className="flex items-center gap-2">
+                                            <span className="inline-flex items-center rounded-xs border-2 border-black bg-amber-300 px-1.5 py-0.5 font-mono text-xs font-black text-neutral-950">
+                                                #{index + 1}
+                                            </span>
+                                            <span className="text-[11px] font-extrabold uppercase opacity-65">
+                                                {index === 0 ? '1ª prioridade de desempate' : `${index + 1}ª prioridade`}
+                                            </span>
+                                        </div>
+
+                                        <div className="flex items-center gap-1.5">
+                                            <button
+                                                type="button"
+                                                onClick={() => moveCriterion(index, -1)}
+                                                disabled={index === 0}
+                                                className="nb-btn nb-btn-secondary px-2 py-1 disabled:opacity-40"
+                                                title="Subir prioridade"
+                                            >
+                                                <ArrowUp className="size-3.5" />
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => moveCriterion(index, 1)}
+                                                disabled={index === data.criteria.length - 1}
+                                                className="nb-btn nb-btn-secondary px-2 py-1 disabled:opacity-40"
+                                                title="Descer prioridade"
+                                            >
+                                                <ArrowDown className="size-3.5" />
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => removeCriterion(index)}
+                                                disabled={data.criteria.length <= 1}
+                                                className="nb-btn nb-btn-danger px-2 py-1 disabled:opacity-40"
+                                                title="Remover critério"
+                                            >
+                                                <Trash2 className="size-3.5" />
+                                            </button>
+                                        </div>
                                     </div>
 
-                                    <div className="flex flex-col gap-1 sm:col-span-3">
-                                        <label className="text-xs font-extrabold uppercase">Chave na fórmula</label>
-                                        <input
-                                            type="text"
-                                            className="nb-input font-mono"
-                                            value={criterion.key}
-                                            onChange={(e) => updateCriterion(index, 'key', e.target.value)}
-                                            placeholder="architecture"
-                                            required
-                                        />
-                                        {errorMap[`criteria.${index}.key`] && (
-                                            <p className="text-xs font-bold text-rose-600">
-                                                {errorMap[`criteria.${index}.key`]}
-                                            </p>
-                                        )}
-                                    </div>
+                                    <div className="grid gap-3 sm:grid-cols-12">
+                                        <div className="flex flex-col gap-1 sm:col-span-5">
+                                            <label className="text-xs font-extrabold uppercase">
+                                                Nome <span className="text-rose-600">*</span>
+                                            </label>
+                                            <input
+                                                type="text"
+                                                className="nb-input"
+                                                value={criterion.name}
+                                                onChange={(e) => updateCriterionName(index, e.target.value)}
+                                                placeholder="Ex.: Arquitetura"
+                                                required
+                                            />
+                                            {errorMap[`criteria.${index}.name`] && (
+                                                <p className="text-xs font-bold text-rose-600">
+                                                    {errorMap[`criteria.${index}.name`]}
+                                                </p>
+                                            )}
+                                        </div>
 
-                                    <div className="flex flex-col gap-1 sm:col-span-2">
-                                        <label className="text-xs font-extrabold uppercase">Mín.</label>
-                                        <input
-                                            type="number"
-                                            step="0.1"
-                                            className="nb-input"
-                                            value={criterion.min_score}
-                                            onChange={(e) =>
-                                                updateCriterion(index, 'min_score', Number(e.target.value))
-                                            }
-                                            required
-                                        />
-                                    </div>
+                                        <div className="flex flex-col gap-1 sm:col-span-3">
+                                            <label className="text-xs font-extrabold uppercase">
+                                                Chave na fórmula <span className="text-rose-600">*</span>
+                                            </label>
+                                            <input
+                                                type="text"
+                                                className="nb-input font-mono"
+                                                value={criterion.key}
+                                                onChange={(e) => updateCriterionKey(index, e.target.value)}
+                                                placeholder="arquitetura"
+                                                required
+                                            />
+                                            {errorMap[`criteria.${index}.key`] && (
+                                                <p className="text-xs font-bold text-rose-600">
+                                                    {errorMap[`criteria.${index}.key`]}
+                                                </p>
+                                            )}
+                                        </div>
 
-                                    <div className="flex flex-col gap-1 sm:col-span-2">
-                                        <label className="text-xs font-extrabold uppercase">Máx.</label>
-                                        <input
-                                            type="number"
-                                            step="0.1"
-                                            className="nb-input"
-                                            value={criterion.max_score}
-                                            onChange={(e) =>
-                                                updateCriterion(index, 'max_score', Number(e.target.value))
-                                            }
-                                            required
-                                        />
-                                    </div>
+                                        <div className="flex flex-col gap-1 sm:col-span-2">
+                                            <label className="text-xs font-extrabold uppercase">Mín.</label>
+                                            <input
+                                                type="number"
+                                                step="0.1"
+                                                className="nb-input"
+                                                value={criterion.min_score}
+                                                onChange={(e) =>
+                                                    updateCriterion(index, 'min_score', Number(e.target.value))
+                                                }
+                                                required
+                                            />
+                                        </div>
 
-                                    <div className="flex justify-end sm:col-span-1">
-                                        <button
-                                            type="button"
-                                            onClick={() => removeCriterion(index)}
-                                            disabled={data.criteria.length <= 1}
-                                            className="nb-btn nb-btn-danger px-2.5"
-                                            title="Remover critério"
-                                        >
-                                            <Trash2 className="size-4" />
-                                        </button>
+                                        <div className="flex flex-col gap-1 sm:col-span-2">
+                                            <label className="text-xs font-extrabold uppercase">Máx.</label>
+                                            <input
+                                                type="number"
+                                                step="0.1"
+                                                className="nb-input"
+                                                value={criterion.max_score}
+                                                onChange={(e) =>
+                                                    updateCriterion(index, 'max_score', Number(e.target.value))
+                                                }
+                                                required
+                                            />
+                                        </div>
                                     </div>
                                 </div>
                             ))}
                         </div>
                     </section>
 
-                    {/* Fórmula */}
+                    {/* 3. Fórmula de cálculo */}
                     <section className="nb-card flex flex-col gap-3 p-5">
                         <div className="flex items-center gap-2">
                             <Sigma className="size-4" />
-                            <h2 className="text-base font-black uppercase">3. Fórmula de cálculo</h2>
+                            <h2 className="text-base font-black uppercase">
+                                3. Fórmula de cálculo <span className="text-rose-600">*</span>
+                            </h2>
                         </div>
 
                         <p className="text-xs opacity-75">
                             Use as chaves definidas acima com os operadores <code>+</code>, <code>-</code>,{' '}
-                            <code>*</code>, <code>/</code> e parênteses.
+                            <code>*</code>, <code>/</code> e parênteses
                         </p>
 
                         <input
@@ -325,40 +461,77 @@ export default function ChallengesCreate({ evaluators, availableStatuses }: Crea
                             className="nb-input font-mono font-bold"
                             value={data.formula}
                             onChange={(e) => setData('formula', e.target.value)}
-                            placeholder="(architecture * 0.6) + (code * 0.4)"
+                            placeholder="(arquitetura * 0.6) + (codigo * 0.4)"
                             required
                         />
 
-                        {validKeys.length > 0 && (
-                            <div className="flex flex-wrap items-center gap-2 pt-1">
-                                <span className="text-xs font-bold opacity-75">Inserir variável:</span>
-                                {validKeys.map((key) => (
-                                    <button
-                                        key={key}
-                                        type="button"
-                                        onClick={() => appendKeyToFormula(key)}
-                                        className="nb-code cursor-pointer hover:bg-yellow-300 hover:text-black"
-                                    >
-                                        {key}
-                                    </button>
-                                ))}
+                        {validKeys.length > 0 ? (
+                            <div className="flex flex-col gap-2 pt-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <span className="text-xs font-bold opacity-75">Variáveis:</span>
+                                    {validKeys.map((key) => (
+                                        <button
+                                            key={key}
+                                            type="button"
+                                            onClick={() => appendTokenToFormula(key)}
+                                            className="nb-code cursor-pointer hover:bg-amber-300 hover:text-black"
+                                        >
+                                            {key}
+                                        </button>
+                                    ))}
+                                </div>
+
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                    <span className="text-xs font-bold opacity-75">Operadores:</span>
+                                    {FORMULA_OPERATORS.map((op) => (
+                                        <button
+                                            key={op}
+                                            type="button"
+                                            onClick={() => appendTokenToFormula(op)}
+                                            className="nb-code cursor-pointer px-2 hover:bg-sky-200 hover:text-black"
+                                        >
+                                            {op}
+                                        </button>
+                                    ))}
+                                </div>
                             </div>
+                        ) : (
+                            <p className="text-xs opacity-65">
+                                Preencha o nome dos critérios acima para liberar os atalhos de variáveis aqui
+                            </p>
                         )}
 
                         {errorMap.formula && <p className="text-xs font-bold text-rose-600">{errorMap.formula}</p>}
                     </section>
 
-                    {/* Banca de avaliadores */}
+                    {/* 4. Banca de avaliadores */}
                     <section className="nb-card flex flex-col gap-3 p-5">
-                        <div className="flex items-center gap-2">
-                            <Users className="size-4" />
-                            <h2 className="text-base font-black uppercase">4. Avaliadores vinculados</h2>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                                <Users className="size-4" />
+                                <h2 className="text-base font-black uppercase">4. Avaliadores vinculados</h2>
+                            </div>
+                            <Link href="/users" className="text-xs font-extrabold uppercase underline">
+                                Gerenciar usuários
+                            </Link>
                         </div>
 
                         {evaluators.length === 0 ? (
-                            <p className="text-sm opacity-75">
-                                Nenhum usuário com perfil de avaliador cadastrado no momento.
-                            </p>
+                            <div className="flex flex-col items-center justify-center gap-3 rounded-md border-2 border-dashed border-black/35 bg-[#fbf8f2] px-6 py-8 text-center dark:border-neutral-600 dark:bg-neutral-900/50">
+                                <div className="flex size-10 items-center justify-center rounded-md border-2 border-black bg-sky-200 text-neutral-950 shadow-[2px_2px_0_0_#000]">
+                                    <UserPlus className="size-5" />
+                                </div>
+                                <div className="space-y-1">
+                                    <p className="text-sm font-extrabold">Nenhum avaliador cadastrado ainda</p>
+                                    <p className="text-xs opacity-70">
+                                        Cadastre ou promova usuários para o perfil de avaliador para montar a banca
+                                    </p>
+                                </div>
+                                <Link href="/users" className="nb-btn nb-btn-info mt-1 text-xs">
+                                    <UserPlus className="size-3.5" />
+                                    Cadastrar avaliadores
+                                </Link>
+                            </div>
                         ) : (
                             <div className="grid gap-3 sm:grid-cols-2">
                                 {evaluators.map((evaluator) => {

@@ -6,6 +6,7 @@ import { Head, useForm } from '@inertiajs/react';
 import { LoaderCircle } from 'lucide-react';
 import { type SubmitEventHandler } from 'react';
 import PasswordInput from '@/components/password-input';
+import { PasswordRequirements } from '@/components/scorebench/password-requirements';
 
 type RegisterForm = {
     name: string;
@@ -88,6 +89,7 @@ export default function Register() {
                             disabled={processing}
                             placeholder="Crie uma senha"
                         />
+                        <PasswordRequirements password={data.password} />
                         <InputError message={errors.password} />
                     </div>
 

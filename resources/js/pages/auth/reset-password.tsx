@@ -5,6 +5,7 @@ import { Head, useForm } from '@inertiajs/react';
 import { LoaderCircle } from 'lucide-react';
 import { type SubmitEventHandler } from 'react';
 import PasswordInput from '@/components/password-input';
+import { PasswordRequirements } from '@/components/scorebench/password-requirements';
 
 interface ResetPasswordProps {
     token: string;
@@ -77,13 +78,15 @@ export default function ResetPassword({ token, email }: ResetPasswordProps) {
                             Confirmar nova senha
                         </Label>
                         <PasswordInput
-                            id="password_confirmation"
-                            name="password_confirmation"
+                            id="password"
+                            name="password"
                             autoComplete="new-password"
-                            value={data.password_confirmation}
-                            onChange={(e) => setData('password_confirmation', e.target.value)}
-                            placeholder="Repita a nova senha"
+                            value={data.password}
+                            autoFocus
+                            onChange={(e) => setData('password', e.target.value)}
+                            placeholder="Crie uma nova senha"
                         />
+                        <PasswordRequirements password={data.password} />
                         <InputError message={errors.password_confirmation} />
                     </div>
 

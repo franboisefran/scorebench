@@ -8,6 +8,7 @@ use App\Http\Controllers\ChallengeRankingController;
 use App\Http\Controllers\ChallengeStatusController;
 use App\Http\Controllers\EvaluationAssignmentController;
 use App\Http\Controllers\SubmissionController;
+use App\Http\Controllers\UserManagementController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'verified'])->group(function (): void {
@@ -25,4 +26,8 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::get('evaluations', [EvaluationAssignmentController::class, 'index'])->name('evaluations.index');
     Route::get('evaluations/{assignment}', [EvaluationAssignmentController::class, 'show'])->name('evaluations.show');
     Route::post('evaluations/{assignment}/submit', [EvaluationAssignmentController::class, 'submit'])->name('evaluations.submit');
+
+    Route::get('users', [UserManagementController::class, 'index'])->name('users.index');
+    Route::post('users', [UserManagementController::class, 'store'])->name('users.store');
+    Route::patch('users/{user}/role', [UserManagementController::class, 'updateRole'])->name('users.role.update');
 });
