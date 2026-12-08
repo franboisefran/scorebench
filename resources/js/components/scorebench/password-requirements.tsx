@@ -77,7 +77,7 @@ export function PasswordRequirements({ password }: { password: string }) {
                         }`}
                     >
                         {passed ? (
-                            <Check className="size-3.5 shrink-0 stroke-[3]" />
+                            <Check className="size-3.5 shrink-0 stroke-3" />
                         ) : (
                             <Circle className="size-3 shrink-0 opacity-50" />
                         )}
