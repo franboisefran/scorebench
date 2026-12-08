@@ -11,51 +11,56 @@ final class ChallengeException extends DomainException
 {
     public static function emptyCriteria(): self
     {
-        return new self('O desafio precisa ter pelo menos um critério de avaliação');
+        return new self('O desafio precisa ter pelo menos um critério de avaliação!');
     }
 
     public static function invalidCriterionKey(string $key): self
     {
-        return new self("A chave de critério '{$key}' deve conter apenas letras, números e underline, sem iniciar com número");
+        return new self("A chave de critério '{$key}' deve conter apenas letras, números e underline, sem iniciar com número!");
     }
 
     public static function duplicateCriterionKey(string $key): self
     {
-        return new self("A chave de critério '{$key}' está duplicada neste desafio");
+        return new self("A chave de critério '{$key}' está duplicada neste desafio!");
     }
 
     public static function invalidCriterionRange(string $key): self
     {
-        return new self("A nota mínima do critério '{$key}' deve ser menor que a nota máxima");
+        return new self("A nota mínima do critério '{$key}' deve ser menor que a nota máxima!");
     }
 
     public static function invalidEvaluators(): self
     {
-        return new self('Todos os avaliadores vinculados precisam ter o perfil de avaliador');
+        return new self('Todos os avaliadores vinculados precisam ter o perfil de avaliador!');
     }
 
     public static function onlyAdminCanCreateChallenge(): self
     {
-        return new self('Apenas administradores podem criar desafios');
+        return new self('Apenas administradores podem criar desafios!');
     }
 
     public static function onlyCandidateCanSubmit(): self
     {
-        return new self('Apenas candidatos podem enviar submissões');
+        return new self('Apenas candidatos podem enviar submissões!');
     }
 
     public static function challengeNotOpenForSubmissions(ChallengeStatus $status): self
     {
-        return new self("O desafio com status '{$status->label()}' não está aceitando submissões");
+        return new self("O desafio com status '{$status->label()}' não está aceitando submissões!");
     }
 
     public static function candidateAlreadySubmitted(): self
     {
-        return new self('Este candidato já enviou uma submissão para este desafio');
+        return new self('Este candidato já enviou uma submissão para este desafio!');
     }
 
     public static function invalidStatusTransition(ChallengeStatus $from, ChallengeStatus $to): self
     {
         return new self("Não é possível alterar o status do desafio de '{$from->label()}' para '{$to->label()}'");
+    }
+
+    public static function submissionDeadlinePassed(): self
+    {
+        return new self('O prazo para envio de submissões deste desafio já foi encerrado!');
     }
 }

@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\ChallengeDifficulty;
 use App\Enums\ChallengeStatus;
+use App\Enums\SubmissionFormat;
 use Database\Factories\ChallengeFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -25,6 +27,15 @@ class Challenge extends Model
         'title',
         'slug',
         'description',
+        'track',
+        'difficulty',
+        'allowed_languages',
+        'submission_format',
+        'submission_deadline',
+        'starter_url',
+        'briefing_path',
+        'briefing_original_name',
+        'briefing_size',
         'formula',
         'evaluators_per_submission',
         'status',
@@ -36,9 +47,24 @@ class Challenge extends Model
     protected function casts(): array
     {
         return [
+            'difficulty' => ChallengeDifficulty::class,
+            'allowed_languages' => 'array',
+            'submission_format' => SubmissionFormat::class,
+            'submission_deadline' => 'datetime',
+            'briefing_size' => 'integer',
             'evaluators_per_submission' => 'integer',
             'status' => ChallengeStatus::class,
         ];
+    }
+
+    public function hasBriefing(): bool
+    {
+        return $this->briefing_path !== null && $this->briefing_path !== '';
+    }
+
+    public function isPastDeadline(): bool
+    {
+        return $this->submission_deadline !== null && now()->greaterThan($this->submission_deadline);
     }
 
     public function creator(): BelongsTo

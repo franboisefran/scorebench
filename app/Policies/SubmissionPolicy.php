@@ -17,6 +17,10 @@ class SubmissionPolicy
             return false;
         }
 
+        if ($challenge->isPastDeadline()) {
+            return false;
+        }
+
         return ! $challenge->submissions()
             ->where('candidate_id', $user->id)
             ->exists();

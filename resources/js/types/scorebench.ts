@@ -2,11 +2,26 @@ export type UserRole = 'admin' | 'evaluator' | 'candidate';
 
 export type ChallengeStatus = 'draft' | 'open' | 'evaluating' | 'closed';
 
+export type ChallengeDifficulty = 'beginner' | 'intermediate' | 'advanced';
+
+export type SubmissionFormat = 'repository' | 'archive' | 'both';
+
 export type AssignmentStatus = 'pending' | 'completed';
 
 export interface StatusOption {
     value: ChallengeStatus;
     label: string;
+}
+
+export interface SelectOption<T extends string = string> {
+    value: T;
+    label: string;
+}
+
+export interface FileAttachment {
+    name: string;
+    size: number | null;
+    download_url: string;
 }
 
 export interface EvaluatorSummary {
@@ -29,6 +44,13 @@ export interface ChallengeListItem {
     title: string;
     slug: string;
     description: string | null;
+    track: string | null;
+    difficulty: ChallengeDifficulty | null;
+    difficulty_label: string | null;
+    allowed_languages: string[];
+    submission_format: SubmissionFormat;
+    submission_deadline: string | null;
+    has_briefing: boolean;
     status: ChallengeStatus;
     status_label: string;
     evaluators_per_submission: number;
@@ -43,6 +65,16 @@ export interface ChallengeDetail {
     title: string;
     slug: string;
     description: string | null;
+    track: string | null;
+    difficulty: ChallengeDifficulty | null;
+    difficulty_label: string | null;
+    allowed_languages: string[];
+    submission_format: SubmissionFormat;
+    submission_format_label: string;
+    submission_deadline: string | null;
+    is_past_deadline: boolean;
+    starter_url: string | null;
+    briefing: FileAttachment | null;
     formula: string;
     status: ChallengeStatus;
     status_label: string;
@@ -69,6 +101,9 @@ export interface SubmissionSummary {
     id: number;
     title: string;
     repository_url: string | null;
+    tech_stack: string | null;
+    demo_url: string | null;
+    archive: FileAttachment | null;
     notes: string | null;
     submitted_at: string;
 }

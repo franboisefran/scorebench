@@ -8,10 +8,13 @@ use App\Domain\Evaluation\Data\CriterionInput;
 use App\Domain\Evaluation\Exceptions\ChallengeException;
 use App\Domain\Evaluation\Exceptions\InvalidAllocationException;
 use App\Domain\Evaluation\Services\FormulaEngine;
+use App\Enums\ChallengeDifficulty;
 use App\Enums\ChallengeStatus;
+use App\Enums\SubmissionFormat;
 use App\Enums\UserRole;
 use App\Models\Challenge;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -24,6 +27,7 @@ final readonly class CreateChallengeAction
     /**
      * @param  list<CriterionInput>  $criteria
      * @param  list<int>  $evaluatorIds
+     * @param  list<string>|null  $allowedLanguages
      */
     public function execute(
         User $creator,
@@ -34,6 +38,15 @@ final readonly class CreateChallengeAction
         int $evaluatorsPerSubmission = 2,
         ChallengeStatus $status = ChallengeStatus::DRAFT,
         array $evaluatorIds = [],
+        ?string $track = null,
+        ?ChallengeDifficulty $difficulty = null,
+        ?array $allowedLanguages = null,
+        SubmissionFormat $submissionFormat = SubmissionFormat::BOTH,
+        ?CarbonInterface $submissionDeadline = null,
+        ?string $starterUrl = null,
+        ?string $briefingPath = null,
+        ?string $briefingOriginalName = null,
+        ?int $briefingSize = null,
     ): Challenge {
         if (! $creator->isAdmin()) {
             throw ChallengeException::onlyAdminCanCreateChallenge();
@@ -83,6 +96,15 @@ final readonly class CreateChallengeAction
             $creator,
             $title,
             $description,
+            $track,
+            $difficulty,
+            $allowedLanguages,
+            $submissionFormat,
+            $submissionDeadline,
+            $starterUrl,
+            $briefingPath,
+            $briefingOriginalName,
+            $briefingSize,
             $formula,
             $evaluatorsPerSubmission,
             $status,
@@ -94,6 +116,15 @@ final readonly class CreateChallengeAction
                 'title' => $title,
                 'slug' => $this->generateUniqueSlug($title),
                 'description' => $description,
+                'track' => $track,
+                'difficulty' => $difficulty,
+                'allowed_languages' => $allowedLanguages ?: null,
+                'submission_format' => $submissionFormat,
+                'submission_deadline' => $submissionDeadline,
+                'starter_url' => $starterUrl,
+                'briefing_path' => $briefingPath,
+                'briefing_original_name' => $briefingOriginalName,
+                'briefing_size' => $briefingSize,
                 'formula' => $formula,
                 'evaluators_per_submission' => $evaluatorsPerSubmission,
                 'status' => $status,

@@ -18,6 +18,11 @@ final readonly class SubmitChallengeEntryAction
         string $title,
         ?string $repositoryUrl = null,
         ?string $notes = null,
+        ?string $techStack = null,
+        ?string $demoUrl = null,
+        ?string $archivePath = null,
+        ?string $archiveOriginalName = null,
+        ?int $archiveSize = null,
     ): Submission {
         if (! $candidate->isCandidate()) {
             throw ChallengeException::onlyCandidateCanSubmit();
@@ -25,6 +30,10 @@ final readonly class SubmitChallengeEntryAction
 
         if ($challenge->status !== ChallengeStatus::OPEN) {
             throw ChallengeException::challengeNotOpenForSubmissions($challenge->status);
+        }
+
+        if ($challenge->isPastDeadline()) {
+            throw ChallengeException::submissionDeadlinePassed();
         }
 
         $alreadySubmitted = $challenge->submissions()
@@ -40,6 +49,11 @@ final readonly class SubmitChallengeEntryAction
             'candidate_id' => $candidate->id,
             'title' => $title,
             'repository_url' => $repositoryUrl,
+            'tech_stack' => $techStack,
+            'demo_url' => $demoUrl,
+            'archive_path' => $archivePath,
+            'archive_original_name' => $archiveOriginalName,
+            'archive_size' => $archiveSize,
             'notes' => $notes,
             'submitted_at' => now(),
         ]);

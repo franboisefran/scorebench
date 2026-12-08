@@ -16,12 +16,14 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::get('challenges/create', [ChallengeController::class, 'create'])->name('challenges.create');
     Route::post('challenges', [ChallengeController::class, 'store'])->name('challenges.store');
     Route::get('challenges/{challenge:slug}', [ChallengeController::class, 'show'])->name('challenges.show');
+    Route::get('challenges/{challenge:slug}/briefing', [ChallengeController::class, 'downloadBriefing'])->name('challenges.briefing');
     Route::patch('challenges/{challenge:slug}/status', ChallengeStatusController::class)->name('challenges.status.update');
     Route::post('challenges/{challenge:slug}/allocate', ChallengeAllocationController::class)->name('challenges.allocate');
     Route::get('challenges/{challenge:slug}/ranking', ChallengeRankingController::class)->name('challenges.ranking');
 
     Route::post('challenges/{challenge:slug}/submissions', [SubmissionController::class, 'store'])->name('challenges.submissions.store');
     Route::get('submissions/{submission}', [SubmissionController::class, 'show'])->name('submissions.show');
+    Route::get('submissions/{submission}/archive', [SubmissionController::class, 'downloadArchive'])->name('submissions.archive');
 
     Route::get('evaluations', [EvaluationAssignmentController::class, 'index'])->name('evaluations.index');
     Route::get('evaluations/{assignment}', [EvaluationAssignmentController::class, 'show'])->name('evaluations.show');

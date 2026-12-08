@@ -3,7 +3,7 @@ import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { type ChallengeListItem, type ChallengeStatus } from '@/types/scorebench';
 import { Head, Link } from '@inertiajs/react';
-import { ArrowRight, FileText, ListChecks, Plus, Trophy, Users } from 'lucide-react';
+import { ArrowRight, CalendarClock, FileText, ListChecks, Paperclip, Plus, Trophy, Users } from 'lucide-react';
 import { useState } from 'react';
 
 interface ChallengesIndexProps {
@@ -35,6 +35,13 @@ const STATUS_FILTER_OPTIONS: Array<{ value: 'all' | ChallengeStatus; label: stri
 
 function pluralize(count: number, singular: string, plural: string): string {
     return `${count} ${count === 1 ? singular : plural}`;
+}
+
+function formatDeadline(iso: string): string {
+    return new Intl.DateTimeFormat('pt-BR', {
+        dateStyle: 'short',
+        timeStyle: 'short',
+    }).format(new Date(iso));
 }
 
 export default function ChallengesIndex({ challenges, canCreate }: ChallengesIndexProps) {
@@ -149,10 +156,57 @@ export default function ChallengesIndex({ challenges, canCreate }: ChallengesInd
                                 </div>
 
                                 <div className="flex flex-1 flex-col justify-between gap-4 p-5">
-                                    <div className="flex flex-col gap-2">
+                                    <div className="flex flex-col gap-2.5">
+                                        {(challenge.track || challenge.difficulty_label || challenge.has_briefing) && (
+                                            <div className="flex flex-wrap items-center gap-1.5">
+                                                {challenge.track && (
+                                                    <span className="rounded-sm border border-black bg-sky-200 px-1.5 py-0.5 text-[10px] font-black text-neutral-950 uppercase">
+                                                        {challenge.track}
+                                                    </span>
+                                                )}
+                                                {challenge.difficulty_label && (
+                                                    <span className="rounded-sm border border-black bg-violet-200 px-1.5 py-0.5 text-[10px] font-black text-neutral-950 uppercase">
+                                                        {challenge.difficulty_label}
+                                                    </span>
+                                                )}
+                                                {challenge.has_briefing && (
+                                                    <span className="inline-flex items-center gap-1 rounded-sm border border-black bg-amber-200 px-1.5 py-0.5 text-[10px] font-black text-neutral-950 uppercase">
+                                                        <Paperclip className="size-2.5" />
+                                                        Edital
+                                                    </span>
+                                                )}
+                                            </div>
+                                        )}
+
                                         <h2 className="text-lg leading-snug font-black">{challenge.title}</h2>
+
                                         {challenge.description && (
                                             <p className="line-clamp-2 text-sm opacity-80">{challenge.description}</p>
+                                        )}
+
+                                        {challenge.allowed_languages.length > 0 && (
+                                            <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                                                {challenge.allowed_languages.slice(0, 4).map((lang) => (
+                                                    <span
+                                                        key={lang}
+                                                        className="rounded-sm border border-black/30 bg-[#fbf8f2] px-1.5 py-0.5 font-mono text-[11px] font-bold text-neutral-950 dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-100"
+                                                    >
+                                                        {lang}
+                                                    </span>
+                                                ))}
+                                                {challenge.allowed_languages.length > 4 && (
+                                                    <span className="font-mono text-[11px] font-bold opacity-65">
+                                                        +{challenge.allowed_languages.length - 4}
+                                                    </span>
+                                                )}
+                                            </div>
+                                        )}
+
+                                        {challenge.submission_deadline && (
+                                            <p className="inline-flex items-center gap-1.5 text-xs font-bold opacity-75">
+                                                <CalendarClock className="size-3.5" />
+                                                Prazo: {formatDeadline(challenge.submission_deadline)}
+                                            </p>
                                         )}
                                     </div>
 

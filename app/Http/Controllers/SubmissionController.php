@@ -11,9 +11,11 @@ use App\Models\Challenge;
 use App\Models\Submission;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SubmissionController extends Controller
 {
@@ -24,6 +26,17 @@ class SubmissionController extends Controller
     ): RedirectResponse {
         $validated = $request->validated();
 
+        $archivePath = null;
+        $archiveOriginalName = null;
+        $archiveSize = null;
+
+        if ($request->hasFile('archive')) {
+            $file = $request->file('archive');
+            $archivePath = $file->store('submissions/archives');
+            $archiveOriginalName = $file->getClientOriginalName();
+            $archiveSize = $file->getSize() ?: null;
+        }
+
         try {
             $submitEntry->execute(
                 challenge: $challenge,
@@ -31,8 +44,17 @@ class SubmissionController extends Controller
                 title: (string) $validated['title'],
                 repositoryUrl: $validated['repository_url'] ?? null,
                 notes: $validated['notes'] ?? null,
+                techStack: $validated['tech_stack'] ?? null,
+                demoUrl: $validated['demo_url'] ?? null,
+                archivePath: $archivePath,
+                archiveOriginalName: $archiveOriginalName,
+                archiveSize: $archiveSize,
             );
         } catch (ChallengeException $exception) {
+            if ($archivePath !== null) {
+                Storage::delete($archivePath);
+            }
+
             throw ValidationException::withMessages(['submission' => $exception->getMessage()]);
         }
 
@@ -50,6 +72,13 @@ class SubmissionController extends Controller
                 'id' => $submission->id,
                 'title' => $submission->title,
                 'repository_url' => $submission->repository_url,
+                'tech_stack' => $submission->tech_stack,
+                'demo_url' => $submission->demo_url,
+                'archive' => $submission->hasArchive() ? [
+                    'name' => $submission->archive_original_name ?? basename((string) $submission->archive_path),
+                    'size' => $submission->archive_size,
+                    'download_url' => route('submissions.archive', $submission),
+                ] : null,
                 'notes' => $submission->notes,
                 'submitted_at' => $submission->submitted_at->toIso8601String(),
                 'candidate' => [
@@ -66,5 +95,21 @@ class SubmissionController extends Controller
                 ],
             ],
         ]);
+    }
+
+    public function downloadArchive(Submission $submission): StreamedResponse
+    {
+        Gate::authorize('view', $submission);
+
+        $path = (string) $submission->archive_path;
+
+        if (! $submission->hasArchive() || ! Storage::exists($path)) {
+            abort(404, 'Arquivo da submissão não encontrado');
+        }
+
+        return Storage::download(
+            $path,
+            $submission->archive_original_name ?? basename($path),
+        );
     }
 }

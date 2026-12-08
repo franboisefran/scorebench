@@ -9,7 +9,9 @@ use App\Domain\Evaluation\Data\CriterionInput;
 use App\Domain\Evaluation\Exceptions\ChallengeException;
 use App\Domain\Evaluation\Exceptions\InvalidAllocationException;
 use App\Domain\Evaluation\Exceptions\InvalidFormulaException;
+use App\Enums\ChallengeDifficulty;
 use App\Enums\ChallengeStatus;
+use App\Enums\SubmissionFormat;
 use App\Enums\UserRole;
 use App\Http\Requests\Challenges\StoreChallengeRequest;
 use App\Models\Challenge;
@@ -17,10 +19,13 @@ use App\Models\Submission;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ChallengeController extends Controller
 {
@@ -46,6 +51,13 @@ class ChallengeController extends Controller
             'title' => $challenge->title,
             'slug' => $challenge->slug,
             'description' => $challenge->description,
+            'track' => $challenge->track,
+            'difficulty' => $challenge->difficulty?->value,
+            'difficulty_label' => $challenge->difficulty?->label(),
+            'allowed_languages' => $challenge->allowed_languages ?? [],
+            'submission_format' => ($challenge->submission_format ?? SubmissionFormat::BOTH)->value,
+            'submission_deadline' => $challenge->submission_deadline?->toIso8601String(),
+            'has_briefing' => $challenge->hasBriefing(),
             'status' => $challenge->status->value,
             'status_label' => $challenge->status->label(),
             'evaluators_per_submission' => $challenge->evaluators_per_submission,
@@ -76,6 +88,20 @@ class ChallengeController extends Controller
                 ['value' => ChallengeStatus::DRAFT->value, 'label' => ChallengeStatus::DRAFT->label()],
                 ['value' => ChallengeStatus::OPEN->value, 'label' => ChallengeStatus::OPEN->label()],
             ],
+            'difficultyOptions' => array_map(
+                static fn (ChallengeDifficulty $difficulty): array => [
+                    'value' => $difficulty->value,
+                    'label' => $difficulty->label(),
+                ],
+                ChallengeDifficulty::cases(),
+            ),
+            'submissionFormatOptions' => array_map(
+                static fn (SubmissionFormat $format): array => [
+                    'value' => $format->value,
+                    'label' => $format->label(),
+                ],
+                SubmissionFormat::cases(),
+            ),
         ]);
     }
 
@@ -101,6 +127,22 @@ class ChallengeController extends Controller
         ));
 
         $status = $request->enum('status', ChallengeStatus::class) ?? ChallengeStatus::DRAFT;
+        $difficulty = $request->enum('difficulty', ChallengeDifficulty::class);
+        $submissionFormat = $request->enum('submission_format', SubmissionFormat::class) ?? SubmissionFormat::BOTH;
+        $submissionDeadline = ! empty($validated['submission_deadline'])
+            ? Carbon::parse((string) $validated['submission_deadline'])
+            : null;
+
+        $briefingPath = null;
+        $briefingOriginalName = null;
+        $briefingSize = null;
+
+        if ($request->hasFile('briefing')) {
+            $file = $request->file('briefing');
+            $briefingPath = $file->store('challenges/briefings');
+            $briefingOriginalName = $file->getClientOriginalName();
+            $briefingSize = $file->getSize() ?: null;
+        }
 
         try {
             $challenge = $createChallenge->execute(
@@ -112,12 +154,33 @@ class ChallengeController extends Controller
                 evaluatorsPerSubmission: (int) $validated['evaluators_per_submission'],
                 status: $status,
                 evaluatorIds: $evaluatorIds,
+                track: $validated['track'] ?? null,
+                difficulty: $difficulty,
+                allowedLanguages: $validated['allowed_languages'] ?? null,
+                submissionFormat: $submissionFormat,
+                submissionDeadline: $submissionDeadline,
+                starterUrl: $validated['starter_url'] ?? null,
+                briefingPath: $briefingPath,
+                briefingOriginalName: $briefingOriginalName,
+                briefingSize: $briefingSize,
             );
         } catch (InvalidFormulaException $exception) {
+            if ($briefingPath !== null) {
+                Storage::delete($briefingPath);
+            }
+
             throw ValidationException::withMessages(['formula' => $exception->getMessage()]);
         } catch (InvalidAllocationException $exception) {
+            if ($briefingPath !== null) {
+                Storage::delete($briefingPath);
+            }
+
             throw ValidationException::withMessages(['evaluators_per_submission' => $exception->getMessage()]);
         } catch (ChallengeException $exception) {
+            if ($briefingPath !== null) {
+                Storage::delete($briefingPath);
+            }
+
             throw ValidationException::withMessages(['criteria' => $exception->getMessage()]);
         }
 
@@ -135,8 +198,21 @@ class ChallengeController extends Controller
         $mySubmission = $user->isCandidate()
             ? $challenge->submissions()
                 ->where('candidate_id', $user->id)
-                ->first(['id', 'title', 'repository_url', 'notes', 'submitted_at'])
+                ->first([
+                    'id',
+                    'title',
+                    'repository_url',
+                    'tech_stack',
+                    'demo_url',
+                    'archive_path',
+                    'archive_original_name',
+                    'archive_size',
+                    'notes',
+                    'submitted_at',
+                ])
             : null;
+
+        $submissionFormat = $challenge->submission_format ?? SubmissionFormat::BOTH;
 
         return Inertia::render('challenges/show', [
             'challenge' => [
@@ -144,6 +220,20 @@ class ChallengeController extends Controller
                 'title' => $challenge->title,
                 'slug' => $challenge->slug,
                 'description' => $challenge->description,
+                'track' => $challenge->track,
+                'difficulty' => $challenge->difficulty?->value,
+                'difficulty_label' => $challenge->difficulty?->label(),
+                'allowed_languages' => $challenge->allowed_languages ?? [],
+                'submission_format' => $submissionFormat->value,
+                'submission_format_label' => $submissionFormat->label(),
+                'submission_deadline' => $challenge->submission_deadline?->toIso8601String(),
+                'is_past_deadline' => $challenge->isPastDeadline(),
+                'starter_url' => $challenge->starter_url,
+                'briefing' => $challenge->hasBriefing() ? [
+                    'name' => $challenge->briefing_original_name ?? basename((string) $challenge->briefing_path),
+                    'size' => $challenge->briefing_size,
+                    'download_url' => route('challenges.briefing', $challenge),
+                ] : null,
                 'formula' => $challenge->formula,
                 'status' => $challenge->status->value,
                 'status_label' => $challenge->status->label(),
@@ -171,6 +261,13 @@ class ChallengeController extends Controller
                 'id' => $mySubmission->id,
                 'title' => $mySubmission->title,
                 'repository_url' => $mySubmission->repository_url,
+                'tech_stack' => $mySubmission->tech_stack,
+                'demo_url' => $mySubmission->demo_url,
+                'archive' => $mySubmission->hasArchive() ? [
+                    'name' => $mySubmission->archive_original_name ?? basename((string) $mySubmission->archive_path),
+                    'size' => $mySubmission->archive_size,
+                    'download_url' => route('submissions.archive', $mySubmission),
+                ] : null,
                 'notes' => $mySubmission->notes,
                 'submitted_at' => $mySubmission->submitted_at->toIso8601String(),
             ] : null,
@@ -181,5 +278,21 @@ class ChallengeController extends Controller
                 'canViewRanking' => $user->can('viewRanking', $challenge),
             ],
         ]);
+    }
+
+    public function downloadBriefing(Challenge $challenge): StreamedResponse
+    {
+        Gate::authorize('view', $challenge);
+
+        $path = (string) $challenge->briefing_path;
+
+        if (! $challenge->hasBriefing() || ! Storage::exists($path)) {
+            abort(404, 'Documento de especificação não encontrado');
+        }
+
+        return Storage::download(
+            $path,
+            $challenge->briefing_original_name ?? basename($path),
+        );
     }
 }

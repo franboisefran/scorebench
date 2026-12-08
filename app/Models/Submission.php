@@ -23,6 +23,11 @@ class Submission extends Model
         'candidate_id',
         'title',
         'repository_url',
+        'tech_stack',
+        'demo_url',
+        'archive_path',
+        'archive_original_name',
+        'archive_size',
         'notes',
         'submitted_at',
     ];
@@ -33,8 +38,14 @@ class Submission extends Model
     protected function casts(): array
     {
         return [
+            'archive_size' => 'integer',
             'submitted_at' => 'datetime',
         ];
+    }
+
+    public function hasArchive(): bool
+    {
+        return $this->archive_path !== null && $this->archive_path !== '';
     }
 
     public function challenge(): BelongsTo
