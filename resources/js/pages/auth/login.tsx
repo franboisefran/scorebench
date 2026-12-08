@@ -6,6 +6,7 @@ import AuthLayout from '@/layouts/auth-layout';
 import { Head, useForm } from '@inertiajs/react';
 import { LoaderCircle } from 'lucide-react';
 import { type SubmitEventHandler } from 'react';
+import PasswordInput from '@/components/password-input';
 
 type LoginForm = {
     email: string;
@@ -74,16 +75,14 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                                 </TextLink>
                             )}
                         </div>
-                        <input
+                        <PasswordInput
                             id="password"
-                            type="password"
                             required
                             tabIndex={2}
                             autoComplete="current-password"
                             value={data.password}
                             onChange={(e) => setData('password', e.target.value)}
                             placeholder="Sua senha"
-                            className="nb-input"
                         />
                         <InputError message={errors.password} />
                     </div>

@@ -5,6 +5,7 @@ import AuthLayout from '@/layouts/auth-layout';
 import { Head, useForm } from '@inertiajs/react';
 import { LoaderCircle } from 'lucide-react';
 import { type SubmitEventHandler } from 'react';
+import PasswordInput from '@/components/password-input';
 
 type RegisterForm = {
     name: string;
@@ -77,9 +78,8 @@ export default function Register() {
                         <Label htmlFor="password" className="text-xs font-extrabold uppercase">
                             Senha
                         </Label>
-                        <input
+                        <PasswordInput
                             id="password"
-                            type="password"
                             required
                             tabIndex={3}
                             autoComplete="new-password"
@@ -87,7 +87,6 @@ export default function Register() {
                             onChange={(e) => setData('password', e.target.value)}
                             disabled={processing}
                             placeholder="Crie uma senha"
-                            className="nb-input"
                         />
                         <InputError message={errors.password} />
                     </div>
@@ -96,9 +95,8 @@ export default function Register() {
                         <Label htmlFor="password_confirmation" className="text-xs font-extrabold uppercase">
                             Confirmar senha
                         </Label>
-                        <input
+                        <PasswordInput
                             id="password_confirmation"
-                            type="password"
                             required
                             tabIndex={4}
                             autoComplete="new-password"
@@ -106,7 +104,6 @@ export default function Register() {
                             onChange={(e) => setData('password_confirmation', e.target.value)}
                             disabled={processing}
                             placeholder="Repita a senha"
-                            className="nb-input"
                         />
                         <InputError message={errors.password_confirmation} />
                     </div>

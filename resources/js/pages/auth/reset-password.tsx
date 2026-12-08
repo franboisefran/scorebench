@@ -4,6 +4,7 @@ import AuthLayout from '@/layouts/auth-layout';
 import { Head, useForm } from '@inertiajs/react';
 import { LoaderCircle } from 'lucide-react';
 import { type SubmitEventHandler } from 'react';
+import PasswordInput from '@/components/password-input';
 
 interface ResetPasswordProps {
     token: string;
@@ -59,16 +60,14 @@ export default function ResetPassword({ token, email }: ResetPasswordProps) {
                         <Label htmlFor="password" className="text-xs font-extrabold uppercase">
                             Nova senha
                         </Label>
-                        <input
+                        <PasswordInput
                             id="password"
-                            type="password"
                             name="password"
                             autoComplete="new-password"
                             value={data.password}
                             autoFocus
                             onChange={(e) => setData('password', e.target.value)}
                             placeholder="Crie uma nova senha"
-                            className="nb-input"
                         />
                         <InputError message={errors.password} />
                     </div>
@@ -77,15 +76,13 @@ export default function ResetPassword({ token, email }: ResetPasswordProps) {
                         <Label htmlFor="password_confirmation" className="text-xs font-extrabold uppercase">
                             Confirmar nova senha
                         </Label>
-                        <input
+                        <PasswordInput
                             id="password_confirmation"
-                            type="password"
                             name="password_confirmation"
                             autoComplete="new-password"
                             value={data.password_confirmation}
                             onChange={(e) => setData('password_confirmation', e.target.value)}
                             placeholder="Repita a nova senha"
-                            className="nb-input"
                         />
                         <InputError message={errors.password_confirmation} />
                     </div>

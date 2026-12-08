@@ -4,6 +4,7 @@ import AuthLayout from '@/layouts/auth-layout';
 import { Head, useForm } from '@inertiajs/react';
 import { LoaderCircle } from 'lucide-react';
 import { type SubmitEventHandler } from 'react';
+import PasswordInput from '@/components/password-input'
 
 export default function ConfirmPassword() {
     const { data, setData, post, processing, errors, reset } = useForm<Required<{ password: string }>>({
@@ -26,16 +27,14 @@ export default function ConfirmPassword() {
                     <Label htmlFor="password" className="text-xs font-extrabold uppercase">
                         Senha
                     </Label>
-                    <input
+                    <PasswordInput
                         id="password"
-                        type="password"
                         name="password"
                         placeholder="Sua senha atual"
                         autoComplete="current-password"
                         value={data.password}
                         autoFocus
                         onChange={(e) => setData('password', e.target.value)}
-                        className="nb-input"
                     />
                     <InputError message={errors.password} />
                 </div>
