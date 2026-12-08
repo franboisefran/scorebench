@@ -333,7 +333,7 @@ export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
                                                         </span>
                                                     )}
                                                 </div>
-                                                <p className="mt-0.5 truncate text-xs font-semibold opacity-75">
+                                                <p className="mt-2 truncate text-xs font-semibold opacity-75">
                                                     {user.email}
                                                 </p>
                                             </div>

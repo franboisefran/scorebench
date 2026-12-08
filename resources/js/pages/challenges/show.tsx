@@ -13,8 +13,10 @@ import {
     ArrowLeft,
     ExternalLink,
     FileCheck2,
+    ListOrdered,
     Send,
     Shuffle,
+    SlidersHorizontal,
     Trophy,
     Users,
 } from 'lucide-react';
@@ -40,6 +42,13 @@ const NEXT_STATUS_ACTIONS: Record<ChallengeStatus, Array<{ status: ChallengeStat
     ],
     evaluating: [{ status: 'closed', label: 'Encerrar desafio', style: 'nb-btn-danger' }],
     closed: [],
+};
+
+const STATUS_HINTS: Record<ChallengeStatus, string> = {
+    draft: 'Visível apenas para administradores! Abra o desafio quando estiver pronto para receber entregas',
+    open: 'Recebendo submissões dos candidatos! Você já pode alocar avaliadores ou avançar para a fase de avaliação',
+    evaluating: 'Submissões encerradas! A banca pode lançar notas nas alocações criadas',
+    closed: 'Ciclo concluído! O ranking final está consolidado',
 };
 
 function formatDateTime(iso: string): string {
@@ -107,94 +116,139 @@ export default function ChallengesShow({ challenge, mySubmission, permissions }:
             <Head title={challenge.title} />
 
             <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 md:p-6">
-                {/* Cabeçalho */}
-                <div className="nb-card flex flex-col gap-4 p-5">
-                    <div className="flex flex-wrap items-start justify-between gap-4">
-                        <div className="flex flex-col gap-2">
-                            <div className="flex flex-wrap items-center gap-2.5">
-                                <ChallengeStatusBadge status={challenge.status} label={challenge.status_label} />
-                                {challenge.creator && (
-                                    <span className="text-xs font-bold opacity-70">
-                                        Criado por {challenge.creator.name}
-                                    </span>
-                                )}
-                            </div>
-                            <h1 className="text-2xl font-black tracking-tight sm:text-3xl">{challenge.title}</h1>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-2">
-                            <Link href="/challenges" className="nb-btn nb-btn-secondary">
-                                <ArrowLeft className="size-4" />
-                                Voltar
-                            </Link>
-
-                            {permissions.canViewRanking && (
-                                <Link href={`/challenges/${challenge.slug}/ranking`} className="nb-btn nb-btn-primary">
-                                    <Trophy className="size-4" />
-                                    Ver ranking
-                                </Link>
-                            )}
-                        </div>
+                {/* Cabeçalho editorial */}
+                <div className="nb-card overflow-hidden p-0">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-black bg-[#fbf8f2] px-5 py-2 dark:border-neutral-700 dark:bg-neutral-900">
+                        <span className="font-mono text-[11px] font-black tracking-widest uppercase opacity-75">
+                            SCOREBENCH // DETALHE DO DESAFIO
+                        </span>
+                        <span className="font-mono text-[11px] font-bold opacity-60">/{challenge.slug}</span>
                     </div>
 
-                    {challenge.description && <p className="text-sm leading-relaxed opacity-85">{challenge.description}</p>}
+                    <div className="flex flex-col gap-4 p-5">
+                        <div className="flex flex-wrap items-start justify-between gap-4">
+                            <div className="flex flex-col gap-2">
+                                <div className="flex flex-wrap items-center gap-2.5">
+                                    <ChallengeStatusBadge status={challenge.status} label={challenge.status_label} />
+                                    {challenge.creator && (
+                                        <span className="text-xs font-bold opacity-70">
+                                            Criado por {challenge.creator.name}
+                                        </span>
+                                    )}
+                                </div>
+                                <h1 className="text-2xl font-black tracking-tight sm:text-3xl">{challenge.title}</h1>
+                            </div>
 
-                    <div className="flex flex-wrap items-center gap-3 pt-1">
-                        <span className="text-xs font-extrabold uppercase opacity-75">Fórmula:</span>
-                        <FormulaPill formula={challenge.formula} />
+                            <div className="flex flex-wrap items-center gap-2">
+                                <Link href="/challenges" className="nb-btn nb-btn-secondary">
+                                    <ArrowLeft className="size-4" />
+                                    Voltar
+                                </Link>
+
+                                {permissions.canViewRanking && (
+                                    <Link
+                                        href={`/challenges/${challenge.slug}/ranking`}
+                                        className="nb-btn nb-btn-primary"
+                                    >
+                                        <Trophy className="size-4" />
+                                        Ver ranking
+                                    </Link>
+                                )}
+                            </div>
+                        </div>
+
+                        {challenge.description && (
+                            <p className="text-sm leading-relaxed opacity-85">{challenge.description}</p>
+                        )}
+
+                        <div className="flex flex-wrap items-center gap-3 border-t border-black/15 pt-3 dark:border-white/15">
+                            <span className="text-xs font-extrabold uppercase opacity-75">Fórmula:</span>
+                            <FormulaPill formula={challenge.formula} />
+                        </div>
                     </div>
                 </div>
 
                 {/* Métricas */}
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    <div className="nb-card-muted p-4">
-                        <p className="text-xs font-extrabold uppercase opacity-70">Submissões</p>
-                        <p className="mt-1 text-3xl font-black">{challenge.submissions_count}</p>
+                    <div className="nb-card overflow-hidden p-0">
+                        <div className="border-b-2 border-black bg-amber-300 px-4 py-2 text-neutral-950">
+                            <p className="text-[11px] font-black tracking-wider uppercase">Submissões</p>
+                        </div>
+                        <div className="flex items-baseline justify-between px-4 py-3">
+                            <p className="font-mono text-3xl font-black">{challenge.submissions_count}</p>
+                            <span className="text-xs font-semibold opacity-65">entregas</span>
+                        </div>
                     </div>
-                    <div className="nb-card-muted p-4">
-                        <p className="text-xs font-extrabold uppercase opacity-70">Avaliadores na banca</p>
-                        <p className="mt-1 text-3xl font-black">{challenge.evaluators_count}</p>
+
+                    <div className="nb-card overflow-hidden p-0">
+                        <div className="border-b-2 border-black bg-sky-300 px-4 py-2 text-neutral-950">
+                            <p className="text-[11px] font-black tracking-wider uppercase">Avaliadores na banca</p>
+                        </div>
+                        <div className="flex items-baseline justify-between px-4 py-3">
+                            <p className="font-mono text-3xl font-black">{challenge.evaluators_count}</p>
+                            <span className="text-xs font-semibold opacity-65">vinculados</span>
+                        </div>
                     </div>
-                    <div className="nb-card-muted p-4">
-                        <p className="text-xs font-extrabold uppercase opacity-70">Avaliadores / submissão</p>
-                        <p className="mt-1 text-3xl font-black">{challenge.evaluators_per_submission}</p>
+
+                    <div className="nb-card overflow-hidden p-0">
+                        <div className="border-b-2 border-black bg-lime-300 px-4 py-2 text-neutral-950">
+                            <p className="text-[11px] font-black tracking-wider uppercase">Avaliadores/submissão</p>
+                        </div>
+                        <div className="flex items-baseline justify-between px-4 py-3">
+                            <p className="font-mono text-3xl font-black">{challenge.evaluators_per_submission}</p>
+                            <span className="text-xs font-semibold opacity-65">por entrega</span>
+                        </div>
                     </div>
-                    <div className="nb-card-muted p-4">
-                        <p className="text-xs font-extrabold uppercase opacity-70">Alocações criadas</p>
-                        <p className="mt-1 text-3xl font-black">{challenge.assignments_count}</p>
+
+                    <div className="nb-card overflow-hidden p-0">
+                        <div className="border-b-2 border-black bg-rose-300 px-4 py-2 text-neutral-950">
+                            <p className="text-[11px] font-black tracking-wider uppercase">Alocações criadas</p>
+                        </div>
+                        <div className="flex items-baseline justify-between px-4 py-3">
+                            <p className="font-mono text-3xl font-black">{challenge.assignments_count}</p>
+                            <span className="text-xs font-semibold opacity-65">distribuídas</span>
+                        </div>
                     </div>
                 </div>
 
                 {/* Painel Administrativo */}
                 {(permissions.canUpdate || canTriggerAllocation) && (
                     <section className="nb-card flex flex-col gap-4 p-5">
-                        <h2 className="text-base font-black uppercase">Controles do administrador</h2>
+                        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                            <div className="space-y-1">
+                                <div className="flex items-center gap-2">
+                                    <SlidersHorizontal className="size-4" />
+                                    <h2 className="text-base font-black uppercase">Controles do administrador</h2>
+                                </div>
+                                <p className="text-xs opacity-75">{STATUS_HINTS[challenge.status]}</p>
+                            </div>
 
-                        <div className="flex flex-wrap items-center gap-3">
-                            {canTriggerAllocation && (
-                                <button
-                                    type="button"
-                                    disabled={allocating}
-                                    onClick={handleAllocate}
-                                    className="nb-btn nb-btn-primary"
-                                >
-                                    <Shuffle className="size-4" />
-                                    {allocating ? 'Alocando...' : 'Alocar avaliadores'}
-                                </button>
-                            )}
-
-                            {permissions.canUpdate &&
-                                statusActions.map((action) => (
+                            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                                {canTriggerAllocation && (
                                     <button
-                                        key={action.status}
                                         type="button"
-                                        disabled={transitioning}
-                                        onClick={() => handleStatusTransition(action.status)}
-                                        className={`nb-btn ${action.style}`}
+                                        disabled={allocating}
+                                        onClick={handleAllocate}
+                                        className="nb-btn nb-btn-primary"
                                     >
-                                        {action.label}
+                                        <Shuffle className="size-4" />
+                                        {allocating ? 'Alocando...' : 'Alocar avaliadores'}
                                     </button>
-                                ))}
+                                )}
+
+                                {permissions.canUpdate &&
+                                    statusActions.map((action) => (
+                                        <button
+                                            key={action.status}
+                                            type="button"
+                                            disabled={transitioning}
+                                            onClick={() => handleStatusTransition(action.status)}
+                                            className={`nb-btn ${action.style}`}
+                                        >
+                                            {action.label}
+                                        </button>
+                                    ))}
+                            </div>
                         </div>
 
                         {pageErrors.allocation && (
@@ -215,8 +269,11 @@ export default function ChallengesShow({ challenge, mySubmission, permissions }:
                     {/* Critérios */}
                     <section className="nb-card flex flex-col gap-4 p-5 lg:col-span-7">
                         <div>
-                            <h2 className="text-base font-black uppercase">Critérios de pontuação</h2>
-                            <p className="text-xs opacity-75">Ordenados pela prioridade de desempate</p>
+                            <div className="flex items-center gap-2">
+                                <ListOrdered className="size-4" />
+                                <h2 className="text-base font-black uppercase">Critérios de pontuação</h2>
+                            </div>
+                            <p className="mt-0.5 text-xs opacity-75">Ordenados pela prioridade de desempate</p>
                         </div>
 
                         <div className="overflow-x-auto">
@@ -235,7 +292,11 @@ export default function ChallengesShow({ challenge, mySubmission, permissions }:
                                             key={criterion.id}
                                             className="border-b border-current/20 last:border-b-0"
                                         >
-                                            <td className="py-3 pr-3 font-black">{index + 1}</td>
+                                            <td className="py-3 pr-3">
+                                                <span className="inline-flex items-center rounded-xs border-2 border-black bg-amber-300 px-1.5 py-0.5 font-mono text-xs font-black text-neutral-950">
+                                                    #{index + 1}
+                                                </span>
+                                            </td>
                                             <td className="py-3 pr-3 font-bold">{criterion.name}</td>
                                             <td className="py-3 pr-3">
                                                 <span className="nb-code">{criterion.key}</span>
@@ -254,16 +315,31 @@ export default function ChallengesShow({ challenge, mySubmission, permissions }:
                     <div className="flex flex-col gap-6 lg:col-span-5">
                         {challenge.evaluators.length > 0 && (
                             <section className="nb-card flex flex-col gap-3 p-5">
-                                <div className="flex items-center gap-2">
-                                    <Users className="size-4" />
-                                    <h2 className="text-base font-black uppercase">Avaliadores vinculados</h2>
+                                <div className="flex items-center justify-between gap-2">
+                                    <div className="flex items-center gap-2">
+                                        <Users className="size-4" />
+                                        <h2 className="text-base font-black uppercase">Avaliadores vinculados</h2>
+                                    </div>
+                                    <span className="font-mono text-xs font-bold opacity-65">
+                                        {challenge.evaluators.length}
+                                    </span>
                                 </div>
 
-                                <ul className="flex flex-col gap-2">
+                                <ul className="flex flex-col gap-2.5">
                                     {challenge.evaluators.map((evaluator) => (
-                                        <li key={evaluator.id} className="nb-card-muted px-3 py-2">
-                                            <p className="text-sm font-bold">{evaluator.name}</p>
-                                            <p className="text-xs opacity-75">{evaluator.email}</p>
+                                        <li
+                                            key={evaluator.id}
+                                            className="nb-card-muted flex items-center gap-3 px-3.5 py-2.5"
+                                        >
+                                            <div className="flex size-8 shrink-0 items-center justify-center rounded-sm border-2 border-black bg-sky-200 font-mono text-xs font-black text-neutral-950">
+                                                {evaluator.name.slice(0, 1).toUpperCase()}
+                                            </div>
+                                            <div className="min-w-0">
+                                                <p className="truncate text-sm font-black">{evaluator.name}</p>
+                                                <p className="mt-0.5 truncate text-xs font-semibold opacity-75">
+                                                    {evaluator.email}
+                                                </p>
+                                            </div>
                                         </li>
                                     ))}
                                 </ul>
@@ -319,7 +395,7 @@ export default function ChallengesShow({ challenge, mySubmission, permissions }:
                                 <form onSubmit={handleSubmission} className="flex flex-col gap-3">
                                     <div className="flex flex-col gap-1">
                                         <label htmlFor="submission-title" className="text-xs font-extrabold uppercase">
-                                            Título da entrega
+                                            Título da entrega <span className="text-rose-600">*</span>
                                         </label>
                                         <input
                                             id="submission-title"
@@ -327,6 +403,7 @@ export default function ChallengesShow({ challenge, mySubmission, permissions }:
                                             className="nb-input"
                                             value={submissionForm.data.title}
                                             onChange={(e) => submissionForm.setData('title', e.target.value)}
+                                            placeholder="Ex.: API de Agendamento em Laravel + Docker"
                                             required
                                         />
                                         {submissionErrors.title && (
@@ -336,7 +413,8 @@ export default function ChallengesShow({ challenge, mySubmission, permissions }:
 
                                     <div className="flex flex-col gap-1">
                                         <label htmlFor="submission-repo" className="text-xs font-extrabold uppercase">
-                                            URL do repositório
+                                            URL do repositório{' '}
+                                            <span className="font-semibold normal-case opacity-60">(opcional)</span>
                                         </label>
                                         <input
                                             id="submission-repo"
@@ -355,7 +433,8 @@ export default function ChallengesShow({ challenge, mySubmission, permissions }:
 
                                     <div className="flex flex-col gap-1">
                                         <label htmlFor="submission-notes" className="text-xs font-extrabold uppercase">
-                                            Observações
+                                            Observações{' '}
+                                            <span className="font-semibold normal-case opacity-60">(opcional)</span>
                                         </label>
                                         <textarea
                                             id="submission-notes"
@@ -363,6 +442,7 @@ export default function ChallengesShow({ challenge, mySubmission, permissions }:
                                             className="nb-input"
                                             value={submissionForm.data.notes}
                                             onChange={(e) => submissionForm.setData('notes', e.target.value)}
+                                            placeholder="Decisões técnicas, instruções de execução ou pontos de atenção para a banca..."
                                         />
                                         {submissionErrors.notes && (
                                             <p className="text-xs font-bold text-rose-600">{submissionErrors.notes}</p>

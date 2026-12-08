@@ -1,15 +1,17 @@
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { type ChallengeStatus, type EvaluatorSummary, type StatusOption } from '@/types/scorebench';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
     AlertTriangle,
     ArrowDown,
     ArrowLeft,
     ArrowUp,
+    ExternalLink,
     FileText,
     ListOrdered,
     Plus,
+    RefreshCw,
     Sigma,
     Trash2,
     UserPlus,
@@ -25,8 +27,8 @@ interface CreateChallengeProps {
 type CriterionFormItem = {
     name: string;
     key: string;
-    min_score: number;
-    max_score: number;
+    min_score: string;
+    max_score: string;
     sort_order: number;
 };
 
@@ -62,27 +64,53 @@ function slugifyKey(name: string): string {
     return /^[0-9]/.test(normalized) ? `c_${normalized}` : normalized;
 }
 
+function sanitizeScoreInput(raw: string): string {
+    if (raw === '') {
+        return '';
+    }
+
+    const cleaned = raw.replace(/[^0-9.,]/g, '').replace(',', '.');
+    return cleaned.replace(/^0+(?=\d)/, '');
+}
+
 export default function ChallengesCreate({ evaluators, availableStatuses }: CreateChallengeProps) {
-    const { data, setData, post, processing, errors } = useForm<ChallengeFormData>({
+    const { data, setData, post, processing, errors, transform } = useForm<ChallengeFormData>({
         title: '',
         description: '',
         formula: '',
         evaluators_per_submission: 2,
         status: 'draft',
         criteria: [
-            { name: '', key: '', min_score: 0, max_score: 10, sort_order: 1 },
-            { name: '', key: '', min_score: 0, max_score: 10, sort_order: 2 },
+            { name: '', key: '', min_score: '0', max_score: '10', sort_order: 1 },
+            { name: '', key: '', min_score: '0', max_score: '10', sort_order: 2 },
         ],
         evaluator_ids: [],
     });
 
     const [manualKeys, setManualKeys] = useState<boolean[]>([false, false]);
+    const [reloadingEvaluators, setReloadingEvaluators] = useState(false);
 
     const errorMap = errors as Record<string, string | undefined>;
 
     function handleSubmit(event: SubmitEvent<HTMLFormElement>): void {
         event.preventDefault();
+        transform((formData) => ({
+            ...formData,
+            criteria: formData.criteria.map((item) => ({
+                ...item,
+                min_score: item.min_score === '' ? 0 : Number(item.min_score),
+                max_score: item.max_score === '' ? 0 : Number(item.max_score),
+            })),
+        }));
         post('/challenges');
+    }
+
+    function reloadEvaluators(): void {
+        setReloadingEvaluators(true);
+        router.reload({
+            only: ['evaluators'],
+            onFinish: () => setReloadingEvaluators(false),
+        });
     }
 
     function addCriterion(): void {
@@ -91,8 +119,8 @@ export default function ChallengesCreate({ evaluators, availableStatuses }: Crea
             {
                 name: '',
                 key: '',
-                min_score: 0,
-                max_score: 10,
+                min_score: '0',
+                max_score: '10',
                 sort_order: data.criteria.length + 1,
             },
         ]);
@@ -187,6 +215,13 @@ export default function ChallengesCreate({ evaluators, availableStatuses }: Crea
     const hasInsufficientEvaluators =
         data.status !== 'draft' && data.evaluator_ids.length < data.evaluators_per_submission;
 
+    const hasInvalidScoreRange = data.criteria.some(
+        (criterion) =>
+            criterion.min_score !== '' &&
+            criterion.max_score !== '' &&
+            Number(criterion.min_score) >= Number(criterion.max_score),
+    );
+
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Novo desafio" />
@@ -257,8 +292,14 @@ export default function ChallengesCreate({ evaluators, availableStatuses }: Crea
                                     type="number"
                                     min={1}
                                     max={20}
+                                    step={1}
                                     className="nb-input"
                                     value={data.evaluators_per_submission}
+                                    onKeyDown={(e) => {
+                                        if (['-', '+', 'e', 'E', '.', ','].includes(e.key)) {
+                                            e.preventDefault();
+                                        }
+                                    }}
                                     onChange={(e) => setData('evaluators_per_submission', Number(e.target.value))}
                                     required
                                 />
@@ -298,7 +339,7 @@ export default function ChallengesCreate({ evaluators, availableStatuses }: Crea
                                     Você selecionou um status ativo com apenas{' '}
                                     <strong>{data.evaluator_ids.length}</strong> avaliador(es) vinculado(s), mas pediu{' '}
                                     <strong>{data.evaluators_per_submission}</strong> por submissão. Você ainda pode
-                                    salvar, mas precisará vincular mais avaliadores antes de distribuir as notas.
+                                    salvar, mas precisará vincular mais avaliadores antes de distribuir as notas
                                 </p>
                             </div>
                         )}
@@ -326,118 +367,155 @@ export default function ChallengesCreate({ evaluators, availableStatuses }: Crea
                         {errorMap.criteria && <p className="text-xs font-bold text-rose-600">{errorMap.criteria}</p>}
 
                         <div className="flex flex-col gap-3">
-                            {data.criteria.map((criterion, index) => (
-                                <div key={index} className="nb-card-muted flex flex-col gap-3 p-4">
-                                    <div className="flex items-center justify-between gap-2 border-b border-black/15 pb-2 dark:border-white/15">
-                                        <div className="flex items-center gap-2">
-                                            <span className="inline-flex items-center rounded-xs border-2 border-black bg-amber-300 px-1.5 py-0.5 font-mono text-xs font-black text-neutral-950">
-                                                #{index + 1}
-                                            </span>
-                                            <span className="text-[11px] font-extrabold uppercase opacity-65">
-                                                {index === 0 ? '1ª prioridade de desempate' : `${index + 1}ª prioridade`}
-                                            </span>
+                            {data.criteria.map((criterion, index) => {
+                                const invalidRange =
+                                    criterion.min_score !== '' &&
+                                    criterion.max_score !== '' &&
+                                    Number(criterion.min_score) >= Number(criterion.max_score);
+
+                                return (
+                                    <div key={index} className="nb-card-muted flex flex-col gap-3 p-4">
+                                        <div className="flex items-center justify-between gap-2 border-b border-black/15 pb-2 dark:border-white/15">
+                                            <div className="flex items-center gap-2">
+                                                <span className="inline-flex items-center rounded-xs border-2 border-black bg-amber-300 px-1.5 py-0.5 font-mono text-xs font-black text-neutral-950">
+                                                    #{index + 1}
+                                                </span>
+                                                <span className="text-[11px] font-extrabold uppercase opacity-65">
+                                                    {index === 0
+                                                        ? '1ª prioridade de desempate'
+                                                        : `${index + 1}ª prioridade`}
+                                                </span>
+                                            </div>
+
+                                            <div className="flex items-center gap-1.5">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => moveCriterion(index, -1)}
+                                                    disabled={index === 0}
+                                                    className="nb-btn nb-btn-secondary px-2 py-1 disabled:opacity-40"
+                                                    title="Subir prioridade"
+                                                >
+                                                    <ArrowUp className="size-3.5" />
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => moveCriterion(index, 1)}
+                                                    disabled={index === data.criteria.length - 1}
+                                                    className="nb-btn nb-btn-secondary px-2 py-1 disabled:opacity-40"
+                                                    title="Descer prioridade"
+                                                >
+                                                    <ArrowDown className="size-3.5" />
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => removeCriterion(index)}
+                                                    disabled={data.criteria.length <= 1}
+                                                    className="nb-btn nb-btn-danger px-2 py-1 disabled:opacity-40"
+                                                    title="Remover critério"
+                                                >
+                                                    <Trash2 className="size-3.5" />
+                                                </button>
+                                            </div>
                                         </div>
 
-                                        <div className="flex items-center gap-1.5">
-                                            <button
-                                                type="button"
-                                                onClick={() => moveCriterion(index, -1)}
-                                                disabled={index === 0}
-                                                className="nb-btn nb-btn-secondary px-2 py-1 disabled:opacity-40"
-                                                title="Subir prioridade"
-                                            >
-                                                <ArrowUp className="size-3.5" />
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => moveCriterion(index, 1)}
-                                                disabled={index === data.criteria.length - 1}
-                                                className="nb-btn nb-btn-secondary px-2 py-1 disabled:opacity-40"
-                                                title="Descer prioridade"
-                                            >
-                                                <ArrowDown className="size-3.5" />
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => removeCriterion(index)}
-                                                disabled={data.criteria.length <= 1}
-                                                className="nb-btn nb-btn-danger px-2 py-1 disabled:opacity-40"
-                                                title="Remover critério"
-                                            >
-                                                <Trash2 className="size-3.5" />
-                                            </button>
+                                        <div className="grid gap-3 sm:grid-cols-12">
+                                            <div className="flex flex-col gap-1 sm:col-span-5">
+                                                <label className="text-xs font-extrabold uppercase">
+                                                    Nome <span className="text-rose-600">*</span>
+                                                </label>
+                                                <input
+                                                    type="text"
+                                                    className="nb-input"
+                                                    value={criterion.name}
+                                                    onChange={(e) => updateCriterionName(index, e.target.value)}
+                                                    placeholder="Ex.: Arquitetura"
+                                                    required
+                                                />
+                                                {errorMap[`criteria.${index}.name`] && (
+                                                    <p className="text-xs font-bold text-rose-600">
+                                                        {errorMap[`criteria.${index}.name`]}
+                                                    </p>
+                                                )}
+                                            </div>
+
+                                            <div className="flex flex-col gap-1 sm:col-span-3">
+                                                <label className="text-xs font-extrabold uppercase">
+                                                    Chave na fórmula <span className="text-rose-600">*</span>
+                                                </label>
+                                                <input
+                                                    type="text"
+                                                    className="nb-input font-mono"
+                                                    value={criterion.key}
+                                                    onChange={(e) => updateCriterionKey(index, e.target.value)}
+                                                    placeholder="arquitetura"
+                                                    required
+                                                />
+                                                {errorMap[`criteria.${index}.key`] && (
+                                                    <p className="text-xs font-bold text-rose-600">
+                                                        {errorMap[`criteria.${index}.key`]}
+                                                    </p>
+                                                )}
+                                            </div>
+
+                                            <div className="flex flex-col gap-1 sm:col-span-2">
+                                                <label className="text-xs font-extrabold uppercase">Mín.</label>
+                                                <input
+                                                    type="number"
+                                                    min={0}
+                                                    max={100}
+                                                    step={1}
+                                                    className="nb-input"
+                                                    value={criterion.min_score}
+                                                    onKeyDown={(e) => {
+                                                        if (['-', '+', 'e', 'E'].includes(e.key)) {
+                                                            e.preventDefault();
+                                                        }
+                                                    }}
+                                                    onChange={(e) =>
+                                                        updateCriterion(
+                                                            index,
+                                                            'min_score',
+                                                            sanitizeScoreInput(e.target.value),
+                                                        )
+                                                    }
+                                                    required
+                                                />
+                                            </div>
+
+                                            <div className="flex flex-col gap-1 sm:col-span-2">
+                                                <label className="text-xs font-extrabold uppercase">Máx.</label>
+                                                <input
+                                                    type="number"
+                                                    min={0}
+                                                    max={100}
+                                                    step={1}
+                                                    className="nb-input"
+                                                    value={criterion.max_score}
+                                                    onKeyDown={(e) => {
+                                                        if (['-', '+', 'e', 'E'].includes(e.key)) {
+                                                            e.preventDefault();
+                                                        }
+                                                    }}
+                                                    onChange={(e) =>
+                                                        updateCriterion(
+                                                            index,
+                                                            'max_score',
+                                                            sanitizeScoreInput(e.target.value),
+                                                        )
+                                                    }
+                                                    required
+                                                />
+                                            </div>
                                         </div>
+
+                                        {invalidRange && (
+                                            <p className="text-xs font-bold text-rose-600">
+                                                A nota mínima deve ser menor que a nota máxima
+                                            </p>
+                                        )}
                                     </div>
-
-                                    <div className="grid gap-3 sm:grid-cols-12">
-                                        <div className="flex flex-col gap-1 sm:col-span-5">
-                                            <label className="text-xs font-extrabold uppercase">
-                                                Nome <span className="text-rose-600">*</span>
-                                            </label>
-                                            <input
-                                                type="text"
-                                                className="nb-input"
-                                                value={criterion.name}
-                                                onChange={(e) => updateCriterionName(index, e.target.value)}
-                                                placeholder="Ex.: Arquitetura"
-                                                required
-                                            />
-                                            {errorMap[`criteria.${index}.name`] && (
-                                                <p className="text-xs font-bold text-rose-600">
-                                                    {errorMap[`criteria.${index}.name`]}
-                                                </p>
-                                            )}
-                                        </div>
-
-                                        <div className="flex flex-col gap-1 sm:col-span-3">
-                                            <label className="text-xs font-extrabold uppercase">
-                                                Chave na fórmula <span className="text-rose-600">*</span>
-                                            </label>
-                                            <input
-                                                type="text"
-                                                className="nb-input font-mono"
-                                                value={criterion.key}
-                                                onChange={(e) => updateCriterionKey(index, e.target.value)}
-                                                placeholder="arquitetura"
-                                                required
-                                            />
-                                            {errorMap[`criteria.${index}.key`] && (
-                                                <p className="text-xs font-bold text-rose-600">
-                                                    {errorMap[`criteria.${index}.key`]}
-                                                </p>
-                                            )}
-                                        </div>
-
-                                        <div className="flex flex-col gap-1 sm:col-span-2">
-                                            <label className="text-xs font-extrabold uppercase">Mín.</label>
-                                            <input
-                                                type="number"
-                                                step="0.1"
-                                                className="nb-input"
-                                                value={criterion.min_score}
-                                                onChange={(e) =>
-                                                    updateCriterion(index, 'min_score', Number(e.target.value))
-                                                }
-                                                required
-                                            />
-                                        </div>
-
-                                        <div className="flex flex-col gap-1 sm:col-span-2">
-                                            <label className="text-xs font-extrabold uppercase">Máx.</label>
-                                            <input
-                                                type="number"
-                                                step="0.1"
-                                                className="nb-input"
-                                                value={criterion.max_score}
-                                                onChange={(e) =>
-                                                    updateCriterion(index, 'max_score', Number(e.target.value))
-                                                }
-                                                required
-                                            />
-                                        </div>
-                                    </div>
-                                </div>
-                            ))}
+                                );
+                            })}
                         </div>
                     </section>
 
@@ -511,9 +589,27 @@ export default function ChallengesCreate({ evaluators, availableStatuses }: Crea
                                 <Users className="size-4" />
                                 <h2 className="text-base font-black uppercase">4. Avaliadores vinculados</h2>
                             </div>
-                            <Link href="/users" className="text-xs font-extrabold uppercase underline">
-                                Gerenciar usuários
-                            </Link>
+
+                            <div className="flex items-center gap-3">
+                                <button
+                                    type="button"
+                                    onClick={reloadEvaluators}
+                                    disabled={reloadingEvaluators}
+                                    className="inline-flex cursor-pointer items-center gap-1 text-xs font-extrabold uppercase opacity-75 hover:opacity-100 disabled:opacity-40"
+                                >
+                                    <RefreshCw className={`size-3.5 ${reloadingEvaluators ? 'animate-spin' : ''}`} />
+                                    Atualizar lista
+                                </button>
+                                <a
+                                    href="/users"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 text-xs font-extrabold uppercase underline"
+                                >
+                                    Gerenciar usuários
+                                    <ExternalLink className="size-3.5" />
+                                </a>
+                            </div>
                         </div>
 
                         {evaluators.length === 0 ? (
@@ -524,13 +620,20 @@ export default function ChallengesCreate({ evaluators, availableStatuses }: Crea
                                 <div className="space-y-1">
                                     <p className="text-sm font-extrabold">Nenhum avaliador cadastrado ainda</p>
                                     <p className="text-xs opacity-70">
-                                        Cadastre ou promova usuários para o perfil de avaliador para montar a banca
+                                        Cadastre ou promova usuários para o perfil de avaliador e clique em "Atualizar
+                                        lista"
                                     </p>
                                 </div>
-                                <Link href="/users" className="nb-btn nb-btn-info mt-1 text-xs">
+                                <a
+                                    href="/users"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="nb-btn nb-btn-info mt-1 text-xs"
+                                >
                                     <UserPlus className="size-3.5" />
                                     Cadastrar avaliadores
-                                </Link>
+                                    <ExternalLink className="size-3.5" />
+                                </a>
                             </div>
                         ) : (
                             <div className="grid gap-3 sm:grid-cols-2">
@@ -565,7 +668,11 @@ export default function ChallengesCreate({ evaluators, availableStatuses }: Crea
                         <Link href="/challenges" className="nb-btn nb-btn-secondary">
                             Cancelar
                         </Link>
-                        <button type="submit" disabled={processing} className="nb-btn nb-btn-primary">
+                        <button
+                            type="submit"
+                            disabled={processing || hasInvalidScoreRange}
+                            className="nb-btn nb-btn-primary disabled:opacity-50"
+                        >
                             {processing ? 'Salvando...' : 'Salvar desafio'}
                         </button>
                     </div>
