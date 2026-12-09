@@ -40,4 +40,15 @@ class SubmissionPolicy
             ->where('evaluator_id', $user->id)
             ->exists();
     }
+
+    public function downloadCertificate(User $user, Submission $submission): bool
+    {
+        $submission->loadMissing('challenge');
+
+        if ($submission->challenge->status !== ChallengeStatus::CLOSED) {
+            return false;
+        }
+
+        return $user->isAdmin() || $submission->candidate_id === $user->id;
+    }
 }

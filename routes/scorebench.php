@@ -7,6 +7,7 @@ use App\Http\Controllers\ChallengeController;
 use App\Http\Controllers\ChallengeRankingController;
 use App\Http\Controllers\ChallengeStatusController;
 use App\Http\Controllers\EvaluationAssignmentController;
+use App\Http\Controllers\SubmissionCertificateController;
 use App\Http\Controllers\SubmissionController;
 use App\Http\Controllers\UserManagementController;
 use Illuminate\Support\Facades\Route;
@@ -34,4 +35,7 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::get('users', [UserManagementController::class, 'index'])->name('users.index');
     Route::post('users', [UserManagementController::class, 'store'])->name('users.store');
     Route::patch('users/{user}/role', [UserManagementController::class, 'updateRole'])->name('users.role.update');
+
+    Route::get('submissions/{submission}/archive', [SubmissionController::class, 'downloadArchive'])->name('submissions.archive');
+    Route::get('submissions/{submission}/certificate', SubmissionCertificateController::class)->name('submissions.certificate');
 });

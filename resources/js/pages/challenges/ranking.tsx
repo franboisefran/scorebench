@@ -4,7 +4,7 @@ import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { type ChallengeStatus, type RankingRow } from '@/types/scorebench';
 import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft, ExternalLink, Medal, Trophy } from 'lucide-react';
+import { ArrowLeft, Award, ExternalLink, Medal, Trophy } from 'lucide-react';
 
 interface RankingChallengeSummary {
     id: number;
@@ -60,6 +60,7 @@ export default function ChallengesRanking({ challenge, ranking }: ChallengeRanki
 
     const rankedRows = ranking.filter((row) => row.final_score !== null);
     const topScore = rankedRows.length > 0 ? rankedRows[0].final_score : null;
+    const hasCertificates = ranking.some((row) => Boolean(row.certificate_url));
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -181,71 +182,98 @@ export default function ChallengesRanking({ challenge, ranking }: ChallengeRanki
                                         ))}
                                         <th className="px-3 py-3 text-right">Avaliações</th>
                                         <th className="px-3 py-3 text-right">Nota final</th>
+                                        {hasCertificates && <th className="px-3 py-3 text-right">Certificado</th>}
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {ranking.map((row) => (
-                                        <tr
-                                            key={row.submission_id}
-                                            className={`border-b border-current/15 last:border-b-0 ${
-                                                row.position === 1 ? 'bg-amber-50/70 dark:bg-amber-950/20' : ''
-                                            }`}
-                                        >
-                                            <td className="px-3 py-3.5">
-                                                {row.position !== null ? (
-                                                    <span className={`nb-badge ${positionBadgeClass(row.position)}`}>
-                                                        #{row.position}
-                                                    </span>
-                                                ) : (
-                                                    <span className="nb-badge bg-zinc-200 text-neutral-950">
-                                                        Pendente
-                                                    </span>
-                                                )}
-                                            </td>
+                                    {ranking.map((row) => {
+                                        const isPodium = row.position !== null && row.position <= 3;
 
-                                            <td className="px-3 py-3.5">
-                                                <div className="flex flex-col gap-0.5">
-                                                    <span className="font-bold">
-                                                        {row.submission_title ?? `Submissão #${row.submission_id}`}
-                                                    </span>
-                                                    {row.repository_url && (
-                                                        <a
-                                                            href={row.repository_url}
-                                                            target="_blank"
-                                                            rel="noreferrer"
-                                                            className="inline-flex items-center gap-1 text-xs underline opacity-75 hover:opacity-100"
+                                        return (
+                                            <tr
+                                                key={row.submission_id}
+                                                className={`border-b border-current/15 last:border-b-0 ${
+                                                    row.position === 1 ? 'bg-amber-50/70 dark:bg-amber-950/20' : ''
+                                                }`}
+                                            >
+                                                <td className="px-3 py-3.5">
+                                                    {row.position !== null ? (
+                                                        <span
+                                                            className={`nb-badge ${positionBadgeClass(row.position)}`}
                                                         >
-                                                            <ExternalLink className="size-3" />
-                                                            Repositório
-                                                        </a>
+                                                            #{row.position}
+                                                        </span>
+                                                    ) : (
+                                                        <span className="nb-badge bg-zinc-200 text-neutral-950">
+                                                            Pendente
+                                                        </span>
                                                     )}
-                                                </div>
-                                            </td>
-
-                                            <td className="px-3 py-3.5 font-medium">{row.candidate_name ?? '—'}</td>
-
-                                            {challenge.criteria.map((criterion) => (
-                                                <td
-                                                    key={criterion.id}
-                                                    className="px-3 py-3.5 text-right font-mono text-xs font-bold"
-                                                >
-                                                    {row.final_score !== null
-                                                        ? formatScore(row.criterion_averages[criterion.key] ?? 0)
-                                                        : '—'}
                                                 </td>
-                                            ))}
 
-                                            <td className="px-3 py-3.5 text-right font-mono text-xs font-bold">
-                                                {row.completed_evaluations_count}
-                                            </td>
+                                                <td className="px-3 py-3.5">
+                                                    <div className="flex flex-col gap-0.5">
+                                                        <span className="font-bold">
+                                                            {row.submission_title ?? `Submissão #${row.submission_id}`}
+                                                        </span>
+                                                        {row.repository_url && (
+                                                            <a
+                                                                href={row.repository_url}
+                                                                target="_blank"
+                                                                rel="noreferrer"
+                                                                className="inline-flex items-center gap-1 text-xs underline opacity-75 hover:opacity-100"
+                                                            >
+                                                                <ExternalLink className="size-3" />
+                                                                Repositório
+                                                            </a>
+                                                        )}
+                                                    </div>
+                                                </td>
 
-                                            <td className="px-3 py-3.5 text-right">
-                                                <span className="nb-code font-black">
-                                                    {formatScore(row.final_score)}
-                                                </span>
-                                            </td>
-                                        </tr>
-                                    ))}
+                                                <td className="px-3 py-3.5 font-medium">
+                                                    {row.candidate_name ?? '—'}
+                                                </td>
+
+                                                {challenge.criteria.map((criterion) => (
+                                                    <td
+                                                        key={criterion.id}
+                                                        className="px-3 py-3.5 text-right font-mono text-xs font-bold"
+                                                    >
+                                                        {row.final_score !== null
+                                                            ? formatScore(row.criterion_averages[criterion.key] ?? 0)
+                                                            : '—'}
+                                                    </td>
+                                                ))}
+
+                                                <td className="px-3 py-3.5 text-right font-mono text-xs font-bold">
+                                                    {row.completed_evaluations_count}
+                                                </td>
+
+                                                <td className="px-3 py-3.5 text-right">
+                                                    <span className="nb-code font-black">
+                                                        {formatScore(row.final_score)}
+                                                    </span>
+                                                </td>
+
+                                                {hasCertificates && (
+                                                    <td className="px-3 py-3.5 text-right">
+                                                        {row.certificate_url ? (
+                                                            <a
+                                                                href={row.certificate_url}
+                                                                className={`nb-btn px-2.5 py-1.5 text-xs ${
+                                                                    isPodium ? 'nb-btn-primary' : 'nb-btn-secondary'
+                                                                }`}
+                                                            >
+                                                                <Award className="size-3.5" />
+                                                                {isPodium ? 'Premiação' : 'Participação'}
+                                                            </a>
+                                                        ) : (
+                                                            <span className="text-xs opacity-45">—</span>
+                                                        )}
+                                                    </td>
+                                                )}
+                                            </tr>
+                                        );
+                                    })}
                                 </tbody>
                             </table>
                         </div>

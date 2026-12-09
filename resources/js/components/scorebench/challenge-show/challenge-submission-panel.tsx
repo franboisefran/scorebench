@@ -2,7 +2,7 @@ import { SubmissionConfirmModal } from '@/components/scorebench/challenge-show/s
 import { formatDateTime, formatFileSize } from '@/lib/scorebench';
 import { type ChallengeDetail, type ChallengePermissions, type SubmissionSummary } from '@/types/scorebench';
 import { Link, useForm } from '@inertiajs/react';
-import { AlertTriangle, ExternalLink, FileArchive, FileCheck2, Send, Trash2, Upload } from 'lucide-react';
+import { AlertTriangle, Award, ExternalLink, FileArchive, FileCheck2, Send, Trash2, Upload } from 'lucide-react';
 import { type SubmitEvent, useRef, useState } from 'react';
 
 interface ChallengeSubmissionPanelProps {
@@ -86,9 +86,21 @@ export function ChallengeSubmissionPanel({ challenge, mySubmission, permissions 
                         </a>
                     )}
 
-                    <Link href={`/submissions/${mySubmission.id}`} className="nb-btn nb-btn-secondary mt-1">
-                        Ver detalhes da submissão
-                    </Link>
+                    <div className="mt-1 flex flex-wrap gap-2">
+                        <Link href={`/submissions/${mySubmission.id}`} className="nb-btn nb-btn-secondary">
+                            Ver detalhes da submissão
+                        </Link>
+
+                        {challenge.status === 'closed' && (
+                            <a
+                                href={`/submissions/${mySubmission.id}/certificate`}
+                                className="nb-btn nb-btn-primary"
+                            >
+                                <Award className="size-4" />
+                                Baixar certificado
+                            </a>
+                        )}
+                    </div>
                 </section>
             )}
 

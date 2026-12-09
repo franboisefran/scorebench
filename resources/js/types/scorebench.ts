@@ -180,4 +180,5 @@ export interface RankingRow {
     completed_evaluations_count: number;
     criterion_averages: Record<string, number>;
     submitted_at: string;
+    certificate_url?: string | null;
 }

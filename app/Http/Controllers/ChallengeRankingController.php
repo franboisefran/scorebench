@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Actions\Evaluation\GetChallengeRankingAction;
 use App\Domain\Evaluation\Data\RankedSubmission;
 use App\Models\Challenge;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -14,6 +15,7 @@ use Inertia\Response;
 class ChallengeRankingController extends Controller
 {
     public function __invoke(
+        Request $request,
         Challenge $challenge,
         GetChallengeRankingAction $getRanking,
     ): Response {
@@ -21,15 +23,20 @@ class ChallengeRankingController extends Controller
 
         $challenge->load('criteria');
         $ranked = $getRanking->execute($challenge);
+        $user = $request->user();
 
         $submissionsById = $challenge->submissions()
             ->with('candidate:id,name')
-            ->get(['id', 'candidate_id', 'title', 'repository_url', 'submitted_at'])
+            ->get(['id', 'challenge_id', 'candidate_id', 'title', 'repository_url', 'submitted_at'])
+            ->each(static fn ($submission) => $submission->setRelation('challenge', $challenge))
             ->keyBy('id');
 
         $rankingRows = array_map(
-            static function (RankedSubmission $item) use ($submissionsById): array {
+            static function (RankedSubmission $item) use ($submissionsById, $user): array {
                 $submission = $submissionsById->get($item->submissionId);
+                $canDownloadCertificate = $submission !== null
+                    && $user !== null
+                    && $user->can('downloadCertificate', $submission);
 
                 return [
                     'position' => $item->position,
@@ -41,6 +48,9 @@ class ChallengeRankingController extends Controller
                     'completed_evaluations_count' => $item->completedEvaluationsCount,
                     'criterion_averages' => $item->criterionAverages,
                     'submitted_at' => $item->submittedAt->format(DATE_ATOM),
+                    'certificate_url' => $canDownloadCertificate
+                        ? route('submissions.certificate', $submission)
+                        : null,
                 ];
             },
             $ranked,
