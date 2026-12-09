@@ -173,7 +173,7 @@ export default function ChallengesEdit({
                             <p className="text-sm opacity-80">
                                 {challenge.can_edit_structure
                                     ? 'Enquanto o desafio estiver em rascunho, todos os campos — incluindo critérios e fórmula — podem ser alterados'
-                                    : 'Atualize detalhes, prazo, material de apoio e banca avaliadora. Critérios e fórmula ficam travados após a publicação'}
+                                    : 'Atualize detalhes, prazo, material de apoio e banca avaliadora (critérios e fórmula ficam travados após a publicação)'}
                             </p>
                         </div>
 

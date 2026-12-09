@@ -1,0 +1,247 @@
+import { ConfirmActionModal } from '@/components/scorebench/confirm-action-modal';
+import { type ChallengePermissions, type ChallengeStatus } from '@/types/scorebench';
+import { router, usePage } from '@inertiajs/react';
+import { Shuffle, SlidersHorizontal } from 'lucide-react';
+import { useState } from 'react';
+
+interface ChallengeAdminControlsProps {
+    slug: string;
+    status: ChallengeStatus;
+    permissions: ChallengePermissions;
+}
+
+type PendingAction =
+    | { type: 'allocate' }
+    | { type: 'status'; targetStatus: ChallengeStatus };
+
+interface ActionModalConfig {
+    kicker: string;
+    title: string;
+    description: string;
+    consequences: string[];
+    confirmLabel: string;
+    confirmStyle: 'nb-btn-primary' | 'nb-btn-info' | 'nb-btn-danger';
+    tone: 'amber' | 'sky' | 'rose';
+}
+
+const NEXT_STATUS_ACTIONS: Record<ChallengeStatus, Array<{ status: ChallengeStatus; label: string; style: string }>> = {
+    draft: [{ status: 'open', label: 'Abrir para submissões', style: 'nb-btn-primary' }],
+    open: [
+        { status: 'evaluating', label: 'Iniciar avaliação', style: 'nb-btn-info' },
+        { status: 'closed', label: 'Encerrar desafio', style: 'nb-btn-danger' },
+    ],
+    evaluating: [{ status: 'closed', label: 'Encerrar desafio', style: 'nb-btn-danger' }],
+    closed: [],
+};
+
+const STATUS_HINTS: Record<ChallengeStatus, string> = {
+    draft: 'Visível apenas para administradores! Abra o desafio quando estiver pronto para receber entregas',
+    open: 'Recebendo submissões dos candidatos! Alocar avaliadores ou iniciar avaliação encerra novas entregas',
+    evaluating: 'Submissões encerradas! A banca pode lançar notas nas alocações criadas',
+    closed: 'Ciclo concluído! O ranking final está consolidado',
+};
+
+function getModalConfig(action: PendingAction): ActionModalConfig {
+    if (action.type === 'allocate') {
+        return {
+            kicker: 'SCOREBENCH // ALOCAR E INICIAR AVALIAÇÃO',
+            title: 'Alocar avaliadores encerrará as submissões',
+            description:
+                'Ao distribuir as entregas para a banca agora, o desafio avançará automaticamente para a fase de avaliação.',
+            consequences: [
+                'Novos candidatos não poderão mais enviar submissões.',
+                'As entregas já recebidas serão distribuídas entre os avaliadores vinculados.',
+                'A banca já poderá acessar as alocações e lançar notas.',
+            ],
+            confirmLabel: 'Alocar e encerrar submissões',
+            confirmStyle: 'nb-btn-primary',
+            tone: 'amber',
+        };
+    }
+
+    if (action.targetStatus === 'open') {
+        return {
+            kicker: 'SCOREBENCH // PUBLICAR DESAFIO',
+            title: 'Abrir desafio para submissões?',
+            description:
+                'O desafio ficará visível para os candidatos e passará a aceitar entregas imediatamente',
+            consequences: [
+                'Critérios de pontuação e fórmula ficarão travados após a publicação',
+                'Você ainda poderá editar descrição, prazo, material de apoio e banca',
+            ],
+            confirmLabel: 'Publicar desafio',
+            confirmStyle: 'nb-btn-primary',
+            tone: 'amber',
+        };
+    }
+
+    if (action.targetStatus === 'evaluating') {
+        return {
+            kicker: 'SCOREBENCH // INICIAR AVALIAÇÃO',
+            title: 'Encerrar submissões e iniciar avaliação?',
+            description:
+                'O recebimento de novas entregas será fechado para dar início à correção pela banca avaliadora',
+            consequences: [
+                'Nenhum candidato poderá enviar novas submissões',
+                'Você poderá alocar (ou redistribuir) avaliadores para as entregas já recebidas',
+            ],
+            confirmLabel: 'Confirmar início da avaliação',
+            confirmStyle: 'nb-btn-info',
+            tone: 'sky',
+        };
+    }
+
+    return {
+        kicker: 'SCOREBENCH // ENCERRAR DESAFIO',
+        title: 'Encerrar desafio definitivamente?',
+        description:
+            'Esta ação conclui o ciclo do desafio e consolida o ranking final com as notas lançadas até o momento',
+        consequences: [
+            'O desafio não poderá mais ser editado nem reaberto!',
+            'Submissões e novas avaliações ficarão permanentemente bloqueadas!',
+        ],
+        confirmLabel: 'Encerrar definitivamente',
+        confirmStyle: 'nb-btn-danger',
+        tone: 'rose',
+    };
+}
+
+export function ChallengeAdminControls({ slug, status, permissions }: ChallengeAdminControlsProps) {
+    const pageErrors = usePage<{ errors: Record<string, string> }>().props.errors ?? {};
+    const [transitioning, setTransitioning] = useState(false);
+    const [allocating, setAllocating] = useState(false);
+    const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
+
+    const statusActions = NEXT_STATUS_ACTIONS[status];
+    const canTriggerAllocation = permissions.canAllocate && (status === 'open' || status === 'evaluating');
+
+    if (!permissions.canUpdate && !canTriggerAllocation) {
+        return null;
+    }
+
+    function executeStatusTransition(targetStatus: ChallengeStatus): void {
+        router.patch(
+            `/challenges/${slug}/status`,
+            { status: targetStatus },
+            {
+                preserveScroll: true,
+                onStart: () => setTransitioning(true),
+                onFinish: () => {
+                    setTransitioning(false);
+                    setPendingAction(null);
+                },
+            },
+        );
+    }
+
+    function executeAllocate(): void {
+        router.post(
+            `/challenges/${slug}/allocate`,
+            {},
+            {
+                preserveScroll: true,
+                onStart: () => setAllocating(true),
+                onFinish: () => {
+                    setAllocating(false);
+                    setPendingAction(null);
+                },
+            },
+        );
+    }
+
+    function handleAllocateClick(): void {
+        if (status === 'open') {
+            setPendingAction({ type: 'allocate' });
+            return;
+        }
+
+        executeAllocate();
+    }
+
+    function handleConfirmPendingAction(): void {
+        if (!pendingAction) {
+            return;
+        }
+
+        if (pendingAction.type === 'allocate') {
+            executeAllocate();
+            return;
+        }
+
+        executeStatusTransition(pendingAction.targetStatus);
+    }
+
+    const modalConfig = pendingAction ? getModalConfig(pendingAction) : null;
+    const isProcessing = transitioning || allocating;
+
+    return (
+        <>
+            <section className="nb-card flex flex-col gap-4 p-5">
+                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                    <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                            <SlidersHorizontal className="size-4" />
+                            <h2 className="text-base font-black uppercase">Controles do administrador</h2>
+                        </div>
+                        <p className="text-xs opacity-75">{STATUS_HINTS[status]}</p>
+                    </div>
+
+                    <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+                        {canTriggerAllocation && (
+                            <button
+                                type="button"
+                                disabled={isProcessing}
+                                onClick={handleAllocateClick}
+                                className="nb-btn nb-btn-primary"
+                            >
+                                <Shuffle className="size-4" />
+                                {allocating ? 'Alocando...' : 'Alocar avaliadores'}
+                            </button>
+                        )}
+
+                        {permissions.canUpdate &&
+                            statusActions.map((action) => (
+                                <button
+                                    key={action.status}
+                                    type="button"
+                                    disabled={isProcessing}
+                                    onClick={() => setPendingAction({ type: 'status', targetStatus: action.status })}
+                                    className={`nb-btn ${action.style}`}
+                                >
+                                    {action.label}
+                                </button>
+                            ))}
+                    </div>
+                </div>
+
+                {pageErrors.allocation && (
+                    <div className="nb-card-muted bg-rose-200 p-3 text-sm font-bold text-black">
+                        {pageErrors.allocation}
+                    </div>
+                )}
+
+                {pageErrors.status && (
+                    <div className="nb-card-muted bg-rose-200 p-3 text-sm font-bold text-black">
+                        {pageErrors.status}
+                    </div>
+                )}
+            </section>
+
+            {modalConfig && (
+                <ConfirmActionModal
+                    open={Boolean(pendingAction)}
+                    processing={isProcessing}
+                    kicker={modalConfig.kicker}
+                    title={modalConfig.title}
+                    description={modalConfig.description}
+                    consequences={modalConfig.consequences}
+                    confirmLabel={modalConfig.confirmLabel}
+                    confirmStyle={modalConfig.confirmStyle}
+                    tone={modalConfig.tone}
+                    onClose={() => setPendingAction(null)}
+                    onConfirm={handleConfirmPendingAction}
+                />
+            )}
+        </>
+    );
+}
