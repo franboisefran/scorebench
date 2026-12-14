@@ -10,6 +10,7 @@ use App\Http\Controllers\EvaluationAssignmentController;
 use App\Http\Controllers\SubmissionCertificateController;
 use App\Http\Controllers\SubmissionController;
 use App\Http\Controllers\UserManagementController;
+use App\Http\Controllers\VerifyCertificateController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'verified'])->group(function (): void {
@@ -39,3 +40,6 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::get('submissions/{submission}/archive', [SubmissionController::class, 'downloadArchive'])->name('submissions.archive');
     Route::get('submissions/{submission}/certificate', SubmissionCertificateController::class)->name('submissions.certificate');
 });
+
+Route::get('certificates/verify', VerifyCertificateController::class)->name('certificates.verify');
+Route::get('certificates/{code}', VerifyCertificateController::class)->name('certificates.show');

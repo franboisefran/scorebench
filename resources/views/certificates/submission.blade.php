@@ -319,6 +319,9 @@
                             <td class="code-box">
                                 <div>CÓDIGO DE AUTENTICIDADE</div>
                                 <div class="code-pill">{{ $verificationCode }}</div>
+                                <div style="margin-top: 3px; font-size: 7.5px; color: #666666;">
+                                    Valide em {{ config('app.url') }}/certificates/verify
+                                </div>
                             </td>
                         </tr>
                     </table>
