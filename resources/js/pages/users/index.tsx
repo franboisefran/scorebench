@@ -1,9 +1,6 @@
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
-import {
-    PasswordRequirements,
-    generateStrongPassword,
-} from '@/components/scorebench/password-requirements';
+import { PasswordRequirements, generateStrongPassword } from '@/components/scorebench/password-requirements';
 import { RoleBadge } from '@/components/scorebench/status-badge';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem, type SharedData } from '@/types';
@@ -111,9 +108,7 @@ export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
                 {/* Cabeçalho */}
                 <div className="nb-card overflow-hidden p-0">
                     <div className="flex items-center justify-between border-b-2 border-black bg-[#fbf8f2] px-5 py-2 dark:border-neutral-700 dark:bg-neutral-900">
-                        <span className="font-mono text-[11px] font-black tracking-widest uppercase opacity-75">
-                            SCOREBENCH // GESTÃO DE ACESSOS
-                        </span>
+                        <span className="font-mono text-[11px] font-black tracking-widest uppercase opacity-75">SCOREBENCH // GESTÃO DE ACESSOS</span>
                         <span className="font-mono text-[11px] font-bold opacity-60">{counts.total} contas</span>
                     </div>
 
@@ -270,11 +265,7 @@ export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
                             </div>
 
                             <button type="submit" disabled={processing} className="nb-btn nb-btn-primary mt-1">
-                                {processing ? (
-                                    <LoaderCircle className="size-4 animate-spin" />
-                                ) : (
-                                    <UserPlus className="size-4" />
-                                )}
+                                {processing ? <LoaderCircle className="size-4 animate-spin" /> : <UserPlus className="size-4" />}
                                 Cadastrar usuário
                             </button>
                         </form>
@@ -309,9 +300,7 @@ export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
                         {filteredUsers.length === 0 ? (
                             <div className="flex flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed border-black/35 bg-[#fbf8f2] px-6 py-10 text-center dark:border-neutral-600 dark:bg-neutral-900/50">
                                 <p className="text-sm font-extrabold">Nenhum usuário neste filtro</p>
-                                <p className="text-xs opacity-70">
-                                    Use o formulário ao lado para cadastrar um novo avaliador ou participante
-                                </p>
+                                <p className="text-xs opacity-70">Use o formulário ao lado para cadastrar um novo avaliador ou participante</p>
                             </div>
                         ) : (
                             <div className="flex flex-col gap-3">
@@ -328,14 +317,10 @@ export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
                                                     <p className="truncate font-black">{user.name}</p>
                                                     <RoleBadge role={user.role} label={user.role_label} />
                                                     {isCurrentUser && (
-                                                        <span className="font-mono text-[10px] font-bold uppercase opacity-60">
-                                                            (você)
-                                                        </span>
+                                                        <span className="font-mono text-[10px] font-bold uppercase opacity-60">(você)</span>
                                                     )}
                                                 </div>
-                                                <p className="mt-2 truncate text-xs font-semibold opacity-75">
-                                                    {user.email}
-                                                </p>
+                                                <p className="mt-2 truncate text-xs font-semibold opacity-75">{user.email}</p>
                                             </div>
 
                                             <div className="shrink-0">
@@ -344,9 +329,7 @@ export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
                                                     className="nb-input py-1.5 text-xs font-bold disabled:opacity-50"
                                                     value={user.role}
                                                     disabled={isCurrentUser || updatingUserId === user.id}
-                                                    onChange={(e) =>
-                                                        handleRoleChange(user.id, e.target.value as UserRole)
-                                                    }
+                                                    onChange={(e) => handleRoleChange(user.id, e.target.value as UserRole)}
                                                 >
                                                     {roleOptions.map((option) => (
                                                         <option key={option.value} value={option.value}>

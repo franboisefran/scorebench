@@ -2,48 +2,34 @@ import { FormulaPill } from '@/components/scorebench/formula-pill';
 import { ChallengeStatusBadge, RoleBadge } from '@/components/scorebench/status-badge';
 import { type SharedData } from '@/types';
 import { Head, Link, usePage } from '@inertiajs/react';
-import {
-    ArrowRight,
-    ClipboardCheck,
-    FileCode2,
-    Scale,
-    ShieldCheck,
-    Shuffle,
-    Sigma,
-    Trophy,
-    Users,
-} from 'lucide-react';
+import { ArrowRight, ClipboardCheck, FileCode2, Scale, ShieldCheck, Shuffle, Sigma, Trophy, Users } from 'lucide-react';
 
 const WORKFLOW_STEPS = [
     {
         number: '01',
         title: 'Critérios e fórmula',
-        description:
-            'Configure faixas mínimas e máximas por critério, ordem de prioridade e uma fórmula aritmética validada antes de publicar',
+        description: 'Configure faixas mínimas e máximas por critério, ordem de prioridade e uma fórmula aritmética validada antes de publicar',
         icon: Sigma,
         accent: 'bg-yellow-300',
     },
     {
         number: '02',
         title: 'Envio controlado',
-        description:
-            'Candidatos enviam uma única submissão por desafio aberto, com link de repositório e observações técnicas',
+        description: 'Candidatos enviam uma única submissão por desafio aberto, com link de repositório e observações técnicas',
         icon: FileCode2,
         accent: 'bg-lime-300',
     },
     {
         number: '03',
         title: 'Alocação balanceada',
-        description:
-            'Distribuição automática de avaliadores da banca por submissão, mantendo a carga equilibrada e evitando duplicidades',
+        description: 'Distribuição automática de avaliadores da banca por submissão, mantendo a carga equilibrada e evitando duplicidades',
         icon: Shuffle,
         accent: 'bg-sky-300',
     },
     {
         number: '04',
         title: 'Ranking determinístico',
-        description:
-            'Cálculo no servidor com desempate reproduzível pela média dos critérios prioritários e data de envio',
+        description: 'Cálculo no servidor com desempate reproduzível pela média dos critérios prioritários e data de envio',
         icon: Scale,
         accent: 'bg-violet-300',
     },
@@ -108,9 +94,8 @@ export default function Welcome() {
                             </h1>
 
                             <p className="max-w-2xl text-base leading-relaxed opacity-85">
-                                O ScoreBench organiza todo o ciclo de avaliação: definição de critérios e fórmulas
-                                personalizadas, recebimento de submissões, distribuição justa da banca e classificação
-                                final sem ambiguidade
+                                O ScoreBench organiza todo o ciclo de avaliação: definição de critérios e fórmulas personalizadas, recebimento de
+                                submissões, distribuição justa da banca e classificação final sem ambiguidade
                             </p>
 
                             <div className="flex flex-wrap items-center gap-3 pt-2">
@@ -159,23 +144,16 @@ export default function Welcome() {
                             </div>
 
                             <div className="nb-card-muted flex flex-col gap-2 p-4">
-                                <p className="text-xs font-extrabold uppercase opacity-75">
-                                    Sintaxe de fórmula validada
-                                </p>
+                                <p className="text-xs font-extrabold uppercase opacity-75">Sintaxe de fórmula validada</p>
                                 <FormulaPill formula="(architecture * 0.6) + (code * 0.4)" />
                                 <p className="text-xs leading-relaxed opacity-75">
-                                    Avaliada por parser próprio sem <code>eval()</code>, com checagem de variáveis,
-                                    faixas de nota e divisão por zero
+                                    Avaliada por parser próprio sem <code>eval()</code>, com checagem de variáveis, faixas de nota e divisão por zero
                                 </p>
                             </div>
 
                             <div className="nb-card-muted flex flex-col gap-1.5 p-4">
-                                <p className="text-xs font-extrabold uppercase opacity-75">
-                                    Critério de desempate no ranking
-                                </p>
-                                <p className="font-mono text-xs font-bold">
-                                    1. Nota final → 2. Critérios por prioridade → 3. Data de envio
-                                </p>
+                                <p className="text-xs font-extrabold uppercase opacity-75">Critério de desempate no ranking</p>
+                                <p className="font-mono text-xs font-bold">1. Nota final → 2. Critérios por prioridade → 3. Data de envio</p>
                             </div>
                         </aside>
                     </section>
@@ -184,9 +162,7 @@ export default function Welcome() {
                     <section className="flex flex-col gap-5">
                         <div className="flex flex-col gap-1">
                             <p className="text-xs font-extrabold tracking-widest uppercase opacity-70">Como funciona</p>
-                            <h2 className="text-2xl font-black tracking-tight sm:text-3xl">
-                                Do cadastro do desafio ao ranking final
-                            </h2>
+                            <h2 className="text-2xl font-black tracking-tight sm:text-3xl">Do cadastro do desafio ao ranking final</h2>
                         </div>
 
                         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -212,12 +188,8 @@ export default function Welcome() {
                     {/* Perfis de acesso */}
                     <section className="flex flex-col gap-5">
                         <div className="flex flex-col gap-1">
-                            <p className="text-xs font-extrabold tracking-widest uppercase opacity-70">
-                                Controle de acesso
-                            </p>
-                            <h2 className="text-2xl font-black tracking-tight sm:text-3xl">
-                                Permissões separadas por perfil
-                            </h2>
+                            <p className="text-xs font-extrabold tracking-widest uppercase opacity-70">Controle de acesso</p>
+                            <h2 className="text-2xl font-black tracking-tight sm:text-3xl">Permissões separadas por perfil</h2>
                         </div>
 
                         <div className="grid gap-5 md:grid-cols-3">
@@ -227,8 +199,8 @@ export default function Welcome() {
                                     <ShieldCheck className="size-5" />
                                 </div>
                                 <p className="text-sm leading-relaxed opacity-80">
-                                    Cria desafios, define critérios e fórmulas, vincula avaliadores, controla transições
-                                    de status e dispara a alocação da banca
+                                    Cria desafios, define critérios e fórmulas, vincula avaliadores, controla transições de status e dispara a
+                                    alocação da banca
                                 </p>
                             </article>
 
@@ -238,8 +210,8 @@ export default function Welcome() {
                                     <ClipboardCheck className="size-5" />
                                 </div>
                                 <p className="text-sm leading-relaxed opacity-80">
-                                    Acessa apenas a própria fila de submissões alocadas, lança notas por critério com
-                                    comentários e acompanha os desafios da banca
+                                    Acessa apenas a própria fila de submissões alocadas, lança notas por critério com comentários e acompanha os
+                                    desafios da banca
                                 </p>
                             </article>
 
@@ -249,8 +221,8 @@ export default function Welcome() {
                                     <Users className="size-5" />
                                 </div>
                                 <p className="text-sm leading-relaxed opacity-80">
-                                    Visualiza desafios públicos, envia uma submissão enquanto o prazo estiver aberto e
-                                    consulta o ranking quando o desafio é encerrado
+                                    Visualiza desafios públicos, envia uma submissão enquanto o prazo estiver aberto e consulta o ranking quando o
+                                    desafio é encerrado
                                 </p>
                             </article>
                         </div>

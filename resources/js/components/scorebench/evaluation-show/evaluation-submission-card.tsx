@@ -76,10 +76,7 @@ export function EvaluationSubmissionCard({ submission, briefing }: EvaluationSub
             {submission.archive && (
                 <div className="flex flex-col gap-1.5">
                     <p className="text-xs font-extrabold uppercase opacity-70">Arquivo da entrega</p>
-                    <a
-                        href={submission.archive.download_url}
-                        className="nb-card-interactive flex items-center justify-between gap-2 px-3 py-2.5"
-                    >
+                    <a href={submission.archive.download_url} className="nb-card-interactive flex items-center justify-between gap-2 px-3 py-2.5">
                         <div className="flex min-w-0 items-center gap-2">
                             <FileArchive className="size-4 shrink-0" />
                             <div className="min-w-0">
@@ -98,10 +95,7 @@ export function EvaluationSubmissionCard({ submission, briefing }: EvaluationSub
             {briefing && (
                 <div className="flex flex-col gap-1.5">
                     <p className="text-xs font-extrabold uppercase opacity-70">Especificação do desafio</p>
-                    <a
-                        href={briefing.download_url}
-                        className="nb-card-interactive flex items-center justify-between gap-2 px-3 py-2.5"
-                    >
+                    <a href={briefing.download_url} className="nb-card-interactive flex items-center justify-between gap-2 px-3 py-2.5">
                         <div className="flex min-w-0 items-center gap-2">
                             <Paperclip className="size-4 shrink-0" />
                             <div className="min-w-0">
@@ -120,9 +114,7 @@ export function EvaluationSubmissionCard({ submission, briefing }: EvaluationSub
             <div className="flex flex-col gap-1.5">
                 <p className="text-xs font-extrabold uppercase opacity-70">Observações</p>
                 {submission.notes ? (
-                    <div className="nb-card-muted whitespace-pre-wrap p-3.5 text-sm leading-relaxed">
-                        {submission.notes}
-                    </div>
+                    <div className="nb-card-muted p-3.5 text-sm leading-relaxed whitespace-pre-wrap">{submission.notes}</div>
                 ) : (
                     <p className="text-sm opacity-75">Sem observações adicionais</p>
                 )}

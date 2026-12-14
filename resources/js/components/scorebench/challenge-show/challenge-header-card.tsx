@@ -3,17 +3,7 @@ import { ChallengeStatusBadge } from '@/components/scorebench/status-badge';
 import { formatDateTime, formatFileSize } from '@/lib/scorebench';
 import { type ChallengeDetail, type ChallengePermissions } from '@/types/scorebench';
 import { Link } from '@inertiajs/react';
-import {
-    ArrowLeft,
-    CalendarClock,
-    Download,
-    ExternalLink,
-    GitBranch,
-    Paperclip,
-    Pencil,
-    Send,
-    Trophy,
-} from 'lucide-react';
+import { ArrowLeft, CalendarClock, Download, ExternalLink, GitBranch, Paperclip, Pencil, Send, Trophy } from 'lucide-react';
 
 interface ChallengeHeaderCardProps {
     challenge: ChallengeDetail;
@@ -26,9 +16,7 @@ export function ChallengeHeaderCard({ challenge, permissions }: ChallengeHeaderC
     return (
         <div className="nb-card overflow-hidden p-0">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-black bg-[#fbf8f2] px-5 py-2 dark:border-neutral-700 dark:bg-neutral-900">
-                <span className="font-mono text-[11px] font-black tracking-widest uppercase opacity-75">
-                    SCOREBENCH // DETALHE DO DESAFIO
-                </span>
+                <span className="font-mono text-[11px] font-black tracking-widest uppercase opacity-75">SCOREBENCH // DETALHE DO DESAFIO</span>
                 <span className="font-mono text-[11px] font-bold opacity-60">/{challenge.slug}</span>
             </div>
 
@@ -38,14 +26,8 @@ export function ChallengeHeaderCard({ challenge, permissions }: ChallengeHeaderC
                         <div className="flex flex-wrap items-center gap-2">
                             <ChallengeStatusBadge status={challenge.status} label={challenge.status_label} />
                             {challenge.track && <span className="nb-badge bg-amber-200">{challenge.track}</span>}
-                            {challenge.difficulty_label && (
-                                <span className="nb-badge bg-sky-200">{challenge.difficulty_label}</span>
-                            )}
-                            {challenge.creator && (
-                                <span className="text-xs font-bold opacity-70">
-                                    Criado por {challenge.creator.name}
-                                </span>
-                            )}
+                            {challenge.difficulty_label && <span className="nb-badge bg-sky-200">{challenge.difficulty_label}</span>}
+                            {challenge.creator && <span className="text-xs font-bold opacity-70">Criado por {challenge.creator.name}</span>}
                         </div>
                         <h1 className="text-2xl font-black tracking-tight sm:text-3xl">{challenge.title}</h1>
                     </div>
@@ -72,9 +54,7 @@ export function ChallengeHeaderCard({ challenge, permissions }: ChallengeHeaderC
                     </div>
                 </div>
 
-                {challenge.description && (
-                    <p className="text-sm leading-relaxed opacity-85">{challenge.description}</p>
-                )}
+                {challenge.description && <p className="text-sm leading-relaxed opacity-85">{challenge.description}</p>}
 
                 {challenge.allowed_languages.length > 0 && (
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -134,10 +114,7 @@ export function ChallengeHeaderCard({ challenge, permissions }: ChallengeHeaderC
                 </div>
 
                 {challenge.briefing && (
-                    <a
-                        href={challenge.briefing.download_url}
-                        className="nb-card-interactive flex items-center justify-between gap-3 px-4 py-3"
-                    >
+                    <a href={challenge.briefing.download_url} className="nb-card-interactive flex items-center justify-between gap-3 px-4 py-3">
                         <div className="flex min-w-0 items-center gap-3">
                             <div className="flex size-9 shrink-0 items-center justify-center rounded-sm border-2 border-black bg-amber-300 text-neutral-950">
                                 <Paperclip className="size-4" />

@@ -92,10 +92,7 @@ export function ChallengeSubmissionPanel({ challenge, mySubmission, permissions 
                         </Link>
 
                         {challenge.status === 'closed' && (
-                            <a
-                                href={`/submissions/${mySubmission.id}/certificate`}
-                                className="nb-btn nb-btn-primary"
-                            >
+                            <a href={`/submissions/${mySubmission.id}/certificate`} className="nb-btn nb-btn-primary">
                                 <Award className="size-4" />
                                 Baixar certificado
                             </a>
@@ -104,23 +101,18 @@ export function ChallengeSubmissionPanel({ challenge, mySubmission, permissions 
                 </section>
             )}
 
-            {!permissions.canSubmit &&
-                !mySubmission &&
-                challenge.status === 'open' &&
-                challenge.is_past_deadline && (
-                    <section className="nb-card flex items-start gap-3 bg-amber-100 p-5 text-neutral-950 dark:bg-amber-950/40 dark:text-amber-100">
-                        <AlertTriangle className="mt-0.5 size-5 shrink-0" />
-                        <div className="space-y-1">
-                            <h2 className="text-sm font-black uppercase">Prazo de submissão encerrado</h2>
-                            <p className="text-xs font-semibold opacity-85">
-                                O prazo para envio de entregas neste desafio encerrou em{' '}
-                                {challenge.submission_deadline
-                                    ? formatDateTime(challenge.submission_deadline)
-                                    : 'data anterior'}
-                            </p>
-                        </div>
-                    </section>
-                )}
+            {!permissions.canSubmit && !mySubmission && challenge.status === 'open' && challenge.is_past_deadline && (
+                <section className="nb-card flex items-start gap-3 bg-amber-100 p-5 text-neutral-950 dark:bg-amber-950/40 dark:text-amber-100">
+                    <AlertTriangle className="mt-0.5 size-5 shrink-0" />
+                    <div className="space-y-1">
+                        <h2 className="text-sm font-black uppercase">Prazo de submissão encerrado</h2>
+                        <p className="text-xs font-semibold opacity-85">
+                            O prazo para envio de entregas neste desafio encerrou em{' '}
+                            {challenge.submission_deadline ? formatDateTime(challenge.submission_deadline) : 'data anterior'}
+                        </p>
+                    </div>
+                </section>
+            )}
 
             {permissions.canSubmit && (
                 <section className="nb-card flex flex-col gap-4 p-5">
@@ -130,17 +122,11 @@ export function ChallengeSubmissionPanel({ challenge, mySubmission, permissions 
                             <h2 className="text-base font-black uppercase">Enviar submissão</h2>
                         </div>
                         {challenge.submission_format === 'both' && (
-                            <p className="mt-1 text-xs opacity-75">
-                                Informe o link do repositório, anexe um arquivo .zip ou envie ambos
-                            </p>
+                            <p className="mt-1 text-xs opacity-75">Informe o link do repositório, anexe um arquivo .zip ou envie ambos</p>
                         )}
                     </div>
 
-                    {errors.submission && (
-                        <div className="nb-card-muted bg-rose-200 p-3 text-xs font-bold text-black">
-                            {errors.submission}
-                        </div>
-                    )}
+                    {errors.submission && <div className="nb-card-muted bg-rose-200 p-3 text-xs font-bold text-black">{errors.submission}</div>}
 
                     <form onSubmit={handleRequestConfirm} className="flex flex-col gap-3">
                         <div className="flex flex-col gap-1">
@@ -161,8 +147,7 @@ export function ChallengeSubmissionPanel({ challenge, mySubmission, permissions 
 
                         <div className="flex flex-col gap-1">
                             <label htmlFor="submission-stack" className="text-xs font-extrabold uppercase">
-                                Stack utilizada{' '}
-                                <span className="font-semibold normal-case opacity-60">(opcional)</span>
+                                Stack utilizada <span className="font-semibold normal-case opacity-60">(opcional)</span>
                             </label>
                             <input
                                 id="submission-stack"
@@ -172,9 +157,7 @@ export function ChallengeSubmissionPanel({ challenge, mySubmission, permissions 
                                 onChange={(e) => form.setData('tech_stack', e.target.value)}
                                 placeholder="Ex.: PHP 8.3, Laravel 11, PostgreSQL, Docker"
                             />
-                            {errors.tech_stack && (
-                                <p className="text-xs font-bold text-rose-600">{errors.tech_stack}</p>
-                            )}
+                            {errors.tech_stack && <p className="text-xs font-bold text-rose-600">{errors.tech_stack}</p>}
                         </div>
 
                         {allowsRepository && (
@@ -184,9 +167,7 @@ export function ChallengeSubmissionPanel({ challenge, mySubmission, permissions 
                                     {requiresRepository ? (
                                         <span className="text-rose-600">*</span>
                                     ) : (
-                                        <span className="font-semibold normal-case opacity-60">
-                                            (opcional se enviar .zip)
-                                        </span>
+                                        <span className="font-semibold normal-case opacity-60">(opcional se enviar .zip)</span>
                                     )}
                                 </label>
                                 <input
@@ -198,9 +179,7 @@ export function ChallengeSubmissionPanel({ challenge, mySubmission, permissions 
                                     placeholder="https://github.com/..."
                                     required={requiresRepository}
                                 />
-                                {errors.repository_url && (
-                                    <p className="text-xs font-bold text-rose-600">{errors.repository_url}</p>
-                                )}
+                                {errors.repository_url && <p className="text-xs font-bold text-rose-600">{errors.repository_url}</p>}
                             </div>
                         )}
 
@@ -211,9 +190,7 @@ export function ChallengeSubmissionPanel({ challenge, mySubmission, permissions 
                                     {requiresArchive ? (
                                         <span className="text-rose-600">*</span>
                                     ) : (
-                                        <span className="font-semibold normal-case opacity-60">
-                                            (opcional se informar URL)
-                                        </span>
+                                        <span className="font-semibold normal-case opacity-60">(opcional se informar URL)</span>
                                     )}
                                 </label>
 
@@ -223,16 +200,10 @@ export function ChallengeSubmissionPanel({ challenge, mySubmission, permissions 
                                             <FileArchive className="size-4 shrink-0" />
                                             <div className="min-w-0">
                                                 <p className="truncate text-xs font-bold">{form.data.archive.name}</p>
-                                                <p className="font-mono text-[11px] opacity-70">
-                                                    {formatFileSize(form.data.archive.size)}
-                                                </p>
+                                                <p className="font-mono text-[11px] opacity-70">{formatFileSize(form.data.archive.size)}</p>
                                             </div>
                                         </div>
-                                        <button
-                                            type="button"
-                                            onClick={clearArchive}
-                                            className="nb-btn nb-btn-danger px-2 py-1 text-xs"
-                                        >
+                                        <button type="button" onClick={clearArchive} className="nb-btn nb-btn-danger px-2 py-1 text-xs">
                                             <Trash2 className="size-3.5" />
                                         </button>
                                     </div>
@@ -242,9 +213,7 @@ export function ChallengeSubmissionPanel({ challenge, mySubmission, permissions 
                                         className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-md border-2 border-dashed border-black/35 bg-[#fbf8f2] px-3 py-4 text-center transition-colors hover:border-black dark:border-neutral-600 dark:bg-neutral-900/50"
                                     >
                                         <Upload className="size-4 opacity-75" />
-                                        <span className="text-xs font-extrabold">
-                                            Clique para anexar o projeto compactado (.zip)
-                                        </span>
+                                        <span className="text-xs font-extrabold">Clique para anexar o projeto compactado (.zip)</span>
                                     </label>
                                 )}
 
@@ -262,8 +231,7 @@ export function ChallengeSubmissionPanel({ challenge, mySubmission, permissions 
 
                         <div className="flex flex-col gap-1">
                             <label htmlFor="submission-demo" className="text-xs font-extrabold uppercase">
-                                Link de demonstração/Swagger{' '}
-                                <span className="font-semibold normal-case opacity-60">(opcional)</span>
+                                Link de demonstração/Swagger <span className="font-semibold normal-case opacity-60">(opcional)</span>
                             </label>
                             <input
                                 id="submission-demo"

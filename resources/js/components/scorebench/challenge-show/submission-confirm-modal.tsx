@@ -19,13 +19,7 @@ interface SubmissionConfirmModalProps {
     onConfirm: () => void;
 }
 
-export function SubmissionConfirmModal({
-    open,
-    processing,
-    summary,
-    onClose,
-    onConfirm,
-}: SubmissionConfirmModalProps) {
+export function SubmissionConfirmModal({ open, processing, summary, onClose, onConfirm }: SubmissionConfirmModalProps) {
     useEffect(() => {
         if (!open) {
             return;
@@ -57,14 +51,9 @@ export function SubmissionConfirmModal({
                 }
             }}
         >
-            <div
-                className="nb-card w-full max-w-lg overflow-hidden p-0"
-                onClick={(event) => event.stopPropagation()}
-            >
+            <div className="nb-card w-full max-w-lg overflow-hidden p-0" onClick={(event) => event.stopPropagation()}>
                 <div className="flex items-center justify-between gap-2 border-b-2 border-black bg-[#fbf8f2] px-5 py-2.5 dark:border-neutral-700 dark:bg-neutral-900">
-                    <span className="font-mono text-[11px] font-black tracking-widest uppercase opacity-75">
-                        SCOREBENCH // CONFIRMAR SUBMISSÃO
-                    </span>
+                    <span className="font-mono text-[11px] font-black tracking-widest uppercase opacity-75">SCOREBENCH // CONFIRMAR SUBMISSÃO</span>
                     <button
                         type="button"
                         disabled={processing}
@@ -83,9 +72,8 @@ export function SubmissionConfirmModal({
                             <h2 id="confirm-submission-title" className="text-sm font-black uppercase">
                                 Envio único e definitivo
                             </h2>
-                            <p className="text-xs font-semibold leading-relaxed">
-                                Após confirmar, sua submissão não poderá ser editada nem reenviada! Revise os dados
-                                abaixo antes de continuar!
+                            <p className="text-xs leading-relaxed font-semibold">
+                                Após confirmar, sua submissão não poderá ser editada nem reenviada! Revise os dados abaixo antes de continuar!
                             </p>
                         </div>
                     </div>
@@ -106,7 +94,7 @@ export function SubmissionConfirmModal({
                         {summary.repository_url.trim() && (
                             <div>
                                 <dt className="font-extrabold uppercase opacity-65">Repositório Git</dt>
-                                <dd className="mt-0.5 break-all font-mono font-bold">{summary.repository_url}</dd>
+                                <dd className="mt-0.5 font-mono font-bold break-all">{summary.repository_url}</dd>
                             </div>
                         )}
 
@@ -124,35 +112,23 @@ export function SubmissionConfirmModal({
                         {summary.demo_url.trim() && (
                             <div>
                                 <dt className="font-extrabold uppercase opacity-65">Demonstração/Swagger</dt>
-                                <dd className="mt-0.5 break-all font-mono font-bold">{summary.demo_url}</dd>
+                                <dd className="mt-0.5 font-mono font-bold break-all">{summary.demo_url}</dd>
                             </div>
                         )}
 
                         {summary.notes.trim() && (
                             <div>
                                 <dt className="font-extrabold uppercase opacity-65">Observações</dt>
-                                <dd className="mt-0.5 line-clamp-3 whitespace-pre-line font-semibold opacity-85">
-                                    {summary.notes}
-                                </dd>
+                                <dd className="mt-0.5 line-clamp-3 font-semibold whitespace-pre-line opacity-85">{summary.notes}</dd>
                             </div>
                         )}
                     </dl>
 
                     <div className="flex flex-wrap items-center justify-end gap-2.5 pt-1">
-                        <button
-                            type="button"
-                            disabled={processing}
-                            onClick={onClose}
-                            className="nb-btn nb-btn-secondary"
-                        >
+                        <button type="button" disabled={processing} onClick={onClose} className="nb-btn nb-btn-secondary">
                             Revisar dados
                         </button>
-                        <button
-                            type="button"
-                            disabled={processing}
-                            onClick={onConfirm}
-                            className="nb-btn nb-btn-primary"
-                        >
+                        <button type="button" disabled={processing} onClick={onConfirm} className="nb-btn nb-btn-primary">
                             <Send className="size-4" />
                             {processing ? 'Enviando...' : 'Confirmar envio definitivo'}
                         </button>

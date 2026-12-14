@@ -25,8 +25,7 @@ export function ChallengeFormulaSection({ formula, validKeys, error, onChange }:
             </div>
 
             <p className="text-xs opacity-75">
-                Use as chaves definidas acima com os operadores <code>+</code>, <code>-</code>, <code>*</code>,{' '}
-                <code>/</code> e parênteses
+                Use as chaves definidas acima com os operadores <code>+</code>, <code>-</code>, <code>*</code>, <code>/</code> e parênteses
             </p>
 
             <input
@@ -70,9 +69,7 @@ export function ChallengeFormulaSection({ formula, validKeys, error, onChange }:
                     </div>
                 </div>
             ) : (
-                <p className="text-xs opacity-65">
-                    Preencha o nome dos critérios acima para liberar os atalhos de variáveis aqui
-                </p>
+                <p className="text-xs opacity-65">Preencha o nome dos critérios acima para liberar os atalhos de variáveis aqui</p>
             )}
 
             {error && <p className="text-xs font-bold text-rose-600">{error}</p>}

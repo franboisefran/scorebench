@@ -72,12 +72,7 @@ type EditChallengeFormData = {
     evaluator_ids: number[];
 };
 
-export default function ChallengesEdit({
-    challenge,
-    evaluators,
-    difficultyOptions,
-    submissionFormatOptions,
-}: EditChallengeProps) {
+export default function ChallengesEdit({ challenge, evaluators, difficultyOptions, submissionFormatOptions }: EditChallengeProps) {
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Desafios', href: '/challenges' },
         { title: challenge.title, href: `/challenges/${challenge.slug}` },
@@ -111,28 +106,18 @@ export default function ChallengesEdit({
     const errorMap = errors as FormErrorMap;
 
     const validKeys = Array.from(
-        new Set(
-            data.criteria
-                .map((criterion) => criterion.key.trim())
-                .filter((key) => /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(key)),
-        ),
+        new Set(data.criteria.map((criterion) => criterion.key.trim()).filter((key) => /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(key))),
     );
 
     const hasInvalidScoreRange =
         challenge.can_edit_structure &&
         data.criteria.some(
-            (criterion) =>
-                criterion.min_score !== '' &&
-                criterion.max_score !== '' &&
-                Number(criterion.min_score) >= Number(criterion.max_score),
+            (criterion) => criterion.min_score !== '' && criterion.max_score !== '' && Number(criterion.min_score) >= Number(criterion.max_score),
         );
 
     function toggleEvaluator(evaluatorId: number): void {
         const exists = data.evaluator_ids.includes(evaluatorId);
-        setData(
-            'evaluator_ids',
-            exists ? data.evaluator_ids.filter((id) => id !== evaluatorId) : [...data.evaluator_ids, evaluatorId],
-        );
+        setData('evaluator_ids', exists ? data.evaluator_ids.filter((id) => id !== evaluatorId) : [...data.evaluator_ids, evaluatorId]);
     }
 
     function handleSubmit(event: SubmitEvent<HTMLFormElement>): void {
@@ -158,9 +143,7 @@ export default function ChallengesEdit({
             <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 p-4 md:p-6">
                 <div className="nb-card overflow-hidden p-0">
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-black bg-[#fbf8f2] px-5 py-2 dark:border-neutral-700 dark:bg-neutral-900">
-                        <span className="font-mono text-[11px] font-black tracking-widest uppercase opacity-75">
-                            SCOREBENCH // EDITAR DESAFIO
-                        </span>
+                        <span className="font-mono text-[11px] font-black tracking-widest uppercase opacity-75">SCOREBENCH // EDITAR DESAFIO</span>
                         <span className="font-mono text-[11px] font-bold opacity-60">/{challenge.slug}/edit</span>
                     </div>
 
@@ -239,14 +222,12 @@ export default function ChallengesEdit({
                         <section className="nb-card flex flex-col gap-4 p-5">
                             <div className="flex items-center gap-2">
                                 <Lock className="size-4" />
-                                <h2 className="text-base font-black uppercase">
-                                    3 & 4. Critérios e fórmula (bloqueados)
-                                </h2>
+                                <h2 className="text-base font-black uppercase">3 & 4. Critérios e fórmula (bloqueados)</h2>
                             </div>
 
                             <p className="text-xs opacity-75">
-                                Para preservar a consistência das submissões e avaliações em andamento, critérios e
-                                fórmula só podem ser alterados enquanto o desafio está em rascunho
+                                Para preservar a consistência das submissões e avaliações em andamento, critérios e fórmula só podem ser alterados
+                                enquanto o desafio está em rascunho
                             </p>
 
                             <div className="flex flex-wrap items-center gap-2">
@@ -256,10 +237,7 @@ export default function ChallengesEdit({
 
                             <div className="flex flex-wrap gap-2">
                                 {challenge.criteria.map((criterion, index) => (
-                                    <span
-                                        key={criterion.key}
-                                        className="nb-card-muted inline-flex items-center gap-2 px-3 py-1.5 text-xs font-bold"
-                                    >
+                                    <span key={criterion.key} className="nb-card-muted inline-flex items-center gap-2 px-3 py-1.5 text-xs font-bold">
                                         <span className="font-mono font-black">#{index + 1}</span>
                                         <span>{criterion.name}</span>
                                         <span className="nb-code">{criterion.key}</span>
@@ -272,21 +250,13 @@ export default function ChallengesEdit({
                         </section>
                     )}
 
-                    <ChallengeEvaluatorsSection
-                        evaluators={evaluators}
-                        selectedIds={data.evaluator_ids}
-                        onToggle={toggleEvaluator}
-                    />
+                    <ChallengeEvaluatorsSection evaluators={evaluators} selectedIds={data.evaluator_ids} onToggle={toggleEvaluator} />
 
                     <div className="flex items-center justify-end gap-3">
                         <Link href={`/challenges/${challenge.slug}`} className="nb-btn nb-btn-secondary">
                             Cancelar
                         </Link>
-                        <button
-                            type="submit"
-                            disabled={processing || hasInvalidScoreRange}
-                            className="nb-btn nb-btn-primary disabled:opacity-50"
-                        >
+                        <button type="submit" disabled={processing || hasInvalidScoreRange} className="nb-btn nb-btn-primary disabled:opacity-50">
                             {processing ? 'Salvando...' : 'Salvar alterações'}
                         </button>
                     </div>

@@ -40,11 +40,7 @@ export default function VerifyCertificate({ queryCode, status, certificate }: Ve
             return;
         }
 
-        router.get(
-            '/certificates/verify',
-            { code: trimmed },
-            { preserveState: false, preserveScroll: true },
-        );
+        router.get('/certificates/verify', { code: trimmed }, { preserveState: false, preserveScroll: true });
     }
 
     return (
@@ -61,9 +57,7 @@ export default function VerifyCertificate({ queryCode, status, certificate }: Ve
                         <span className="text-lg">ScoreBench</span>
                     </Link>
 
-                    <span className="font-mono text-[11px] font-black tracking-widest uppercase opacity-70">
-                        VALIDAÇÃO PÚBLICA
-                    </span>
+                    <span className="font-mono text-[11px] font-black tracking-widest uppercase opacity-70">VALIDAÇÃO PÚBLICA</span>
                 </div>
             </header>
 
@@ -71,21 +65,16 @@ export default function VerifyCertificate({ queryCode, status, certificate }: Ve
                 {/* Formulário de consulta */}
                 <section className="nb-card overflow-hidden p-0">
                     <div className="flex items-center justify-between border-b-2 border-black bg-[#fbf8f2] px-5 py-2">
-                        <span className="font-mono text-[11px] font-black tracking-widest uppercase opacity-75">
-                            SCOREBENCH // AUTENTICIDADE
-                        </span>
+                        <span className="font-mono text-[11px] font-black tracking-widest uppercase opacity-75">SCOREBENCH // AUTENTICIDADE</span>
                         <span className="font-mono text-[11px] font-bold opacity-60">/certificates/verify</span>
                     </div>
 
                     <div className="flex flex-col gap-4 p-5 md:p-6">
                         <div className="space-y-1">
-                            <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
-                                Verificar autenticidade de certificado
-                            </h1>
+                            <h1 className="text-2xl font-black tracking-tight sm:text-3xl">Verificar autenticidade de certificado</h1>
                             <p className="text-sm opacity-75">
-                                Informe o código impresso no rodapé do PDF (ex.:{' '}
-                                <code className="nb-code text-xs">SB-2026-0001-F44CC0CD</code>) para confirmar a
-                                emissão oficial
+                                Informe o código impresso no rodapé do PDF (ex.: <code className="nb-code text-xs">SB-2026-0001-F44CC0CD</code>) para
+                                confirmar a emissão oficial
                             </p>
                         </div>
 
@@ -120,53 +109,36 @@ export default function VerifyCertificate({ queryCode, status, certificate }: Ve
 
                         <div className="flex flex-col gap-5 bg-white p-5 md:p-6">
                             <div className="flex flex-wrap items-center justify-between gap-3">
-                                <span
-                                    className="nb-badge text-neutral-950"
-                                    style={{ backgroundColor: certificate.tier.badge_bg }}
-                                >
+                                <span className="nb-badge text-neutral-950" style={{ backgroundColor: certificate.tier.badge_bg }}>
                                     <Award className="size-3.5" />
                                     {certificate.tier.badge_label}
                                 </span>
 
-                                <span className="font-mono text-xs font-bold opacity-70">
-                                    EMITIDO EM {certificate.issuedAt}
-                                </span>
+                                <span className="font-mono text-xs font-bold opacity-70">EMITIDO EM {certificate.issuedAt}</span>
                             </div>
 
                             <div className="space-y-1 border-b-2 border-black/15 pb-4">
-                                <p className="font-mono text-[11px] font-bold tracking-wider uppercase opacity-60">
-                                    Participante certificado
-                                </p>
-                                <h2 className="text-2xl font-black tracking-tight sm:text-3xl">
-                                    {certificate.candidateName}
-                                </h2>
+                                <p className="font-mono text-[11px] font-bold tracking-wider uppercase opacity-60">Participante certificado</p>
+                                <h2 className="text-2xl font-black tracking-tight sm:text-3xl">{certificate.candidateName}</h2>
                                 <p className="text-sm opacity-80">
                                     {certificate.tier.statement}:{' '}
-                                    <strong className="font-black text-neutral-950">
-                                        {certificate.challengeTitle}
-                                    </strong>
+                                    <strong className="font-black text-neutral-950">{certificate.challengeTitle}</strong>
                                 </p>
                             </div>
 
                             <div className="grid gap-3 sm:grid-cols-4">
                                 <div className="rounded-md border-2 border-black bg-[#fbf8f2] p-3 sm:col-span-2">
-                                    <p className="font-mono text-[10px] font-bold uppercase opacity-60">
-                                        Projeto submetido
-                                    </p>
+                                    <p className="font-mono text-[10px] font-bold uppercase opacity-60">Projeto submetido</p>
                                     <p className="mt-1 text-sm font-black">{certificate.submissionTitle}</p>
                                 </div>
 
                                 <div className="rounded-md border-2 border-black bg-[#fbf8f2] p-3">
                                     <p className="font-mono text-[10px] font-bold uppercase opacity-60">Trilha</p>
-                                    <p className="mt-1 text-sm font-black">
-                                        {certificate.challengeTrack ?? 'Geral'}
-                                    </p>
+                                    <p className="mt-1 text-sm font-black">{certificate.challengeTrack ?? 'Geral'}</p>
                                 </div>
 
                                 <div className="rounded-md border-2 border-black bg-[#fbf8f2] p-3">
-                                    <p className="font-mono text-[10px] font-bold uppercase opacity-60">
-                                        Nota final
-                                    </p>
+                                    <p className="font-mono text-[10px] font-bold uppercase opacity-60">Nota final</p>
                                     <p className="mt-1 font-mono text-sm font-black">
                                         {certificate.finalScore ?? '—'}
                                         {certificate.position !== null ? ` (#${certificate.position})` : ''}
@@ -182,15 +154,13 @@ export default function VerifyCertificate({ queryCode, status, certificate }: Ve
                     <section className="nb-card overflow-hidden p-0">
                         <div className="flex items-center gap-2 border-b-2 border-black bg-rose-300 px-5 py-3 text-neutral-950">
                             <ShieldAlert className="size-5" />
-                            <span className="text-sm font-black tracking-wide uppercase">
-                                Código não encontrado ou inválido
-                            </span>
+                            <span className="text-sm font-black tracking-wide uppercase">Código não encontrado ou inválido</span>
                         </div>
                         <div className="bg-white p-5 text-sm">
                             <p>
                                 Não localizamos nenhum certificado oficial correspondente ao código{' '}
-                                <code className="nb-code font-bold">{queryCode}</code>. Confira se não houve erro de
-                                digitação ou se o desafio já foi oficialmente encerrado.
+                                <code className="nb-code font-bold">{queryCode}</code>. Confira se não houve erro de digitação ou se o desafio já foi
+                                oficialmente encerrado.
                             </p>
                         </div>
                     </section>

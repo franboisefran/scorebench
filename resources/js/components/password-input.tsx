@@ -8,11 +8,7 @@ export default function PasswordInput({ className = '', ...props }: PasswordInpu
 
     return (
         <div className="relative">
-            <input
-                {...props}
-                type={showPassword ? 'text' : 'password'}
-                className={`nb-input pr-11 ${className}`.trim()}
-            />
+            <input {...props} type={showPassword ? 'text' : 'password'} className={`nb-input pr-11 ${className}`.trim()} />
 
             <button
                 type="button"

@@ -25,16 +25,10 @@ export function EvaluationCompletedPanel({ assignment }: EvaluationCompletedPane
                     <CheckCircle2 className="size-5" />
                     <h2 className="text-base font-black uppercase">Avaliação concluída</h2>
                 </div>
-                <span className="nb-badge bg-amber-300 text-sm text-neutral-950">
-                    Nota calculada: {formatScore(assignment.computed_score)}
-                </span>
+                <span className="nb-badge bg-amber-300 text-sm text-neutral-950">Nota calculada: {formatScore(assignment.computed_score)}</span>
             </div>
 
-            {assignment.completed_at && (
-                <p className="text-xs font-semibold opacity-75">
-                    Concluída em {formatDateTime(assignment.completed_at)}
-                </p>
-            )}
+            {assignment.completed_at && <p className="text-xs font-semibold opacity-75">Concluída em {formatDateTime(assignment.completed_at)}</p>}
 
             <div className="flex flex-col gap-3">
                 {assignment.scores.map((item) => (
@@ -44,16 +38,10 @@ export function EvaluationCompletedPanel({ assignment }: EvaluationCompletedPane
                                 <p className="font-bold">{item.criterion_name}</p>
                                 <span className="nb-code mt-1">{item.criterion_key}</span>
                             </div>
-                            <span className="nb-badge bg-emerald-300 text-sm text-neutral-950">
-                                {formatScore(item.score)}
-                            </span>
+                            <span className="nb-badge bg-emerald-300 text-sm text-neutral-950">{formatScore(item.score)}</span>
                         </div>
 
-                        {item.comment && (
-                            <p className="border-t border-dashed border-current/25 pt-2 text-sm opacity-85">
-                                {item.comment}
-                            </p>
-                        )}
+                        {item.comment && <p className="border-t border-dashed border-current/25 pt-2 text-sm opacity-85">{item.comment}</p>}
                     </div>
                 ))}
             </div>
@@ -64,9 +52,7 @@ export function EvaluationCompletedPanel({ assignment }: EvaluationCompletedPane
                         <MessageSquare className="size-3.5" />
                         Feedback geral
                     </div>
-                    <div className="nb-card-muted whitespace-pre-wrap p-4 text-sm leading-relaxed">
-                        {assignment.feedback}
-                    </div>
+                    <div className="nb-card-muted p-4 text-sm leading-relaxed whitespace-pre-wrap">{assignment.feedback}</div>
                 </div>
             )}
         </>

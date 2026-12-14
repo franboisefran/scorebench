@@ -70,9 +70,7 @@ export default function ChallengesRanking({ challenge, ranking }: ChallengeRanki
                 {/* Cabeçalho editorial */}
                 <div className="nb-card overflow-hidden p-0">
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-black bg-[#fbf8f2] px-5 py-2 dark:border-neutral-700 dark:bg-neutral-900">
-                        <span className="font-mono text-[11px] font-black tracking-widest uppercase opacity-75">
-                            SCOREBENCH // CLASSIFICAÇÃO
-                        </span>
+                        <span className="font-mono text-[11px] font-black tracking-widest uppercase opacity-75">SCOREBENCH // CLASSIFICAÇÃO</span>
                         <span className="font-mono text-[11px] font-bold opacity-60">/{challenge.slug}/ranking</span>
                     </div>
 
@@ -103,8 +101,8 @@ export default function ChallengesRanking({ challenge, ranking }: ChallengeRanki
 
                             {challenge.criteria.length > 0 && (
                                 <p className="text-xs font-semibold opacity-75">
-                                    Desempate determinístico: Nota final →{' '}
-                                    {challenge.criteria.map((criterion) => criterion.name).join(' → ')} → Data de envio
+                                    Desempate determinístico: Nota final → {challenge.criteria.map((criterion) => criterion.name).join(' → ')} → Data
+                                    de envio
                                 </p>
                             )}
                         </div>
@@ -198,23 +196,15 @@ export default function ChallengesRanking({ challenge, ranking }: ChallengeRanki
                                             >
                                                 <td className="px-3 py-3.5">
                                                     {row.position !== null ? (
-                                                        <span
-                                                            className={`nb-badge ${positionBadgeClass(row.position)}`}
-                                                        >
-                                                            #{row.position}
-                                                        </span>
+                                                        <span className={`nb-badge ${positionBadgeClass(row.position)}`}>#{row.position}</span>
                                                     ) : (
-                                                        <span className="nb-badge bg-zinc-200 text-neutral-950">
-                                                            Pendente
-                                                        </span>
+                                                        <span className="nb-badge bg-zinc-200 text-neutral-950">Pendente</span>
                                                     )}
                                                 </td>
 
                                                 <td className="px-3 py-3.5">
                                                     <div className="flex flex-col gap-0.5">
-                                                        <span className="font-bold">
-                                                            {row.submission_title ?? `Submissão #${row.submission_id}`}
-                                                        </span>
+                                                        <span className="font-bold">{row.submission_title ?? `Submissão #${row.submission_id}`}</span>
                                                         {row.repository_url && (
                                                             <a
                                                                 href={row.repository_url}
@@ -229,18 +219,11 @@ export default function ChallengesRanking({ challenge, ranking }: ChallengeRanki
                                                     </div>
                                                 </td>
 
-                                                <td className="px-3 py-3.5 font-medium">
-                                                    {row.candidate_name ?? '—'}
-                                                </td>
+                                                <td className="px-3 py-3.5 font-medium">{row.candidate_name ?? '—'}</td>
 
                                                 {challenge.criteria.map((criterion) => (
-                                                    <td
-                                                        key={criterion.id}
-                                                        className="px-3 py-3.5 text-right font-mono text-xs font-bold"
-                                                    >
-                                                        {row.final_score !== null
-                                                            ? formatScore(row.criterion_averages[criterion.key] ?? 0)
-                                                            : '—'}
+                                                    <td key={criterion.id} className="px-3 py-3.5 text-right font-mono text-xs font-bold">
+                                                        {row.final_score !== null ? formatScore(row.criterion_averages[criterion.key] ?? 0) : '—'}
                                                     </td>
                                                 ))}
 
@@ -249,9 +232,7 @@ export default function ChallengesRanking({ challenge, ranking }: ChallengeRanki
                                                 </td>
 
                                                 <td className="px-3 py-3.5 text-right">
-                                                    <span className="nb-code font-black">
-                                                        {formatScore(row.final_score)}
-                                                    </span>
+                                                    <span className="nb-code font-black">{formatScore(row.final_score)}</span>
                                                 </td>
 
                                                 {hasCertificates && (

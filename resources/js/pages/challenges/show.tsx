@@ -58,10 +58,7 @@ export default function ChallengesShow({ challenge, mySubmission, permissions }:
                                 </thead>
                                 <tbody>
                                     {challenge.criteria.map((criterion, index) => (
-                                        <tr
-                                            key={criterion.id}
-                                            className="border-b border-current/20 last:border-b-0"
-                                        >
+                                        <tr key={criterion.id} className="border-b border-current/20 last:border-b-0">
                                             <td className="py-3 pr-3">
                                                 <span className="inline-flex items-center rounded-xs border-2 border-black bg-amber-300 px-1.5 py-0.5 font-mono text-xs font-black text-neutral-950">
                                                     #{index + 1}
@@ -89,25 +86,18 @@ export default function ChallengesShow({ challenge, mySubmission, permissions }:
                                         <Users className="size-4" />
                                         <h2 className="text-base font-black uppercase">Avaliadores vinculados</h2>
                                     </div>
-                                    <span className="font-mono text-xs font-bold opacity-65">
-                                        {challenge.evaluators.length}
-                                    </span>
+                                    <span className="font-mono text-xs font-bold opacity-65">{challenge.evaluators.length}</span>
                                 </div>
 
                                 <ul className="flex flex-col gap-2.5">
                                     {challenge.evaluators.map((evaluator) => (
-                                        <li
-                                            key={evaluator.id}
-                                            className="nb-card-muted flex items-center gap-3 px-3.5 py-2.5"
-                                        >
+                                        <li key={evaluator.id} className="nb-card-muted flex items-center gap-3 px-3.5 py-2.5">
                                             <div className="flex size-8 shrink-0 items-center justify-center rounded-sm border-2 border-black bg-sky-200 font-mono text-xs font-black text-neutral-950">
                                                 {evaluator.name.slice(0, 1).toUpperCase()}
                                             </div>
                                             <div className="min-w-0">
                                                 <p className="truncate text-sm font-black">{evaluator.name}</p>
-                                                <p className="mt-0.5 truncate text-xs font-semibold opacity-75">
-                                                    {evaluator.email}
-                                                </p>
+                                                <p className="mt-0.5 truncate text-xs font-semibold opacity-75">{evaluator.email}</p>
                                             </div>
                                         </li>
                                     ))}
@@ -115,11 +105,7 @@ export default function ChallengesShow({ challenge, mySubmission, permissions }:
                             </section>
                         )}
 
-                        <ChallengeSubmissionPanel
-                            challenge={challenge}
-                            mySubmission={mySubmission}
-                            permissions={permissions}
-                        />
+                        <ChallengeSubmissionPanel challenge={challenge} mySubmission={mySubmission} permissions={permissions} />
                     </div>
                 </div>
             </div>

@@ -70,9 +70,7 @@ export function ConfirmActionModal({
         >
             <div className="nb-card w-full max-w-lg overflow-hidden p-0" onClick={(event) => event.stopPropagation()}>
                 <div className="flex items-center justify-between gap-2 border-b-2 border-black bg-[#fbf8f2] px-5 py-2.5 dark:border-neutral-700 dark:bg-neutral-900">
-                    <span className="font-mono text-[11px] font-black tracking-widest uppercase opacity-75">
-                        {kicker}
-                    </span>
+                    <span className="font-mono text-[11px] font-black tracking-widest uppercase opacity-75">{kicker}</span>
                     <button
                         type="button"
                         disabled={processing}
@@ -85,15 +83,13 @@ export function ConfirmActionModal({
                 </div>
 
                 <div className="flex flex-col gap-4 p-5">
-                    <div
-                        className={`flex items-start gap-3 rounded-md border-2 border-black p-3.5 text-neutral-950 ${TONE_CLASSES[tone]}`}
-                    >
+                    <div className={`flex items-start gap-3 rounded-md border-2 border-black p-3.5 text-neutral-950 ${TONE_CLASSES[tone]}`}>
                         <AlertTriangle className="mt-0.5 size-5 shrink-0" />
                         <div className="space-y-1">
                             <h2 id="confirm-action-title" className="text-sm font-black uppercase">
                                 {title}
                             </h2>
-                            <p className="text-xs font-semibold leading-relaxed">{description}</p>
+                            <p className="text-xs leading-relaxed font-semibold">{description}</p>
                         </div>
                     </div>
 
@@ -109,20 +105,10 @@ export function ConfirmActionModal({
                     )}
 
                     <div className="flex flex-wrap items-center justify-end gap-2.5 pt-1">
-                        <button
-                            type="button"
-                            disabled={processing}
-                            onClick={onClose}
-                            className="nb-btn nb-btn-secondary"
-                        >
+                        <button type="button" disabled={processing} onClick={onClose} className="nb-btn nb-btn-secondary">
                             Cancelar
                         </button>
-                        <button
-                            type="button"
-                            disabled={processing}
-                            onClick={onConfirm}
-                            className={`nb-btn ${confirmStyle}`}
-                        >
+                        <button type="button" disabled={processing} onClick={onConfirm} className={`nb-btn ${confirmStyle}`}>
                             {processing ? 'Processando...' : confirmLabel}
                         </button>
                     </div>

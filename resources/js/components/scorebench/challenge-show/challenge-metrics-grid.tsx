@@ -5,12 +5,7 @@ interface ChallengeMetricsGridProps {
     assignmentsCount: number;
 }
 
-export function ChallengeMetricsGrid({
-    submissionsCount,
-    evaluatorsCount,
-    evaluatorsPerSubmission,
-    assignmentsCount,
-}: ChallengeMetricsGridProps) {
+export function ChallengeMetricsGrid({ submissionsCount, evaluatorsCount, evaluatorsPerSubmission, assignmentsCount }: ChallengeMetricsGridProps) {
     return (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="nb-card overflow-hidden p-0">

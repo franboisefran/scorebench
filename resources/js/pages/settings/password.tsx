@@ -1,6 +1,7 @@
 import HeadingSmall from '@/components/heading-small';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
+import { PasswordRequirements } from '@/components/scorebench/password-requirements';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
@@ -9,7 +10,6 @@ import { Transition } from '@headlessui/react';
 import { Head, useForm } from '@inertiajs/react';
 import { LoaderCircle } from 'lucide-react';
 import { type SubmitEventHandler, useRef } from 'react';
-import { PasswordRequirements } from '@/components/scorebench/password-requirements';
 
 const breadcrumbs: BreadcrumbItem[] = [
     {

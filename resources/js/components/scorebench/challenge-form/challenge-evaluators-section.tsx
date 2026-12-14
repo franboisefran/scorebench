@@ -9,11 +9,7 @@ interface ChallengeEvaluatorsSectionProps {
     onToggle: (evaluatorId: number) => void;
 }
 
-export function ChallengeEvaluatorsSection({
-    evaluators,
-    selectedIds,
-    onToggle,
-}: ChallengeEvaluatorsSectionProps) {
+export function ChallengeEvaluatorsSection({ evaluators, selectedIds, onToggle }: ChallengeEvaluatorsSectionProps) {
     const [reloading, setReloading] = useState(false);
 
     function reloadEvaluators(): void {
@@ -61,16 +57,9 @@ export function ChallengeEvaluatorsSection({
                     </div>
                     <div className="space-y-1">
                         <p className="text-sm font-extrabold">Nenhum avaliador cadastrado ainda</p>
-                        <p className="text-xs opacity-70">
-                            Cadastre ou promova usuários para o perfil de avaliador e clique em "Atualizar lista"
-                        </p>
+                        <p className="text-xs opacity-70">Cadastre ou promova usuários para o perfil de avaliador e clique em "Atualizar lista"</p>
                     </div>
-                    <a
-                        href="/users"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="nb-btn nb-btn-info mt-1 text-xs"
-                    >
+                    <a href="/users" target="_blank" rel="noopener noreferrer" className="nb-btn nb-btn-info mt-1 text-xs">
                         <UserPlus className="size-3.5" />
                         Cadastrar avaliadores
                         <ExternalLink className="size-3.5" />
@@ -84,16 +73,9 @@ export function ChallengeEvaluatorsSection({
                         return (
                             <label
                                 key={evaluator.id}
-                                className={`nb-card-muted flex cursor-pointer items-center gap-3 p-3 ${
-                                    checked ? 'bg-lime-200 text-black' : ''
-                                }`}
+                                className={`nb-card-muted flex cursor-pointer items-center gap-3 p-3 ${checked ? 'bg-lime-200 text-black' : ''}`}
                             >
-                                <input
-                                    type="checkbox"
-                                    checked={checked}
-                                    onChange={() => onToggle(evaluator.id)}
-                                    className="size-4 accent-black"
-                                />
+                                <input type="checkbox" checked={checked} onChange={() => onToggle(evaluator.id)} className="size-4 accent-black" />
                                 <div className="min-w-0">
                                     <p className="truncate text-sm font-bold">{evaluator.name}</p>
                                     <p className="truncate text-xs opacity-75">{evaluator.email}</p>

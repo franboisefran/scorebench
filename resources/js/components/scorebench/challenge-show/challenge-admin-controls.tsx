@@ -10,9 +10,7 @@ interface ChallengeAdminControlsProps {
     permissions: ChallengePermissions;
 }
 
-type PendingAction =
-    | { type: 'allocate' }
-    | { type: 'status'; targetStatus: ChallengeStatus };
+type PendingAction = { type: 'allocate' } | { type: 'status'; targetStatus: ChallengeStatus };
 
 interface ActionModalConfig {
     kicker: string;
@@ -46,8 +44,7 @@ function getModalConfig(action: PendingAction): ActionModalConfig {
         return {
             kicker: 'SCOREBENCH // ALOCAR E INICIAR AVALIAÇÃO',
             title: 'Alocar avaliadores encerrará as submissões',
-            description:
-                'Ao distribuir as entregas para a banca agora, o desafio avançará automaticamente para a fase de avaliação.',
+            description: 'Ao distribuir as entregas para a banca agora, o desafio avançará automaticamente para a fase de avaliação.',
             consequences: [
                 'Novos candidatos não poderão mais enviar submissões.',
                 'As entregas já recebidas serão distribuídas entre os avaliadores vinculados.',
@@ -63,8 +60,7 @@ function getModalConfig(action: PendingAction): ActionModalConfig {
         return {
             kicker: 'SCOREBENCH // PUBLICAR DESAFIO',
             title: 'Abrir desafio para submissões?',
-            description:
-                'O desafio ficará visível para os candidatos e passará a aceitar entregas imediatamente',
+            description: 'O desafio ficará visível para os candidatos e passará a aceitar entregas imediatamente',
             consequences: [
                 'Critérios de pontuação e fórmula ficarão travados após a publicação',
                 'Você ainda poderá editar descrição, prazo, material de apoio e banca',
@@ -79,8 +75,7 @@ function getModalConfig(action: PendingAction): ActionModalConfig {
         return {
             kicker: 'SCOREBENCH // INICIAR AVALIAÇÃO',
             title: 'Encerrar submissões e iniciar avaliação?',
-            description:
-                'O recebimento de novas entregas será fechado para dar início à correção pela banca avaliadora',
+            description: 'O recebimento de novas entregas será fechado para dar início à correção pela banca avaliadora',
             consequences: [
                 'Nenhum candidato poderá enviar novas submissões',
                 'Você poderá alocar (ou redistribuir) avaliadores para as entregas já recebidas',
@@ -94,12 +89,8 @@ function getModalConfig(action: PendingAction): ActionModalConfig {
     return {
         kicker: 'SCOREBENCH // ENCERRAR DESAFIO',
         title: 'Encerrar desafio definitivamente?',
-        description:
-            'Esta ação conclui o ciclo do desafio e consolida o ranking final com as notas lançadas até o momento',
-        consequences: [
-            'O desafio não poderá mais ser editado nem reaberto!',
-            'Submissões e novas avaliações ficarão permanentemente bloqueadas!',
-        ],
+        description: 'Esta ação conclui o ciclo do desafio e consolida o ranking final com as notas lançadas até o momento',
+        consequences: ['O desafio não poderá mais ser editado nem reaberto!', 'Submissões e novas avaliações ficarão permanentemente bloqueadas!'],
         confirmLabel: 'Encerrar definitivamente',
         confirmStyle: 'nb-btn-danger',
         tone: 'rose',
@@ -188,12 +179,7 @@ export function ChallengeAdminControls({ slug, status, permissions }: ChallengeA
 
                     <div className="flex shrink-0 flex-wrap items-center gap-2.5">
                         {canTriggerAllocation && (
-                            <button
-                                type="button"
-                                disabled={isProcessing}
-                                onClick={handleAllocateClick}
-                                className="nb-btn nb-btn-primary"
-                            >
+                            <button type="button" disabled={isProcessing} onClick={handleAllocateClick} className="nb-btn nb-btn-primary">
                                 <Shuffle className="size-4" />
                                 {allocating ? 'Alocando...' : 'Alocar avaliadores'}
                             </button>
@@ -214,17 +200,9 @@ export function ChallengeAdminControls({ slug, status, permissions }: ChallengeA
                     </div>
                 </div>
 
-                {pageErrors.allocation && (
-                    <div className="nb-card-muted bg-rose-200 p-3 text-sm font-bold text-black">
-                        {pageErrors.allocation}
-                    </div>
-                )}
+                {pageErrors.allocation && <div className="nb-card-muted bg-rose-200 p-3 text-sm font-bold text-black">{pageErrors.allocation}</div>}
 
-                {pageErrors.status && (
-                    <div className="nb-card-muted bg-rose-200 p-3 text-sm font-bold text-black">
-                        {pageErrors.status}
-                    </div>
-                )}
+                {pageErrors.status && <div className="nb-card-muted bg-rose-200 p-3 text-sm font-bold text-black">{pageErrors.status}</div>}
             </section>
 
             {modalConfig && (

@@ -151,8 +151,7 @@ export function ChallengeDetailsSection({
 
             <div className="flex flex-col gap-1.5">
                 <label htmlFor="allowed-languages" className="text-xs font-extrabold uppercase">
-                    Linguagens/Stack permitida{' '}
-                    <span className="font-semibold normal-case opacity-60">(opcional)</span>
+                    Linguagens/Stack permitida <span className="font-semibold normal-case opacity-60">(opcional)</span>
                 </label>
 
                 <div className="flex gap-2">
@@ -170,11 +169,7 @@ export function ChallengeDetailsSection({
                         }}
                         placeholder="Digite uma linguagem ou framework e pressione Enter (ex.: PHP, Laravel)"
                     />
-                    <button
-                        type="button"
-                        onClick={() => addLanguage(languageDraft)}
-                        className="nb-btn nb-btn-secondary shrink-0"
-                    >
+                    <button type="button" onClick={() => addLanguage(languageDraft)} className="nb-btn nb-btn-secondary shrink-0">
                         <Plus className="size-4" />
                         Adicionar
                     </button>
@@ -214,9 +209,7 @@ export function ChallengeDetailsSection({
                         </button>
                     ))}
                 </div>
-                {errors.allowed_languages && (
-                    <p className="text-xs font-bold text-rose-600">{errors.allowed_languages}</p>
-                )}
+                {errors.allowed_languages && <p className="text-xs font-bold text-rose-600">{errors.allowed_languages}</p>}
             </div>
         </section>
     );

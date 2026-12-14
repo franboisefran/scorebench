@@ -31,9 +31,7 @@ export function ChallengeCriteriaSection({ criteria, errors, onChange }: Challen
             return;
         }
 
-        const updated = criteria
-            .filter((_, i) => i !== index)
-            .map((item, i) => ({ ...item, sort_order: i + 1 }));
+        const updated = criteria.filter((_, i) => i !== index).map((item, i) => ({ ...item, sort_order: i + 1 }));
 
         onChange(updated);
         setManualKeys((prev) => prev.filter((_, i) => i !== index));
@@ -56,11 +54,7 @@ export function ChallengeCriteriaSection({ criteria, errors, onChange }: Challen
         });
     }
 
-    function updateField<K extends keyof CriterionFormItem>(
-        index: number,
-        field: K,
-        value: CriterionFormItem[K],
-    ): void {
+    function updateField<K extends keyof CriterionFormItem>(index: number, field: K, value: CriterionFormItem[K]): void {
         onChange(criteria.map((item, i) => (i === index ? { ...item, [field]: value } : item)));
     }
 
@@ -94,9 +88,7 @@ export function ChallengeCriteriaSection({ criteria, errors, onChange }: Challen
                         <ListOrdered className="size-4" />
                         <h2 className="text-base font-black uppercase">3. Critérios de avaliação</h2>
                     </div>
-                    <p className="mt-0.5 text-xs opacity-75">
-                        A ordem abaixo define também a prioridade de desempate no ranking
-                    </p>
+                    <p className="mt-0.5 text-xs opacity-75">A ordem abaixo define também a prioridade de desempate no ranking</p>
                 </div>
 
                 <button type="button" onClick={addCriterion} className="nb-btn nb-btn-info">
@@ -110,9 +102,7 @@ export function ChallengeCriteriaSection({ criteria, errors, onChange }: Challen
             <div className="flex flex-col gap-3">
                 {criteria.map((criterion, index) => {
                     const invalidRange =
-                        criterion.min_score !== '' &&
-                        criterion.max_score !== '' &&
-                        Number(criterion.min_score) >= Number(criterion.max_score);
+                        criterion.min_score !== '' && criterion.max_score !== '' && Number(criterion.min_score) >= Number(criterion.max_score);
 
                     return (
                         <div key={index} className="nb-card-muted flex flex-col gap-3 p-4">
@@ -171,9 +161,7 @@ export function ChallengeCriteriaSection({ criteria, errors, onChange }: Challen
                                         required
                                     />
                                     {errors[`criteria.${index}.name`] && (
-                                        <p className="text-xs font-bold text-rose-600">
-                                            {errors[`criteria.${index}.name`]}
-                                        </p>
+                                        <p className="text-xs font-bold text-rose-600">{errors[`criteria.${index}.name`]}</p>
                                     )}
                                 </div>
 
@@ -190,9 +178,7 @@ export function ChallengeCriteriaSection({ criteria, errors, onChange }: Challen
                                         required
                                     />
                                     {errors[`criteria.${index}.key`] && (
-                                        <p className="text-xs font-bold text-rose-600">
-                                            {errors[`criteria.${index}.key`]}
-                                        </p>
+                                        <p className="text-xs font-bold text-rose-600">{errors[`criteria.${index}.key`]}</p>
                                     )}
                                 </div>
 
@@ -210,9 +196,7 @@ export function ChallengeCriteriaSection({ criteria, errors, onChange }: Challen
                                                 e.preventDefault();
                                             }
                                         }}
-                                        onChange={(e) =>
-                                            updateField(index, 'min_score', sanitizeScoreInput(e.target.value))
-                                        }
+                                        onChange={(e) => updateField(index, 'min_score', sanitizeScoreInput(e.target.value))}
                                         required
                                     />
                                 </div>
@@ -231,19 +215,13 @@ export function ChallengeCriteriaSection({ criteria, errors, onChange }: Challen
                                                 e.preventDefault();
                                             }
                                         }}
-                                        onChange={(e) =>
-                                            updateField(index, 'max_score', sanitizeScoreInput(e.target.value))
-                                        }
+                                        onChange={(e) => updateField(index, 'max_score', sanitizeScoreInput(e.target.value))}
                                         required
                                     />
                                 </div>
                             </div>
 
-                            {invalidRange && (
-                                <p className="text-xs font-bold text-rose-600">
-                                    A nota mínima deve ser menor que a nota máxima
-                                </p>
-                            )}
+                            {invalidRange && <p className="text-xs font-bold text-rose-600">A nota mínima deve ser menor que a nota máxima</p>}
                         </div>
                     );
                 })}

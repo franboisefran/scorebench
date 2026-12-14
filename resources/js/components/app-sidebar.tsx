@@ -1,15 +1,7 @@
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
 import { RoleBadge } from '@/components/scorebench/status-badge';
-import {
-    Sidebar,
-    SidebarContent,
-    SidebarFooter,
-    SidebarHeader,
-    SidebarMenu,
-    SidebarMenuButton,
-    SidebarMenuItem,
-} from '@/components/ui/sidebar';
+import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { type NavItem, type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
 import { ClipboardCheck, LayoutGrid, Trophy, Users } from 'lucide-react';
@@ -50,11 +42,7 @@ export function AppSidebar() {
     }
 
     return (
-        <Sidebar
-            collapsible="icon"
-            variant="sidebar"
-            className="border-r-2 border-black bg-[#fbf8f2] dark:border-neutral-700 dark:bg-neutral-950"
-        >
+        <Sidebar collapsible="icon" variant="sidebar" className="border-r-2 border-black bg-[#fbf8f2] dark:border-neutral-700 dark:bg-neutral-950">
             <SidebarHeader className="border-b-2 border-black/15 pb-3 dark:border-neutral-800">
                 <SidebarMenu>
                     <SidebarMenuItem>

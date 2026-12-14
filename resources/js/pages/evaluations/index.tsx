@@ -43,8 +43,7 @@ export default function EvaluationsIndex({ assignments }: EvaluationsIndexProps)
     const pendingCount = assignments.filter((item) => item.status === 'pending').length;
     const completedCount = assignments.filter((item) => item.status === 'completed').length;
 
-    const filteredAssignments =
-        filter === 'all' ? assignments : assignments.filter((item) => item.status === filter);
+    const filteredAssignments = filter === 'all' ? assignments : assignments.filter((item) => item.status === filter);
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -120,23 +119,13 @@ export default function EvaluationsIndex({ assignments }: EvaluationsIndexProps)
                             >
                                 <div className="flex flex-col gap-3">
                                     <div className="flex flex-wrap items-center justify-between gap-2">
-                                        <AssignmentStatusBadge
-                                            status={assignment.status}
-                                            label={assignment.status_label}
-                                        />
-                                        <ChallengeStatusBadge
-                                            status={assignment.challenge.status}
-                                            label={assignment.challenge.status_label}
-                                        />
+                                        <AssignmentStatusBadge status={assignment.status} label={assignment.status_label} />
+                                        <ChallengeStatusBadge status={assignment.challenge.status} label={assignment.challenge.status_label} />
                                     </div>
 
                                     <div>
-                                        <p className="text-xs font-extrabold uppercase opacity-70">
-                                            {assignment.challenge.title}
-                                        </p>
-                                        <h2 className="mt-0.5 text-lg leading-snug font-black">
-                                            {assignment.submission.title}
-                                        </h2>
+                                        <p className="text-xs font-extrabold uppercase opacity-70">{assignment.challenge.title}</p>
+                                        <h2 className="mt-0.5 text-lg leading-snug font-black">{assignment.submission.title}</h2>
                                     </div>
 
                                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-semibold opacity-80">
@@ -151,13 +140,9 @@ export default function EvaluationsIndex({ assignments }: EvaluationsIndexProps)
                                 <div className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-dashed border-current/20 pt-3">
                                     <div className="text-xs font-bold">
                                         {assignment.status === 'completed' ? (
-                                            <span className="nb-code">
-                                                Nota: {formatScore(assignment.computed_score)}
-                                            </span>
+                                            <span className="nb-code">Nota: {formatScore(assignment.computed_score)}</span>
                                         ) : (
-                                            <span className="opacity-75">
-                                                Enviada em {formatDateTime(assignment.submission.submitted_at)}
-                                            </span>
+                                            <span className="opacity-75">Enviada em {formatDateTime(assignment.submission.submitted_at)}</span>
                                         )}
                                     </div>
 

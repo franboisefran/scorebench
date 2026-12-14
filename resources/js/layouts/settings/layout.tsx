@@ -36,10 +36,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
                                 key={item.url}
                                 href={item.url}
                                 prefetch
-                                className={cn(
-                                    'nb-btn w-full justify-start text-sm',
-                                    currentPath === item.url && 'nb-btn-primary',
-                                )}
+                                className={cn('nb-btn w-full justify-start text-sm', currentPath === item.url && 'nb-btn-primary')}
                             >
                                 {item.title}
                             </Link>

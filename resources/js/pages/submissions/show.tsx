@@ -4,18 +4,7 @@ import { formatDateTime, formatFileSize } from '@/lib/scorebench';
 import { type BreadcrumbItem } from '@/types';
 import { type SubmissionDetail } from '@/types/scorebench';
 import { Head, Link } from '@inertiajs/react';
-import {
-    ArrowLeft,
-    Calendar,
-    Code2,
-    Download,
-    ExternalLink,
-    FileArchive,
-    FileText,
-    Globe,
-    Trophy,
-    User,
-} from 'lucide-react';
+import { ArrowLeft, Calendar, Code2, Download, ExternalLink, FileArchive, FileText, Globe, Trophy, User } from 'lucide-react';
 
 interface SubmissionShowProps {
     submission: SubmissionDetail;
@@ -48,13 +37,8 @@ export default function SubmissionsShow({ submission }: SubmissionShowProps) {
                         <div className="flex flex-wrap items-start justify-between gap-4">
                             <div className="flex flex-col gap-2">
                                 <div className="flex flex-wrap items-center gap-2">
-                                    <span className="nb-badge bg-sky-300 text-neutral-950">
-                                        Submissão #{submission.id}
-                                    </span>
-                                    <ChallengeStatusBadge
-                                        status={submission.challenge.status}
-                                        label={submission.challenge.status_label}
-                                    />
+                                    <span className="nb-badge bg-sky-300 text-neutral-950">Submissão #{submission.id}</span>
+                                    <ChallengeStatusBadge status={submission.challenge.status} label={submission.challenge.status_label} />
                                 </div>
                                 <h1 className="text-2xl font-black tracking-tight sm:text-3xl">{submission.title}</h1>
                             </div>
@@ -162,9 +146,7 @@ export default function SubmissionsShow({ submission }: SubmissionShowProps) {
                                     </div>
                                     <div className="min-w-0">
                                         <p className="truncate text-sm font-black">{submission.archive.name}</p>
-                                        <p className="text-xs font-semibold opacity-70">
-                                            Pacote .zip{archiveSize ? ` • ${archiveSize}` : ''}
-                                        </p>
+                                        <p className="text-xs font-semibold opacity-70">Pacote .zip{archiveSize ? ` • ${archiveSize}` : ''}</p>
                                     </div>
                                 </div>
                                 <span className="inline-flex shrink-0 items-center gap-1 text-xs font-extrabold uppercase underline">
@@ -178,9 +160,7 @@ export default function SubmissionsShow({ submission }: SubmissionShowProps) {
                     <div className="flex flex-col gap-1.5">
                         <p className="text-xs font-extrabold uppercase opacity-70">Observações do candidato</p>
                         {submission.notes ? (
-                            <div className="nb-card-muted whitespace-pre-wrap p-4 text-sm leading-relaxed">
-                                {submission.notes}
-                            </div>
+                            <div className="nb-card-muted p-4 text-sm leading-relaxed whitespace-pre-wrap">{submission.notes}</div>
                         ) : (
                             <p className="text-sm opacity-75">Nenhuma observação adicional registrada</p>
                         )}

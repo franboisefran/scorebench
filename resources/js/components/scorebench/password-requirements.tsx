@@ -76,11 +76,7 @@ export function PasswordRequirements({ password }: { password: string }) {
                                 : 'border-black/20 bg-[#fbf8f2] text-neutral-600 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-400'
                         }`}
                     >
-                        {passed ? (
-                            <Check className="size-3.5 shrink-0 stroke-3" />
-                        ) : (
-                            <Circle className="size-3 shrink-0 opacity-50" />
-                        )}
+                        {passed ? <Check className="size-3.5 shrink-0 stroke-3" /> : <Circle className="size-3 shrink-0 opacity-50" />}
                         <span>{rule.label}</span>
                     </li>
                 );

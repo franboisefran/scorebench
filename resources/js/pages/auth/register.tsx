@@ -1,9 +1,6 @@
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
-import {
-    PasswordRequirements,
-    generateStrongPassword,
-} from '@/components/scorebench/password-requirements';
+import { PasswordRequirements, generateStrongPassword } from '@/components/scorebench/password-requirements';
 import TextLink from '@/components/text-link';
 import { Label } from '@/components/ui/label';
 import AuthLayout from '@/layouts/auth-layout';

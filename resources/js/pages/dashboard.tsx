@@ -57,13 +57,7 @@ function formatDateTime(iso: string): string {
     }).format(new Date(iso));
 }
 
-export default function Dashboard({
-    role,
-    stats,
-    recentChallenges,
-    pendingAssignments,
-    mySubmissions,
-}: DashboardProps) {
+export default function Dashboard({ role, stats, recentChallenges, pendingAssignments, mySubmissions }: DashboardProps) {
     const { auth } = usePage<SharedData>().props;
     const roleLabel = auth.user?.role_label ?? role;
 
@@ -108,9 +102,7 @@ export default function Dashboard({
 
                     <div className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
                         <div className="flex flex-col gap-1.5">
-                            <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
-                                Olá, {auth.user?.name ?? 'usuário'}
-                            </h1>
+                            <h1 className="text-2xl font-black tracking-tight sm:text-3xl">Olá, {auth.user?.name ?? 'usuário'}</h1>
                             <p className="text-sm opacity-80">
                                 {role === 'admin'
                                     ? 'Gerencie desafios, distribua avaliadores e acompanhe o progresso das avaliações'
@@ -162,9 +154,7 @@ export default function Dashboard({
                         <div className="flex items-center justify-between gap-3">
                             <div className="flex items-center gap-2">
                                 <Trophy className="size-4" />
-                                <h2 className="text-base font-black uppercase">
-                                    {role === 'evaluator' ? 'Seus desafios' : 'Desafios recentes'}
-                                </h2>
+                                <h2 className="text-base font-black uppercase">{role === 'evaluator' ? 'Seus desafios' : 'Desafios recentes'}</h2>
                             </div>
                             <Link href="/challenges" className="text-xs font-extrabold uppercase underline">
                                 Ver todos
@@ -201,10 +191,7 @@ export default function Dashboard({
                                     >
                                         <div className="min-w-0">
                                             <div className="flex flex-wrap items-center gap-2">
-                                                <ChallengeStatusBadge
-                                                    status={challenge.status}
-                                                    label={challenge.status_label}
-                                                />
+                                                <ChallengeStatusBadge status={challenge.status} label={challenge.status_label} />
                                                 {role === 'candidate' && challenge.has_submitted && (
                                                     <span className="nb-badge bg-emerald-300">Enviada</span>
                                                 )}
@@ -241,9 +228,7 @@ export default function Dashboard({
                                         </div>
                                         <div className="space-y-1">
                                             <p className="text-sm font-extrabold">Nenhuma submissão enviada</p>
-                                            <p className="text-xs opacity-70">
-                                                Escolha um desafio aberto para enviar seu projeto
-                                            </p>
+                                            <p className="text-xs opacity-70">Escolha um desafio aberto para enviar seu projeto</p>
                                         </div>
                                         <Link href="/challenges" className="nb-btn nb-btn-secondary mt-1 text-xs">
                                             Explorar desafios
@@ -263,14 +248,9 @@ export default function Dashboard({
                                                     />
                                                 </div>
                                                 <p className="font-bold">{submission.title}</p>
-                                                <p className="text-xs opacity-75">
-                                                    Enviada em {formatDateTime(submission.submitted_at)}
-                                                </p>
+                                                <p className="text-xs opacity-75">Enviada em {formatDateTime(submission.submitted_at)}</p>
                                                 <div className="flex flex-wrap items-center gap-2 pt-1">
-                                                    <Link
-                                                        href={`/submissions/${submission.id}`}
-                                                        className="nb-btn nb-btn-secondary py-1 text-xs"
-                                                    >
+                                                    <Link href={`/submissions/${submission.id}`} className="nb-btn nb-btn-secondary py-1 text-xs">
                                                         Detalhes
                                                     </Link>
                                                     {submission.challenge_status === 'closed' && (
@@ -325,9 +305,7 @@ export default function Dashboard({
                                                     <p className="truncate text-xs font-extrabold uppercase opacity-70">
                                                         {assignment.challenge_title}
                                                     </p>
-                                                    <p className="mt-0.5 truncate font-black">
-                                                        {assignment.submission_title}
-                                                    </p>
+                                                    <p className="mt-0.5 truncate font-black">{assignment.submission_title}</p>
                                                     <p className="mt-0.5 truncate text-xs font-semibold opacity-75">
                                                         Candidato: {assignment.candidate_name}
                                                         {role === 'admin' ? ` • Avaliador: ${assignment.evaluator_name}` : ''}

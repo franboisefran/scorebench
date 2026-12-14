@@ -8,9 +8,7 @@ export function NavMain({ items = [] }: { items: NavItem[] }) {
 
     return (
         <SidebarGroup className="px-3.5 py-0 group-data-[collapsible=icon]:px-2">
-            <SidebarGroupLabel className="px-1 text-[11px] font-black tracking-widest uppercase opacity-60">
-                Plataforma
-            </SidebarGroupLabel>
+            <SidebarGroupLabel className="px-1 text-[11px] font-black tracking-widest uppercase opacity-60">Plataforma</SidebarGroupLabel>
             <SidebarMenu className="mt-1.5 gap-2">
                 {items.map((item) => {
                     const isActive = page.url === item.url || page.url.startsWith(`${item.url}/`);

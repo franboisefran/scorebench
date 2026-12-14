@@ -51,8 +51,7 @@ export default function ChallengesIndex({ challenges, canCreate }: ChallengesInd
         (option) => option.value === 'all' || challenges.some((challenge) => challenge.status === option.value),
     );
 
-    const filteredChallenges =
-        statusFilter === 'all' ? challenges : challenges.filter((challenge) => challenge.status === statusFilter);
+    const filteredChallenges = statusFilter === 'all' ? challenges : challenges.filter((challenge) => challenge.status === statusFilter);
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -62,20 +61,14 @@ export default function ChallengesIndex({ challenges, canCreate }: ChallengesInd
                 {/* Cabeçalho editorial */}
                 <div className="nb-card overflow-hidden p-0">
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-black bg-[#fbf8f2] px-5 py-2 dark:border-neutral-700 dark:bg-neutral-900">
-                        <span className="font-mono text-[11px] font-black tracking-widest uppercase opacity-75">
-                            SCOREBENCH // DESAFIOS
-                        </span>
-                        <span className="font-mono text-[11px] font-bold opacity-60">
-                            {pluralize(challenges.length, 'desafio', 'desafios')}
-                        </span>
+                        <span className="font-mono text-[11px] font-black tracking-widest uppercase opacity-75">SCOREBENCH // DESAFIOS</span>
+                        <span className="font-mono text-[11px] font-bold opacity-60">{pluralize(challenges.length, 'desafio', 'desafios')}</span>
                     </div>
 
                     <div className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
                         <div>
                             <h1 className="text-2xl font-black tracking-tight sm:text-3xl">Desafios</h1>
-                            <p className="mt-1 text-sm opacity-80">
-                                Acompanhe desafios ativos, critérios de pontuação e resultados por etapa
-                            </p>
+                            <p className="mt-1 text-sm opacity-80">Acompanhe desafios ativos, critérios de pontuação e resultados por etapa</p>
                         </div>
 
                         {canCreate && (
@@ -130,11 +123,7 @@ export default function ChallengesIndex({ challenges, canCreate }: ChallengesInd
                 ) : filteredChallenges.length === 0 ? (
                     <div className="flex flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed border-black/35 bg-[#fbf8f2] px-6 py-10 text-center dark:border-neutral-600 dark:bg-neutral-900/50">
                         <p className="text-sm font-extrabold">Nenhum desafio neste status</p>
-                        <button
-                            type="button"
-                            onClick={() => setStatusFilter('all')}
-                            className="text-xs font-extrabold uppercase underline"
-                        >
+                        <button type="button" onClick={() => setStatusFilter('all')} className="text-xs font-extrabold uppercase underline">
                             Ver todos os desafios
                         </button>
                     </div>
@@ -149,9 +138,7 @@ export default function ChallengesIndex({ challenges, canCreate }: ChallengesInd
                                 <div
                                     className={`flex items-center justify-between gap-2 border-b-2 border-black px-5 py-2 ${STATUS_STRIP_CLASS[challenge.status]}`}
                                 >
-                                    <span className="truncate font-mono text-[11px] font-black tracking-wider uppercase">
-                                        /{challenge.slug}
-                                    </span>
+                                    <span className="truncate font-mono text-[11px] font-black tracking-wider uppercase">/{challenge.slug}</span>
                                     <ChallengeStatusBadge status={challenge.status} label={challenge.status_label} />
                                 </div>
 
@@ -180,9 +167,7 @@ export default function ChallengesIndex({ challenges, canCreate }: ChallengesInd
 
                                         <h2 className="text-lg leading-snug font-black">{challenge.title}</h2>
 
-                                        {challenge.description && (
-                                            <p className="line-clamp-2 text-sm opacity-80">{challenge.description}</p>
-                                        )}
+                                        {challenge.description && <p className="line-clamp-2 text-sm opacity-80">{challenge.description}</p>}
 
                                         {challenge.allowed_languages.length > 0 && (
                                             <div className="flex flex-wrap items-center gap-1.5 pt-0.5">

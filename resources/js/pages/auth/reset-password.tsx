@@ -1,11 +1,11 @@
 import InputError from '@/components/input-error';
+import PasswordInput from '@/components/password-input';
+import { PasswordRequirements } from '@/components/scorebench/password-requirements';
 import { Label } from '@/components/ui/label';
 import AuthLayout from '@/layouts/auth-layout';
 import { Head, useForm } from '@inertiajs/react';
 import { LoaderCircle } from 'lucide-react';
 import { type SubmitEventHandler } from 'react';
-import PasswordInput from '@/components/password-input';
-import { PasswordRequirements } from '@/components/scorebench/password-requirements';
 
 interface ResetPasswordProps {
     token: string;

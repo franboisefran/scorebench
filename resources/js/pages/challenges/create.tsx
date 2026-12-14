@@ -6,13 +6,7 @@ import { ChallengeFormulaSection } from '@/components/scorebench/challenge-form/
 import { type ChallengeFormData, type FormErrorMap } from '@/components/scorebench/challenge-form/types';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
-import {
-    type ChallengeDifficulty,
-    type EvaluatorSummary,
-    type SelectOption,
-    type StatusOption,
-    type SubmissionFormat,
-} from '@/types/scorebench';
+import { type ChallengeDifficulty, type EvaluatorSummary, type SelectOption, type StatusOption, type SubmissionFormat } from '@/types/scorebench';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
 import { type SubmitEvent } from 'react';
@@ -29,12 +23,7 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Novo desafio', href: '/challenges/create' },
 ];
 
-export default function ChallengesCreate({
-    evaluators,
-    availableStatuses,
-    difficultyOptions,
-    submissionFormatOptions,
-}: CreateChallengeProps) {
+export default function ChallengesCreate({ evaluators, availableStatuses, difficultyOptions, submissionFormatOptions }: CreateChallengeProps) {
     const { data, setData, post, processing, errors, transform } = useForm<ChallengeFormData>({
         title: '',
         description: '',
@@ -58,26 +47,16 @@ export default function ChallengesCreate({
     const errorMap = errors as FormErrorMap;
 
     const validKeys = Array.from(
-        new Set(
-            data.criteria
-                .map((criterion) => criterion.key.trim())
-                .filter((key) => /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(key)),
-        ),
+        new Set(data.criteria.map((criterion) => criterion.key.trim()).filter((key) => /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(key))),
     );
 
     const hasInvalidScoreRange = data.criteria.some(
-        (criterion) =>
-            criterion.min_score !== '' &&
-            criterion.max_score !== '' &&
-            Number(criterion.min_score) >= Number(criterion.max_score),
+        (criterion) => criterion.min_score !== '' && criterion.max_score !== '' && Number(criterion.min_score) >= Number(criterion.max_score),
     );
 
     function toggleEvaluator(evaluatorId: number): void {
         const exists = data.evaluator_ids.includes(evaluatorId);
-        setData(
-            'evaluator_ids',
-            exists ? data.evaluator_ids.filter((id) => id !== evaluatorId) : [...data.evaluator_ids, evaluatorId],
-        );
+        setData('evaluator_ids', exists ? data.evaluator_ids.filter((id) => id !== evaluatorId) : [...data.evaluator_ids, evaluatorId]);
     }
 
     function handleSubmit(event: SubmitEvent<HTMLFormElement>): void {
@@ -100,9 +79,7 @@ export default function ChallengesCreate({
             <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 p-4 md:p-6">
                 <div className="nb-card overflow-hidden p-0">
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-black bg-[#fbf8f2] px-5 py-2 dark:border-neutral-700 dark:bg-neutral-900">
-                        <span className="font-mono text-[11px] font-black tracking-widest uppercase opacity-75">
-                            SCOREBENCH // NOVO DESAFIO
-                        </span>
+                        <span className="font-mono text-[11px] font-black tracking-widest uppercase opacity-75">SCOREBENCH // NOVO DESAFIO</span>
                         <span className="font-mono text-[11px] font-bold opacity-60">/challenges/create</span>
                     </div>
 
@@ -156,11 +133,7 @@ export default function ChallengesCreate({
                         onStatusChange={(value) => setData('status', value)}
                     />
 
-                    <ChallengeCriteriaSection
-                        criteria={data.criteria}
-                        errors={errorMap}
-                        onChange={(criteria) => setData('criteria', criteria)}
-                    />
+                    <ChallengeCriteriaSection criteria={data.criteria} errors={errorMap} onChange={(criteria) => setData('criteria', criteria)} />
 
                     <ChallengeFormulaSection
                         formula={data.formula}
@@ -169,21 +142,13 @@ export default function ChallengesCreate({
                         onChange={(formula) => setData('formula', formula)}
                     />
 
-                    <ChallengeEvaluatorsSection
-                        evaluators={evaluators}
-                        selectedIds={data.evaluator_ids}
-                        onToggle={toggleEvaluator}
-                    />
+                    <ChallengeEvaluatorsSection evaluators={evaluators} selectedIds={data.evaluator_ids} onToggle={toggleEvaluator} />
 
                     <div className="flex items-center justify-end gap-3">
                         <Link href="/challenges" className="nb-btn nb-btn-secondary">
                             Cancelar
                         </Link>
-                        <button
-                            type="submit"
-                            disabled={processing || hasInvalidScoreRange}
-                            className="nb-btn nb-btn-primary disabled:opacity-50"
-                        >
+                        <button type="submit" disabled={processing || hasInvalidScoreRange} className="nb-btn nb-btn-primary disabled:opacity-50">
                             {processing ? 'Salvando...' : 'Salvar desafio'}
                         </button>
                     </div>

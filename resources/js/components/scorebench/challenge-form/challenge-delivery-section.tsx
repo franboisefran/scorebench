@@ -1,11 +1,5 @@
 import { formatFileSize } from '@/lib/scorebench';
-import {
-    type ChallengeStatus,
-    type FileAttachment,
-    type SelectOption,
-    type StatusOption,
-    type SubmissionFormat,
-} from '@/types/scorebench';
+import { type ChallengeStatus, type FileAttachment, type SelectOption, type StatusOption, type SubmissionFormat } from '@/types/scorebench';
 import { AlertTriangle, CalendarClock, Download, Paperclip, RotateCcw, Trash2, Upload } from 'lucide-react';
 import { useRef } from 'react';
 import { type FormErrorMap } from './types';
@@ -97,9 +91,7 @@ export function ChallengeDeliverySection({
                             </option>
                         ))}
                     </select>
-                    {errors.submission_format && (
-                        <p className="text-xs font-bold text-rose-600">{errors.submission_format}</p>
-                    )}
+                    {errors.submission_format && <p className="text-xs font-bold text-rose-600">{errors.submission_format}</p>}
                 </div>
 
                 <div className="flex flex-col gap-1.5">
@@ -113,16 +105,13 @@ export function ChallengeDeliverySection({
                         value={submissionDeadline}
                         onChange={(e) => onSubmissionDeadlineChange(e.target.value)}
                     />
-                    {errors.submission_deadline && (
-                        <p className="text-xs font-bold text-rose-600">{errors.submission_deadline}</p>
-                    )}
+                    {errors.submission_deadline && <p className="text-xs font-bold text-rose-600">{errors.submission_deadline}</p>}
                 </div>
             </div>
 
             <div className="flex flex-col gap-1.5">
                 <label htmlFor="starter_url" className="text-xs font-extrabold uppercase">
-                    Repositório base/Material externo{' '}
-                    <span className="font-semibold normal-case opacity-60">(opcional)</span>
+                    Repositório base/Material externo <span className="font-semibold normal-case opacity-60">(opcional)</span>
                 </label>
                 <input
                     id="starter_url"
@@ -137,8 +126,7 @@ export function ChallengeDeliverySection({
 
             <div className="flex flex-col gap-1.5">
                 <label htmlFor="briefing" className="text-xs font-extrabold uppercase">
-                    Especificação técnica{' '}
-                    <span className="font-semibold normal-case opacity-60">(.pdf ou .md até 10 MB)</span>
+                    Especificação técnica <span className="font-semibold normal-case opacity-60">(.pdf ou .md até 10 MB)</span>
                 </label>
 
                 {briefing ? (
@@ -147,16 +135,10 @@ export function ChallengeDeliverySection({
                             <Paperclip className="size-4 shrink-0" />
                             <div className="min-w-0">
                                 <p className="truncate text-sm font-bold">{briefing.name}</p>
-                                <p className="font-mono text-[11px] opacity-70">
-                                    Novo arquivo • {formatFileSize(briefing.size)}
-                                </p>
+                                <p className="font-mono text-[11px] opacity-70">Novo arquivo • {formatFileSize(briefing.size)}</p>
                             </div>
                         </div>
-                        <button
-                            type="button"
-                            onClick={clearNewBriefing}
-                            className="nb-btn nb-btn-danger px-2.5 py-1 text-xs"
-                        >
+                        <button type="button" onClick={clearNewBriefing} className="nb-btn nb-btn-danger px-2.5 py-1 text-xs">
                             <Trash2 className="size-3.5" />
                             Remover
                         </button>
@@ -175,17 +157,12 @@ export function ChallengeDeliverySection({
                                 </a>
                                 <p className="font-mono text-[11px] opacity-70">
                                     Arquivo atual
-                                    {formatFileSize(existingBriefing.size)
-                                        ? ` • ${formatFileSize(existingBriefing.size)}`
-                                        : ''}
+                                    {formatFileSize(existingBriefing.size) ? ` • ${formatFileSize(existingBriefing.size)}` : ''}
                                 </p>
                             </div>
                         </div>
                         <div className="flex items-center gap-2">
-                            <label
-                                htmlFor="briefing"
-                                className="nb-btn nb-btn-secondary cursor-pointer px-2.5 py-1 text-xs"
-                            >
+                            <label htmlFor="briefing" className="nb-btn nb-btn-secondary cursor-pointer px-2.5 py-1 text-xs">
                                 <Upload className="size-3.5" />
                                 Substituir
                             </label>
@@ -208,12 +185,8 @@ export function ChallengeDeliverySection({
                             className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-md border-2 border-dashed border-black/35 bg-[#fbf8f2] px-4 py-5 text-center transition-colors hover:border-black dark:border-neutral-600 dark:bg-neutral-900/50"
                         >
                             <Upload className="size-5 opacity-75" />
-                            <span className="text-xs font-extrabold">
-                                Clique para anexar o PDF ou Markdown com os requisitos completos
-                            </span>
-                            <span className="text-[11px] opacity-65">
-                                Apenas usuários autenticados com acesso ao desafio poderão baixar
-                            </span>
+                            <span className="text-xs font-extrabold">Clique para anexar o PDF ou Markdown com os requisitos completos</span>
+                            <span className="text-[11px] opacity-65">Apenas usuários autenticados com acesso ao desafio poderão baixar</span>
                         </label>
 
                         {existingBriefing && removeBriefing && onRemoveBriefingChange && (
@@ -246,9 +219,7 @@ export function ChallengeDeliverySection({
             </div>
 
             <div
-                className={`grid gap-4 border-t border-black/15 pt-4 dark:border-white/15 ${
-                    showStatusSelect ? 'sm:grid-cols-2' : 'sm:grid-cols-1'
-                }`}
+                className={`grid gap-4 border-t border-black/15 pt-4 dark:border-white/15 ${showStatusSelect ? 'sm:grid-cols-2' : 'sm:grid-cols-1'}`}
             >
                 <div className="flex flex-col gap-1.5">
                     <label htmlFor="evaluators_per_submission" className="text-xs font-extrabold uppercase">
@@ -270,9 +241,7 @@ export function ChallengeDeliverySection({
                         onChange={(e) => onEvaluatorsPerSubmissionChange(Number(e.target.value))}
                         required
                     />
-                    {errors.evaluators_per_submission && (
-                        <p className="text-xs font-bold text-rose-600">{errors.evaluators_per_submission}</p>
-                    )}
+                    {errors.evaluators_per_submission && <p className="text-xs font-bold text-rose-600">{errors.evaluators_per_submission}</p>}
                 </div>
 
                 {showStatusSelect && availableStatuses && onStatusChange && (
@@ -280,12 +249,7 @@ export function ChallengeDeliverySection({
                         <label htmlFor="status" className="text-xs font-extrabold uppercase">
                             Status inicial <span className="text-rose-600">*</span>
                         </label>
-                        <select
-                            id="status"
-                            className="nb-input"
-                            value={status}
-                            onChange={(e) => onStatusChange(e.target.value as ChallengeStatus)}
-                        >
+                        <select id="status" className="nb-input" value={status} onChange={(e) => onStatusChange(e.target.value as ChallengeStatus)}>
                             {availableStatuses.map((option) => (
                                 <option key={option.value} value={option.value}>
                                     {option.label}
@@ -301,9 +265,9 @@ export function ChallengeDeliverySection({
                 <div className="flex items-start gap-2.5 rounded-md border-2 border-black bg-amber-100 p-3 text-xs text-neutral-950 dark:bg-amber-950/50 dark:text-amber-100">
                     <AlertTriangle className="mt-0.5 size-4 shrink-0" />
                     <p className="font-semibold">
-                        Você selecionou um status ativo com apenas <strong>{selectedEvaluatorsCount}</strong>{' '}
-                        avaliador(es) vinculado(s), mas pediu <strong>{evaluatorsPerSubmission}</strong> por submissão.
-                        Você ainda pode salvar, mas precisará vincular mais avaliadores antes de distribuir as notas.
+                        Você selecionou um status ativo com apenas <strong>{selectedEvaluatorsCount}</strong> avaliador(es) vinculado(s), mas pediu{' '}
+                        <strong>{evaluatorsPerSubmission}</strong> por submissão. Você ainda pode salvar, mas precisará vincular mais avaliadores
+                        antes de distribuir as notas.
                     </p>
                 </div>
             )}

@@ -19,11 +19,7 @@ type EvaluationFormData = {
 function sanitizeScoreInput(raw: string, minScore: number, maxScore: number): string {
     const normalized = raw.replace(',', '.');
     const allowNegative = minScore < 0;
-    const maxIntDigits = Math.max(
-        String(Math.floor(Math.abs(maxScore))).length,
-        String(Math.floor(Math.abs(minScore))).length,
-        1,
-    );
+    const maxIntDigits = Math.max(String(Math.floor(Math.abs(maxScore))).length, String(Math.floor(Math.abs(minScore))).length, 1);
 
     let cleaned = normalized.replace(allowNegative ? /[^0-9.-]/g : /[^0-9.]/g, '');
 
@@ -124,14 +120,10 @@ export function EvaluationFormPanel({ assignmentId, submissionTitle, criteria }:
         <>
             <div>
                 <h2 className="text-base font-black uppercase">Lançar avaliação</h2>
-                <p className="text-xs opacity-75">
-                    A nota final será calculada automaticamente no servidor a partir da fórmula do desafio
-                </p>
+                <p className="text-xs opacity-75">A nota final será calculada automaticamente no servidor a partir da fórmula do desafio</p>
             </div>
 
-            {errorMap.scores && (
-                <div className="nb-card-muted bg-rose-200 p-3 text-sm font-bold text-black">{errorMap.scores}</div>
-            )}
+            {errorMap.scores && <div className="nb-card-muted bg-rose-200 p-3 text-sm font-bold text-black">{errorMap.scores}</div>}
 
             <form onSubmit={handleRequestConfirm} className="flex flex-col gap-4">
                 {criteria.map((criterion) => {
@@ -172,10 +164,7 @@ export function EvaluationFormPanel({ assignmentId, submissionTitle, criteria }:
                             {scoreError && <p className="text-xs font-bold text-rose-600">{scoreError}</p>}
 
                             <div className="flex flex-col gap-1">
-                                <label
-                                    htmlFor={`comment-${criterion.key}`}
-                                    className="text-[11px] font-extrabold uppercase opacity-75"
-                                >
+                                <label htmlFor={`comment-${criterion.key}`} className="text-[11px] font-extrabold uppercase opacity-75">
                                     Comentário do critério (opcional)
                                 </label>
                                 <input
@@ -186,9 +175,7 @@ export function EvaluationFormPanel({ assignmentId, submissionTitle, criteria }:
                                     onChange={(e) => updateComment(criterion.key, e.target.value)}
                                 />
                                 {errorMap[`comments.${criterion.key}`] && (
-                                    <p className="text-xs font-bold text-rose-600">
-                                        {errorMap[`comments.${criterion.key}`]}
-                                    </p>
+                                    <p className="text-xs font-bold text-rose-600">{errorMap[`comments.${criterion.key}`]}</p>
                                 )}
                             </div>
                         </div>
@@ -210,17 +197,11 @@ export function EvaluationFormPanel({ assignmentId, submissionTitle, criteria }:
                 </div>
 
                 <div className="flex flex-col items-end gap-1.5">
-                    <button
-                        type="submit"
-                        disabled={processing || hasInvalidScores}
-                        className="nb-btn nb-btn-primary"
-                    >
+                    <button type="submit" disabled={processing || hasInvalidScores} className="nb-btn nb-btn-primary">
                         <Send className="size-4" />
                         Concluir avaliação
                     </button>
-                    <p className="text-[11px] font-semibold opacity-65">
-                        Avaliação definitiva — você poderá revisar as notas antes de confirmar
-                    </p>
+                    <p className="text-[11px] font-semibold opacity-65">Avaliação definitiva — você poderá revisar as notas antes de confirmar</p>
                 </div>
             </form>
 

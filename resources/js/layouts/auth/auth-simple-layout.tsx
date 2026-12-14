@@ -16,9 +16,7 @@ export default function AuthSimpleLayout({ children, title, description }: Props
             <div className="w-full max-w-md">
                 <div className="nb-card overflow-hidden p-0">
                     <div className="flex items-center justify-between gap-2 border-b-2 border-black bg-[#fbf8f2] px-5 py-2 dark:border-neutral-700 dark:bg-neutral-900">
-                        <span className="truncate font-mono text-[11px] font-black tracking-widest uppercase opacity-75">
-                            {headerLabel}
-                        </span>
+                        <span className="truncate font-mono text-[11px] font-black tracking-widest uppercase opacity-75">{headerLabel}</span>
                         <span className="size-2.5 shrink-0 rounded-full border border-black bg-amber-300" />
                     </div>
 
