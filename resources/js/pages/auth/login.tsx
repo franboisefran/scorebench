@@ -5,7 +5,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import AuthLayout from '@/layouts/auth-layout';
 import { Head, useForm } from '@inertiajs/react';
-import { LoaderCircle } from 'lucide-react';
+import { LoaderCircle, ShieldCheck } from 'lucide-react';
 import { type SubmitEventHandler } from 'react';
 
 type LoginForm = {
@@ -38,7 +38,7 @@ export default function Login({ status, canResetPassword }: LoginProps) {
             <Head title="Entrar" />
 
             {status && (
-                <div className="nb-card-muted border-2 border-[var(--nb-ink)] bg-lime-200 p-3 text-center text-sm font-bold text-neutral-950">
+                <div className="nb-card-muted border-2 border-(--nb-ink) bg-lime-200 p-3 text-center text-sm font-bold text-neutral-950">
                     {status}
                 </div>
             )}
@@ -110,6 +110,17 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                     Ainda não tem conta?{' '}
                     <TextLink href={route('register')} tabIndex={5} className="font-extrabold">
                         Criar conta
+                    </TextLink>
+                </div>
+
+                <div className="border-t-2 border-black/10 pt-4 text-center dark:border-white/10">
+                    <TextLink
+                        href={route('certificates.verify')}
+                        tabIndex={6}
+                        className="inline-flex items-center gap-1.5 text-xs font-bold opacity-75 transition-opacity hover:opacity-100"
+                    >
+                        <ShieldCheck className="size-3.5" />
+                        Validar autenticidade de certificado
                     </TextLink>
                 </div>
             </form>

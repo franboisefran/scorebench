@@ -32,17 +32,13 @@ Plataforma full-stack de **avaliação técnica, motor de fórmulas customizáve
 
 ## Capturas de tela
 
-> Salve os prints em `docs/screenshots/` com os nomes abaixo (ou ajuste os caminhos conforme preferir).
-
 | Dashboard / Desafios | Ranking oficial |
 | :---: | :---: |
-| ![Dashboard](docs/screenshots/dashboard.png) | ![Ranking](docs/screenshots/ranking.png) |
+| ![Dashboard](assets/dashboard.png) | ![Ranking](assets/ranking.png) |
 
 | Certificado PDF | Validação pública |
 | :---: | :---: |
-| ![Certificado PDF](docs/screenshots/certificate-pdf.png) | ![Validação pública](docs/screenshots/certificate-verify.png) |
-
----
+| ![Certificado PDF](assets/certificate-pdf.png) | ![Validação pública](assets/certificate-verify.png) |
 
 ## Rodando localmente com Docker
 
