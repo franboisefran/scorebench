@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ScoreBench — Social Preview (1280x640)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+        rel="stylesheet"
+    />
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            background: #18181b;
+            font-family: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+            padding: 32px;
+        }
+
+        /* Canvas exato do GitHub Open Graph: 1280x640 */
+        #og-card {
+            width: 1280px;
+            height: 640px;
+            padding: 72px 80px; /* Margem de segurança de ~40pt */
+            background-color: #f4efe6;
+            background-image: radial-gradient(#11111122 1.25px, transparent 1.25px);
+            background-size: 20px 20px;
+            display: grid;
+            grid-template-columns: 455px 1fr;
+            gap: 40px;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+            color: #111111;
+        }
+
+        /* Coluna esquerda */
+        .left {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .logo-box {
+            width: 52px;
+            height: 52px;
+            background: #ffd426;
+            border: 3px solid #111111;
+            border-radius: 12px;
+            box-shadow: 4px 4px 0 #111111;
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+        }
+
+        .brand-name {
+            font-size: 38px;
+            font-weight: 700;
+            letter-spacing: -0.03em;
+            line-height: 1;
+        }
+
+        .eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            width: fit-content;
+            padding: 5px 12px;
+            background: #ff9ebb;
+            border: 2.5px solid #111111;
+            border-radius: 8px;
+            box-shadow: 3px 3px 0 #111111;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+
+        .headline {
+            font-size: 30px;
+            font-weight: 700;
+            line-height: 1.18;
+            letter-spacing: -0.02em;
+        }
+
+        .subtitle {
+            font-size: 16px;
+            line-height: 1.5;
+            color: #3f3f46;
+            font-weight: 500;
+        }
+
+        .badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 9px;
+            margin-top: 2px;
+        }
+
+        .badge {
+            padding: 6px 12px;
+            border: 2.5px solid #111111;
+            border-radius: 8px;
+            box-shadow: 3px 3px 0 #111111;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12.5px;
+            font-weight: 700;
+        }
+
+        .b-yellow { background: #ffd426; }
+        .b-cyan   { background: #67e8f9; }
+        .b-lime   { background: #a3e635; }
+        .b-lilac  { background: #c4b5fd; }
+        .b-orange { background: #fdba74; }
+
+        .repo-url {
+            margin-top: 6px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            font-weight: 600;
+            color: #52525b;
+        }
+
+        /* Coluna direita — mockup do dashboard */
+        .right {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .window {
+            width: 100%;
+            background: #ffffff;
+            border: 3px solid #111111;
+            border-radius: 14px;
+            box-shadow: 8px 8px 0 #111111;
+            overflow: hidden;
+        }
+
+        .window-bar {
+            height: 36px;
+            background: #fbf8f2;
+            border-bottom: 2.5px solid #111111;
+            padding: 0 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .dots {
+            display: flex;
+            gap: 7px;
+        }
+
+        .dot {
+            width: 11px;
+            height: 11px;
+            border-radius: 999px;
+            border: 2px solid #111111;
+        }
+
+        .dot-r { background: #ff9ebb; }
+        .dot-y { background: #ffd426; }
+        .dot-g { background: #a3e635; }
+
+        .window-url {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11.5px;
+            font-weight: 600;
+            color: #52525b;
+        }
+
+        .window img {
+            display: block;
+            width: 100%;
+            height: auto;
+        }
+
+        .floating-pill {
+            position: absolute;
+            right: -10px;
+            bottom: -18px;
+            background: #a3e635;
+            border: 2.5px solid #111111;
+            border-radius: 10px;
+            box-shadow: 4px 4px 0 #111111;
+            padding: 7px 14px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body>
+    <div id="og-card">
+        <div class="left">
+            <div class="eyebrow">Open Source // Avaliação Técnica</div>
+
+            <div class="brand">
+                <div class="logo-box" aria-hidden="true">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+                        <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+                        <path d="M4 22h16" />
+                        <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+                        <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+                        <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+                    </svg>
+                </div>
+                <div class="brand-name">ScoreBench</div>
+            </div>
+
+            <h1 class="headline">
+                Fórmulas dinâmicas, ranking determinístico e certificados verificáveis.
+            </h1>
+
+            <p class="subtitle">
+                Plataforma full-stack para gestão de desafios técnicos, alocação balanceada de avaliadores e emissão de PDFs com validação pública HMAC-SHA256.
+            </p>
+
+            <div class="badges">
+                <span class="badge b-yellow">Laravel 13</span>
+                <span class="badge b-cyan">React 19</span>
+                <span class="badge b-lilac">TypeScript</span>
+                <span class="badge b-lime">Pest 5</span>
+                <span class="badge b-orange">Docker</span>
+            </div>
+
+            <div class="repo-url">github.com/franboisefran/scorebench</div>
+        </div>
+
+        <div class="right">
+            <div class="window">
+                <div class="window-bar">
+                    <div class="dots">
+                        <span class="dot dot-r"></span>
+                        <span class="dot dot-y"></span>
+                        <span class="dot dot-g"></span>
+                    </div>
+                    <span class="window-url">scorebench // dashboard</span>
+                </div>
+                <img src="assets/dashboard.png" alt="Dashboard do ScoreBench" />
+            </div>
+
+            <div class="floating-pill">✓ 114 TESTES • PDF + HMAC</div>
+        </div>
+    </div>
+</body>
+</html>
