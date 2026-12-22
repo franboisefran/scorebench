@@ -39,6 +39,7 @@ class Challenge extends Model
         'formula',
         'evaluators_per_submission',
         'status',
+        'closed_at',
     ];
 
     /**
@@ -54,6 +55,7 @@ class Challenge extends Model
             'briefing_size' => 'integer',
             'evaluators_per_submission' => 'integer',
             'status' => ChallengeStatus::class,
+            'closed_at' => 'datetime',
         ];
     }
 

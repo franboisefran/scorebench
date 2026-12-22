@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
+use App\Models\User;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,7 +16,7 @@ use Inertia\Response;
 class ProfileController extends Controller
 {
     /**
-     * Show the user's profile settings page.
+     * Show the user's profile settings page
      */
     public function edit(Request $request): Response
     {
@@ -25,7 +27,7 @@ class ProfileController extends Controller
     }
 
     /**
-     * Update the user's profile settings.
+     * Update the user's profile settings
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
@@ -41,7 +43,7 @@ class ProfileController extends Controller
     }
 
     /**
-     * Delete the user's account.
+     * Delete the user's account
      */
     public function destroy(Request $request): RedirectResponse
     {
@@ -51,6 +53,17 @@ class ProfileController extends Controller
 
         $user = $request->user();
 
+        $user = $request->user();
+
+        if (
+            $user->isAdmin()
+            && User::query()->where('role', UserRole::ADMIN->value)->count() <= 1
+        ) {
+            return back()->withErrors([
+                'password' => 'Não é possível excluir a conta do único administrador do sistema',
+            ]);
+        }
+
         Auth::logout();
 
         $user->delete();
@@ -59,5 +72,15 @@ class ProfileController extends Controller
         $request->session()->regenerateToken();
 
         return redirect('/');
+
+        Auth::logout();
+
+        $user->delete();
+
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect('/');
+
     }
 }

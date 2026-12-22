@@ -23,7 +23,13 @@ final readonly class TransitionChallengeStatusAction
             throw ChallengeException::invalidStatusTransition($challenge->status, $targetStatus);
         }
 
-        $challenge->update(['status' => $targetStatus]);
+        $attributes = ['status' => $targetStatus];
+
+        if ($targetStatus === ChallengeStatus::CLOSED && $challenge->closed_at === null) {
+            $attributes['closed_at'] = now();
+        }
+
+        $challenge->update($attributes);
 
         return $challenge->refresh();
     }

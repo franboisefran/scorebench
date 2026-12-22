@@ -455,9 +455,14 @@ class ChallengeController extends Controller
             abort(404, 'Documento de especificação não encontrado');
         }
 
-        return Storage::download(
-            $path,
+        $safeName = preg_replace(
+            '/[^\w.\- ]+/u',
+            '_',
             $challenge->briefing_original_name ?? basename($path),
-        );
+        ) ?: 'briefing';
+
+        return Storage::download($path, $safeName, [
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 }

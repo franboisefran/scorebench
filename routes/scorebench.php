@@ -25,9 +25,12 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::post('challenges/{challenge:slug}/allocate', ChallengeAllocationController::class)->name('challenges.allocate');
     Route::get('challenges/{challenge:slug}/ranking', ChallengeRankingController::class)->name('challenges.ranking');
 
-    Route::post('challenges/{challenge:slug}/submissions', [SubmissionController::class, 'store'])->name('challenges.submissions.store');
+    Route::post('challenges/{challenge:slug}/submissions', [SubmissionController::class, 'store'])
+        ->middleware('throttle:submissions')
+        ->name('challenges.submissions.store');
     Route::get('submissions/{submission}', [SubmissionController::class, 'show'])->name('submissions.show');
     Route::get('submissions/{submission}/archive', [SubmissionController::class, 'downloadArchive'])->name('submissions.archive');
+    Route::get('submissions/{submission}/certificate', SubmissionCertificateController::class)->name('submissions.certificate');
 
     Route::get('evaluations', [EvaluationAssignmentController::class, 'index'])->name('evaluations.index');
     Route::get('evaluations/{assignment}', [EvaluationAssignmentController::class, 'show'])->name('evaluations.show');
@@ -36,10 +39,9 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::get('users', [UserManagementController::class, 'index'])->name('users.index');
     Route::post('users', [UserManagementController::class, 'store'])->name('users.store');
     Route::patch('users/{user}/role', [UserManagementController::class, 'updateRole'])->name('users.role.update');
-
-    Route::get('submissions/{submission}/archive', [SubmissionController::class, 'downloadArchive'])->name('submissions.archive');
-    Route::get('submissions/{submission}/certificate', SubmissionCertificateController::class)->name('submissions.certificate');
 });
 
-Route::get('certificates/verify', VerifyCertificateController::class)->name('certificates.verify');
-Route::get('certificates/{code}', VerifyCertificateController::class)->name('certificates.show');
+Route::middleware('throttle:certificate-verify')->group(function (): void {
+    Route::get('certificates/verify', VerifyCertificateController::class)->name('certificates.verify');
+    Route::get('certificates/{code}', VerifyCertificateController::class)->name('certificates.show');
+});

@@ -53,7 +53,7 @@ final readonly class SubmissionCertificateAction
 
         $position = $rankedEntry?->position;
         $finalScore = $rankedEntry?->finalScore;
-        $issuedAt = ($challenge->updated_at ?? now())->timezone('America/Sao_Paulo');
+        $issuedAt = ($challenge->closed_at ?? $challenge->updated_at ?? now())->timezone('America/Sao_Paulo');
 
         return [
             'tier' => $this->resolveTier($position),
@@ -75,7 +75,7 @@ final readonly class SubmissionCertificateAction
         $submission->loadMissing('challenge');
 
         $challenge = $submission->challenge;
-        $issuedAt = ($challenge->updated_at ?? now())->timezone('America/Sao_Paulo');
+        $issuedAt = ($challenge->closed_at ?? $challenge->updated_at ?? now())->timezone('America/Sao_Paulo');
 
         $hash = strtoupper(substr(
             hash_hmac('sha256', "certificate:{$challenge->id}:{$submission->id}", (string) config('app.key')),

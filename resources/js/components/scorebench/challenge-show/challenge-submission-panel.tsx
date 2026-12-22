@@ -186,7 +186,7 @@ export function ChallengeSubmissionPanel({ challenge, mySubmission, permissions 
                         {allowsArchive && (
                             <div className="flex flex-col gap-1">
                                 <label htmlFor="submission-archive" className="text-xs font-extrabold uppercase">
-                                    Arquivo da entrega (.zip até 25 MB){' '}
+                                    Arquivo da entrega (.zip até 20 MB){' '}
                                     {requiresArchive ? (
                                         <span className="text-rose-600">*</span>
                                     ) : (
