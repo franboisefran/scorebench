@@ -107,9 +107,14 @@ class SubmissionController extends Controller
             abort(404, 'Arquivo da submissão não encontrado');
         }
 
-        return Storage::download(
-            $path,
+        $safeName = preg_replace(
+            '/[^\w.\- ]+/u',
+            '_',
             $submission->archive_original_name ?? basename($path),
-        );
+        ) ?: 'submission.zip';
+
+        return Storage::download($path, $safeName, [
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 }

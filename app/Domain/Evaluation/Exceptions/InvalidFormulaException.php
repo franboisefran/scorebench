@@ -42,4 +42,19 @@ final class InvalidFormulaException extends RuntimeException
     {
         return new self('Divisão por zero detectada ao calcular a fórmula');
     }
+
+    public static function formulaTooLong(int $maxLength): self
+    {
+        return new self("A fórmula excede o limite máximo de {$maxLength} caracteres");
+    }
+
+    public static function tooManyTokens(int $maxTokens): self
+    {
+        return new self("A fórmula excede o limite máximo de {$maxTokens} elementos");
+    }
+
+    public static function nestingTooDeep(int $maxDepth): self
+    {
+        return new self("A fórmula excede o limite máximo de {$maxDepth} níveis de parênteses");
+    }
 }

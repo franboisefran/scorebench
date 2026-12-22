@@ -16,8 +16,14 @@ final class FormulaEngine
         'u-' => 3,
     ];
 
+    private const int MAX_LENGTH = 500;
+
+    private const int MAX_TOKENS = 150;
+
+    private const int MAX_PAREN_DEPTH = 20;
+
     /**
-     * Valida sintaxe, parênteses e variáveis permitidas sem precisar de valores reais.
+     * Valida sintaxe, parênteses e variáveis permitidas sem precisar de valores reais
      *
      * @param  array<int, string>  $allowedVariables
      */
@@ -38,7 +44,7 @@ final class FormulaEngine
     }
 
     /**
-     * Retorna a lista única de variáveis usadas na fórmula.
+     * Retorna a lista única de variáveis usadas na fórmula
      *
      * @return array<int, string>
      */
@@ -57,7 +63,7 @@ final class FormulaEngine
     }
 
     /**
-     * Calcula o resultado final da fórmula para um conjunto de notas.
+     * Calcula o resultado final da fórmula para um conjunto de notas
      *
      * @param  array<string, float|int>  $values
      */
@@ -80,6 +86,10 @@ final class FormulaEngine
 
         if ($trimmed === '') {
             throw InvalidFormulaException::emptyFormula();
+        }
+
+        if (strlen($trimmed) > self::MAX_LENGTH) {
+            throw InvalidFormulaException::formulaTooLong(self::MAX_LENGTH);
         }
 
         $tokens = [];
@@ -113,7 +123,7 @@ final class FormulaEngine
                 continue;
             }
 
-            if (preg_match('/\G[a-z][a-z0-9_]*/', $trimmed, $matches, 0, $i)) {
+            if (preg_match('/\G[a-zA-Z_][a-zA-Z0-9_]*/', $trimmed, $matches, 0, $i)) {
                 $tokens[] = ['type' => 'variable', 'value' => $matches[0]];
                 $i += strlen($matches[0]);
 
@@ -154,11 +164,15 @@ final class FormulaEngine
             throw InvalidFormulaException::unexpectedCharacter($char, $i);
         }
 
+        if (count($tokens) > self::MAX_TOKENS) {
+            throw InvalidFormulaException::tooManyTokens(self::MAX_TOKENS);
+        }
+
         return $tokens;
     }
 
     /**
-     * Converte tokens em Notação Polonesa Reversa (Shunting-yard).
+     * Converte tokens em Notação Polonesa Reversa (Shunting-yard)
      *
      * @param  array<int, array{type: string, value: string}>  $tokens
      * @return array<int, array{type: string, value: string}>
@@ -168,6 +182,7 @@ final class FormulaEngine
         $output = [];
         $operators = [];
         $prevType = null;
+        $depth = 0;
 
         foreach ($tokens as $token) {
             $type = $token['type'];
@@ -205,8 +220,16 @@ final class FormulaEngine
 
                 $operators[] = $token;
             } elseif ($type === 'lparen') {
+                $depth++;
+
+                if ($depth > self::MAX_PAREN_DEPTH) {
+                    throw InvalidFormulaException::nestingTooDeep(self::MAX_PAREN_DEPTH);
+                }
+
                 $operators[] = $token;
             } elseif ($type === 'rparen') {
+                $depth--;
+
                 if ($prevType === 'lparen') {
                     throw InvalidFormulaException::invalidSyntax();
                 }

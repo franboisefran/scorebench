@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+.git
+vendor
+node_modules
+storage/app/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/testing/*
+storage/framework/views/*
+storage/logs/*
+public/build
+scorebench-dump.txt

@@ -26,6 +26,12 @@ class SubmissionCertificateController extends Controller
         $pdf = Pdf::loadView('certificates.submission', $data)
             ->setPaper('a4', 'landscape');
 
+        $pdf = Pdf::setOptions([
+            'isRemoteEnabled' => false,
+            'isPhpEnabled' => false,
+        ])->loadView('certificates.submission', $data)
+            ->setPaper('a4', 'landscape');
+
         $filename = sprintf(
             'certificado-%s-%s.pdf',
             Str::slug($submission->challenge->slug),
