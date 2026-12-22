@@ -8,6 +8,8 @@ export type SubmissionFormat = 'repository' | 'archive' | 'both';
 
 export type AssignmentStatus = 'pending' | 'completed';
 
+export type InvitationStatus = 'pending' | 'accepted' | 'declined' | 'revoked' | 'expired';
+
 export interface StatusOption {
     value: ChallengeStatus;
     label: string;
@@ -28,6 +30,18 @@ export interface EvaluatorSummary {
     id: number;
     name: string;
     email: string;
+}
+
+export interface ChallengeInvitationItem {
+    id: number;
+    name: string | null;
+    email: string;
+    status: InvitationStatus;
+    status_label: string;
+    decline_reason: string | null;
+    expires_at: string;
+    responded_at: string | null;
+    created_at: string | null;
 }
 
 export interface CriterionItem {
@@ -88,6 +102,7 @@ export interface ChallengeDetail {
     } | null;
     criteria: CriterionItem[];
     evaluators: EvaluatorSummary[];
+    invitations: ChallengeInvitationItem[];
 }
 
 export interface ChallengePermissions {

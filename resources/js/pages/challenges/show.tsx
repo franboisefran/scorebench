@@ -1,5 +1,6 @@
 import { ChallengeAdminControls } from '@/components/scorebench/challenge-show/challenge-admin-controls';
 import { ChallengeHeaderCard } from '@/components/scorebench/challenge-show/challenge-header-card';
+import { ChallengeInvitationsPanel } from '@/components/scorebench/challenge-show/challenge-invitations-panel';
 import { ChallengeMetricsGrid } from '@/components/scorebench/challenge-show/challenge-metrics-grid';
 import { ChallengeSubmissionPanel } from '@/components/scorebench/challenge-show/challenge-submission-panel';
 import AppLayout from '@/layouts/app-layout';
@@ -108,6 +109,14 @@ export default function ChallengesShow({ challenge, mySubmission, permissions }:
                         <ChallengeSubmissionPanel challenge={challenge} mySubmission={mySubmission} permissions={permissions} />
                     </div>
                 </div>
+
+                {permissions.canUpdate && (
+                    <ChallengeInvitationsPanel
+                        challengeSlug={challenge.slug}
+                        challengeStatus={challenge.status}
+                        invitations={challenge.invitations}
+                    />
+                )}
             </div>
         </AppLayout>
     );

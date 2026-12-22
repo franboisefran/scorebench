@@ -1,0 +1,84 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Actions\Invitations;
+
+use App\Domain\Evaluation\Exceptions\InvitationException;
+use App\Enums\ChallengeStatus;
+use App\Enums\InvitationStatus;
+use App\Enums\UserRole;
+use App\Models\EvaluatorInvitation;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+
+final readonly class AcceptEvaluatorInvitationAction
+{
+    /**
+     * @return array{invitation: EvaluatorInvitation, user: User, createdNewUser: bool}
+     */
+    public function execute(
+        string $plainToken,
+        ?string $name = null,
+        ?string $password = null,
+    ): array {
+        $tokenHash = hash('sha256', $plainToken);
+
+        return DB::transaction(function () use ($tokenHash, $name, $password): array {
+            $invitation = EvaluatorInvitation::query()
+                ->with('challenge')
+                ->where('token_hash', $tokenHash)
+                ->lockForUpdate()
+                ->first();
+
+            if ($invitation === null || ! $invitation->isPending()) {
+                throw InvitationException::invalidOrExpired();
+            }
+
+            if ($invitation->challenge->status === ChallengeStatus::CLOSED) {
+                throw InvitationException::challengeClosed();
+            }
+
+            $user = User::query()->where('email', $invitation->email)->first();
+            $createdNewUser = false;
+
+            if ($user !== null) {
+                if (! $user->isEvaluator()) {
+                    throw InvitationException::userHasIncompatibleRole($user->role);
+                }
+            } else {
+                $cleanName = trim((string) $name);
+                $cleanPassword = (string) $password;
+
+                if ($cleanName === '' || $cleanPassword === '') {
+                    throw InvitationException::missingAccountDetails();
+                }
+
+                $user = new User([
+                    'name' => $cleanName,
+                    'email' => $invitation->email,
+                    'password' => $cleanPassword,
+                    'role' => UserRole::EVALUATOR,
+                ]);
+                $user->email_verified_at = now();
+                $user->save();
+
+                $createdNewUser = true;
+            }
+
+            $invitation->challenge->evaluators()->syncWithoutDetaching([$user->id]);
+
+            $invitation->update([
+                'status' => InvitationStatus::ACCEPTED,
+                'accepted_user_id' => $user->id,
+                'responded_at' => now(),
+            ]);
+
+            return [
+                'invitation' => $invitation->fresh(['challenge']),
+                'user' => $user,
+                'createdNewUser' => $createdNewUser,
+            ];
+        });
+    }
+}
