@@ -6,14 +6,13 @@ import { ChallengeFormulaSection } from '@/components/scorebench/challenge-form/
 import { type ChallengeFormData, type FormErrorMap } from '@/components/scorebench/challenge-form/types';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
-import { type ChallengeDifficulty, type EvaluatorSummary, type SelectOption, type StatusOption, type SubmissionFormat } from '@/types/scorebench';
+import { type ChallengeDifficulty, type EvaluatorSummary, type SelectOption, type SubmissionFormat } from '@/types/scorebench';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
 import { type SubmitEvent } from 'react';
 
 interface CreateChallengeProps {
     evaluators: EvaluatorSummary[];
-    availableStatuses: StatusOption[];
     difficultyOptions: SelectOption<ChallengeDifficulty>[];
     submissionFormatOptions: SelectOption<SubmissionFormat>[];
 }
@@ -23,7 +22,7 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Novo desafio', href: '/challenges/create' },
 ];
 
-export default function ChallengesCreate({ evaluators, availableStatuses, difficultyOptions, submissionFormatOptions }: CreateChallengeProps) {
+export default function ChallengesCreate({ evaluators, difficultyOptions, submissionFormatOptions }: CreateChallengeProps) {
     const { data, setData, post, processing, errors, transform } = useForm<ChallengeFormData>({
         title: '',
         description: '',
@@ -32,16 +31,17 @@ export default function ChallengesCreate({ evaluators, availableStatuses, diffic
         allowed_languages: [],
         submission_format: 'both',
         submission_deadline: '',
+        invitation_deadline: '',
         starter_url: '',
         briefing: null,
         formula: '',
         evaluators_per_submission: 2,
-        status: 'draft',
         criteria: [
             { name: '', key: '', min_score: '0', max_score: '10', sort_order: 1 },
             { name: '', key: '', min_score: '0', max_score: '10', sort_order: 2 },
         ],
         evaluator_ids: [],
+        external_invitations: [],
     });
 
     const errorMap = errors as FormErrorMap;
@@ -87,7 +87,7 @@ export default function ChallengesCreate({ evaluators, availableStatuses, diffic
                         <div>
                             <h1 className="text-2xl font-black tracking-tight sm:text-3xl">Criar desafio</h1>
                             <p className="mt-1 text-sm opacity-80">
-                                Configure o escopo técnico, regras de entrega, critérios, fórmula e banca avaliadora
+                                Configure o escopo técnico, prazos, critérios, fórmula e envie convites para formar a banca
                             </p>
                         </div>
 
@@ -117,20 +117,19 @@ export default function ChallengesCreate({ evaluators, availableStatuses, diffic
                     <ChallengeDeliverySection
                         submissionFormat={data.submission_format}
                         submissionDeadline={data.submission_deadline}
+                        invitationDeadline={data.invitation_deadline}
                         starterUrl={data.starter_url}
                         briefing={data.briefing}
                         evaluatorsPerSubmission={data.evaluators_per_submission}
-                        status={data.status}
-                        selectedEvaluatorsCount={data.evaluator_ids.length}
                         submissionFormatOptions={submissionFormatOptions}
-                        availableStatuses={availableStatuses}
+                        isCreateMode
                         errors={errorMap}
                         onSubmissionFormatChange={(value) => setData('submission_format', value)}
                         onSubmissionDeadlineChange={(value) => setData('submission_deadline', value)}
+                        onInvitationDeadlineChange={(value) => setData('invitation_deadline', value)}
                         onStarterUrlChange={(value) => setData('starter_url', value)}
                         onBriefingChange={(file) => setData('briefing', file)}
                         onEvaluatorsPerSubmissionChange={(value) => setData('evaluators_per_submission', value)}
-                        onStatusChange={(value) => setData('status', value)}
                     />
 
                     <ChallengeCriteriaSection criteria={data.criteria} errors={errorMap} onChange={(criteria) => setData('criteria', criteria)} />
@@ -142,14 +141,21 @@ export default function ChallengesCreate({ evaluators, availableStatuses, diffic
                         onChange={(formula) => setData('formula', formula)}
                     />
 
-                    <ChallengeEvaluatorsSection evaluators={evaluators} selectedIds={data.evaluator_ids} onToggle={toggleEvaluator} />
+                    <ChallengeEvaluatorsSection
+                        evaluators={evaluators}
+                        selectedIds={data.evaluator_ids}
+                        externalInvitations={data.external_invitations}
+                        errors={errorMap}
+                        onToggle={toggleEvaluator}
+                        onExternalInvitationsChange={(items) => setData('external_invitations', items)}
+                    />
 
                     <div className="flex items-center justify-end gap-3">
                         <Link href="/challenges" className="nb-btn nb-btn-secondary">
                             Cancelar
                         </Link>
                         <button type="submit" disabled={processing || hasInvalidScoreRange} className="nb-btn nb-btn-primary disabled:opacity-50">
-                            {processing ? 'Salvando...' : 'Salvar desafio'}
+                            {processing ? 'Salvando...' : 'Criar rascunho e enviar convites'}
                         </button>
                     </div>
                 </form>

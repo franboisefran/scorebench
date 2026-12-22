@@ -1,23 +1,15 @@
 import { ChallengeCriteriaSection } from '@/components/scorebench/challenge-form/challenge-criteria-section';
 import { ChallengeDeliverySection } from '@/components/scorebench/challenge-form/challenge-delivery-section';
 import { ChallengeDetailsSection } from '@/components/scorebench/challenge-form/challenge-details-section';
-import { ChallengeEvaluatorsSection } from '@/components/scorebench/challenge-form/challenge-evaluators-section';
 import { ChallengeFormulaSection } from '@/components/scorebench/challenge-form/challenge-formula-section';
 import { type CriterionFormItem, type FormErrorMap } from '@/components/scorebench/challenge-form/types';
 import { FormulaPill } from '@/components/scorebench/formula-pill';
 import { ChallengeStatusBadge } from '@/components/scorebench/status-badge';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
-import {
-    type ChallengeDifficulty,
-    type ChallengeStatus,
-    type EvaluatorSummary,
-    type FileAttachment,
-    type SelectOption,
-    type SubmissionFormat,
-} from '@/types/scorebench';
+import { type ChallengeDifficulty, type ChallengeStatus, type FileAttachment, type SelectOption, type SubmissionFormat } from '@/types/scorebench';
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, Lock } from 'lucide-react';
+import { ArrowLeft, Lock, Users } from 'lucide-react';
 import { type SubmitEvent } from 'react';
 
 interface EditableChallenge {
@@ -30,10 +22,12 @@ interface EditableChallenge {
     allowed_languages: string[];
     submission_format: SubmissionFormat;
     submission_deadline: string | null;
+    invitation_deadline: string | null;
     starter_url: string | null;
     briefing: FileAttachment | null;
     formula: string;
     evaluators_per_submission: number;
+    confirmed_evaluators_count: number;
     status: ChallengeStatus;
     status_label: string;
     can_edit_structure: boolean;
@@ -44,12 +38,10 @@ interface EditableChallenge {
         max_score: number;
         sort_order: number;
     }>;
-    evaluator_ids: number[];
 }
 
 interface EditChallengeProps {
     challenge: EditableChallenge;
-    evaluators: EvaluatorSummary[];
     difficultyOptions: SelectOption<ChallengeDifficulty>[];
     submissionFormatOptions: SelectOption<SubmissionFormat>[];
 }
@@ -63,16 +55,16 @@ type EditChallengeFormData = {
     allowed_languages: string[];
     submission_format: SubmissionFormat;
     submission_deadline: string;
+    invitation_deadline: string;
     starter_url: string;
     briefing: File | null;
     remove_briefing: boolean;
     formula: string;
     evaluators_per_submission: number;
     criteria: CriterionFormItem[];
-    evaluator_ids: number[];
 };
 
-export default function ChallengesEdit({ challenge, evaluators, difficultyOptions, submissionFormatOptions }: EditChallengeProps) {
+export default function ChallengesEdit({ challenge, difficultyOptions, submissionFormatOptions }: EditChallengeProps) {
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Desafios', href: '/challenges' },
         { title: challenge.title, href: `/challenges/${challenge.slug}` },
@@ -88,6 +80,7 @@ export default function ChallengesEdit({ challenge, evaluators, difficultyOption
         allowed_languages: challenge.allowed_languages,
         submission_format: challenge.submission_format,
         submission_deadline: challenge.submission_deadline ?? '',
+        invitation_deadline: challenge.invitation_deadline ?? '',
         starter_url: challenge.starter_url ?? '',
         briefing: null,
         remove_briefing: false,
@@ -100,7 +93,6 @@ export default function ChallengesEdit({ challenge, evaluators, difficultyOption
             max_score: String(item.max_score),
             sort_order: item.sort_order,
         })),
-        evaluator_ids: challenge.evaluator_ids,
     });
 
     const errorMap = errors as FormErrorMap;
@@ -114,11 +106,6 @@ export default function ChallengesEdit({ challenge, evaluators, difficultyOption
         data.criteria.some(
             (criterion) => criterion.min_score !== '' && criterion.max_score !== '' && Number(criterion.min_score) >= Number(criterion.max_score),
         );
-
-    function toggleEvaluator(evaluatorId: number): void {
-        const exists = data.evaluator_ids.includes(evaluatorId);
-        setData('evaluator_ids', exists ? data.evaluator_ids.filter((id) => id !== evaluatorId) : [...data.evaluator_ids, evaluatorId]);
-    }
 
     function handleSubmit(event: SubmitEvent<HTMLFormElement>): void {
         event.preventDefault();
@@ -155,8 +142,8 @@ export default function ChallengesEdit({ challenge, evaluators, difficultyOption
                             <h1 className="text-2xl font-black tracking-tight sm:text-3xl">Editar desafio</h1>
                             <p className="text-sm opacity-80">
                                 {challenge.can_edit_structure
-                                    ? 'Enquanto o desafio estiver em rascunho, todos os campos — incluindo critérios e fórmula — podem ser alterados'
-                                    : 'Atualize detalhes, prazo, material de apoio e banca avaliadora (critérios e fórmula ficam travados após a publicação)'}
+                                    ? 'Enquanto o desafio estiver em rascunho, todos os campos — incluindo critérios, fórmula e prazos — podem ser alterados'
+                                    : 'Atualize detalhes, prazos e material de apoio (critérios e fórmula ficam travados após a abertura)'}
                             </p>
                         </div>
 
@@ -186,17 +173,17 @@ export default function ChallengesEdit({ challenge, evaluators, difficultyOption
                     <ChallengeDeliverySection
                         submissionFormat={data.submission_format}
                         submissionDeadline={data.submission_deadline}
+                        invitationDeadline={data.invitation_deadline}
                         starterUrl={data.starter_url}
                         briefing={data.briefing}
                         existingBriefing={challenge.briefing}
                         removeBriefing={data.remove_briefing}
                         evaluatorsPerSubmission={data.evaluators_per_submission}
-                        status={challenge.status}
-                        selectedEvaluatorsCount={data.evaluator_ids.length}
                         submissionFormatOptions={submissionFormatOptions}
                         errors={errorMap}
                         onSubmissionFormatChange={(value) => setData('submission_format', value)}
                         onSubmissionDeadlineChange={(value) => setData('submission_deadline', value)}
+                        onInvitationDeadlineChange={(value) => setData('invitation_deadline', value)}
                         onStarterUrlChange={(value) => setData('starter_url', value)}
                         onBriefingChange={(file) => setData('briefing', file)}
                         onRemoveBriefingChange={(remove) => setData('remove_briefing', remove)}
@@ -250,7 +237,22 @@ export default function ChallengesEdit({ challenge, evaluators, difficultyOption
                         </section>
                     )}
 
-                    <ChallengeEvaluatorsSection evaluators={evaluators} selectedIds={data.evaluator_ids} onToggle={toggleEvaluator} />
+                    <section className="nb-card flex flex-wrap items-center justify-between gap-3 p-5">
+                        <div className="space-y-1">
+                            <div className="flex items-center gap-2">
+                                <Users className="size-4" />
+                                <h2 className="text-base font-black uppercase">5. Banca avaliadora</h2>
+                            </div>
+                            <p className="text-xs opacity-75">
+                                Atualmente há <strong>{challenge.confirmed_evaluators_count}</strong> avaliador(es) confirmado(s) - novos integrantes
+                                entram exclusivamente via convite aceito na página do desafio
+                            </p>
+                        </div>
+
+                        <Link href={`/challenges/${challenge.slug}`} className="nb-btn nb-btn-info text-xs">
+                            Gerenciar convites
+                        </Link>
+                    </section>
 
                     <div className="flex items-center justify-end gap-3">
                         <Link href={`/challenges/${challenge.slug}`} className="nb-btn nb-btn-secondary">

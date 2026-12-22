@@ -8,10 +8,14 @@ use App\Domain\Evaluation\Data\CriterionInput;
 use App\Domain\Evaluation\Exceptions\ChallengeException;
 use App\Domain\Evaluation\Exceptions\InvalidFormulaException;
 use App\Enums\ChallengeStatus;
+use App\Mail\EvaluatorInvitationMail;
 use App\Models\Challenge;
 use App\Models\User;
+use Illuminate\Support\Facades\Mail;
 
-it('creates a challenge with criteria, validated formula, unique slug and evaluators', function (): void {
+it('creates a draft challenge with criteria, validated formula, unique slug and evaluator invitations', function (): void {
+    Mail::fake();
+
     $admin = User::factory()->admin()->create();
     $evaluators = User::factory()->evaluator()->count(2)->create();
 
@@ -27,8 +31,10 @@ it('creates a challenge with criteria, validated formula, unique slug and evalua
         ],
         description: 'Construir uma API com cálculo de ranking',
         evaluatorsPerSubmission: 2,
-        status: ChallengeStatus::OPEN,
         evaluatorIds: $evaluators->pluck('id')->all(),
+        externalInvitations: [
+            ['name' => 'Avaliador Externo', 'email' => 'externo@banca.dev'],
+        ],
     );
 
     $second = $createChallenge->execute(
@@ -42,9 +48,12 @@ it('creates a challenge with criteria, validated formula, unique slug and evalua
 
     expect($first->slug)->toBe('desafio-backend-laravel')
         ->and($second->slug)->toBe('desafio-backend-laravel-2')
-        ->and($first->status)->toBe(ChallengeStatus::OPEN)
+        ->and($first->status)->toBe(ChallengeStatus::DRAFT)
         ->and($first->criteria)->toHaveCount(2)
-        ->and($first->evaluators)->toHaveCount(2);
+        ->and($first->evaluators)->toHaveCount(0)
+        ->and($first->invitations)->toHaveCount(3);
+
+    Mail::assertSent(EvaluatorInvitationMail::class, 3);
 });
 
 it('rejects challenge creation when formula references unknown criteria without persisting', function (): void {

@@ -1,12 +1,15 @@
 import { ConfirmActionModal } from '@/components/scorebench/confirm-action-modal';
 import { type ChallengePermissions, type ChallengeStatus } from '@/types/scorebench';
 import { router, usePage } from '@inertiajs/react';
-import { Shuffle, SlidersHorizontal } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Shuffle, SlidersHorizontal } from 'lucide-react';
 import { useState } from 'react';
 
 interface ChallengeAdminControlsProps {
     slug: string;
     status: ChallengeStatus;
+    evaluatorsCount: number;
+    evaluatorsPerSubmission: number;
+    pendingInvitationsCount: number;
     permissions: ChallengePermissions;
 }
 
@@ -33,10 +36,10 @@ const NEXT_STATUS_ACTIONS: Record<ChallengeStatus, Array<{ status: ChallengeStat
 };
 
 const STATUS_HINTS: Record<ChallengeStatus, string> = {
-    draft: 'Visível apenas para administradores! Abra o desafio quando estiver pronto para receber entregas',
+    draft: 'Em rascunho até a formação da banca! Aguarde o aceite/recusa dos convites para publicar o desafio',
     open: 'Recebendo submissões dos candidatos! Alocar avaliadores ou iniciar avaliação encerra novas entregas',
-    evaluating: 'Submissões encerradas! A banca pode lançar notas nas alocações criadas',
-    closed: 'Ciclo concluído! O ranking final está consolidado',
+    evaluating: 'Submissões encerradas! A banca confirmada pode lançar notas nas alocações criadas',
+    closed: 'Ciclo concluído! O ranking final está consolidado!',
 };
 
 function getModalConfig(action: PendingAction): ActionModalConfig {
@@ -44,11 +47,11 @@ function getModalConfig(action: PendingAction): ActionModalConfig {
         return {
             kicker: 'SCOREBENCH // ALOCAR E INICIAR AVALIAÇÃO',
             title: 'Alocar avaliadores encerrará as submissões',
-            description: 'Ao distribuir as entregas para a banca agora, o desafio avançará automaticamente para a fase de avaliação.',
+            description: 'Ao distribuir as entregas para a banca agora, o desafio avançará automaticamente para a fase de avaliação',
             consequences: [
-                'Novos candidatos não poderão mais enviar submissões.',
-                'As entregas já recebidas serão distribuídas entre os avaliadores vinculados.',
-                'A banca já poderá acessar as alocações e lançar notas.',
+                'Novos candidatos não poderão mais enviar submissões',
+                'As entregas já recebidas serão distribuídas entre os avaliadores confirmados',
+                'A banca já poderá acessar as alocações e lançar notas',
             ],
             confirmLabel: 'Alocar e encerrar submissões',
             confirmStyle: 'nb-btn-primary',
@@ -60,10 +63,10 @@ function getModalConfig(action: PendingAction): ActionModalConfig {
         return {
             kicker: 'SCOREBENCH // PUBLICAR DESAFIO',
             title: 'Abrir desafio para submissões?',
-            description: 'O desafio ficará visível para os candidatos e passará a aceitar entregas imediatamente',
+            description: 'A banca está formada e o desafio ficará visível para os candidatos enviarem suas entregas imediatamente',
             consequences: [
-                'Critérios de pontuação e fórmula ficarão travados após a publicação',
-                'Você ainda poderá editar descrição, prazo, material de apoio e banca',
+                'Critérios de pontuação e fórmula ficarão travados após a abertura',
+                'Você ainda poderá editar descrição, prazos e material de apoio',
             ],
             confirmLabel: 'Publicar desafio',
             confirmStyle: 'nb-btn-primary',
@@ -97,7 +100,14 @@ function getModalConfig(action: PendingAction): ActionModalConfig {
     };
 }
 
-export function ChallengeAdminControls({ slug, status, permissions }: ChallengeAdminControlsProps) {
+export function ChallengeAdminControls({
+    slug,
+    status,
+    evaluatorsCount,
+    evaluatorsPerSubmission,
+    pendingInvitationsCount,
+    permissions,
+}: ChallengeAdminControlsProps) {
     const pageErrors = usePage<{ errors: Record<string, string> }>().props.errors ?? {};
     const [transitioning, setTransitioning] = useState(false);
     const [allocating, setAllocating] = useState(false);
@@ -105,6 +115,10 @@ export function ChallengeAdminControls({ slug, status, permissions }: ChallengeA
 
     const statusActions = NEXT_STATUS_ACTIONS[status];
     const canTriggerAllocation = permissions.canAllocate && (status === 'open' || status === 'evaluating');
+
+    const hasEnoughEvaluators = evaluatorsCount >= evaluatorsPerSubmission;
+    const hasNoPendingInvitations = pendingInvitationsCount === 0;
+    const canOpenDraft = hasEnoughEvaluators && hasNoPendingInvitations;
 
     if (!permissions.canUpdate && !canTriggerAllocation) {
         return null;
@@ -186,19 +200,59 @@ export function ChallengeAdminControls({ slug, status, permissions }: ChallengeA
                         )}
 
                         {permissions.canUpdate &&
-                            statusActions.map((action) => (
-                                <button
-                                    key={action.status}
-                                    type="button"
-                                    disabled={isProcessing}
-                                    onClick={() => setPendingAction({ type: 'status', targetStatus: action.status })}
-                                    className={`nb-btn ${action.style}`}
-                                >
-                                    {action.label}
-                                </button>
-                            ))}
+                            statusActions.map((action) => {
+                                const blockedByBoard = action.status === 'open' && !canOpenDraft;
+
+                                return (
+                                    <button
+                                        key={action.status}
+                                        type="button"
+                                        disabled={isProcessing || blockedByBoard}
+                                        onClick={() => setPendingAction({ type: 'status', targetStatus: action.status })}
+                                        className={`nb-btn ${action.style}`}
+                                    >
+                                        {action.label}
+                                    </button>
+                                );
+                            })}
                     </div>
                 </div>
+
+                {status === 'draft' && (
+                    <div className="grid gap-2.5 border-t border-black/15 pt-3.5 sm:grid-cols-2 dark:border-white/15">
+                        <div
+                            className={`nb-card-muted flex items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold ${
+                                hasEnoughEvaluators ? 'bg-emerald-100 text-neutral-950' : 'bg-amber-100 text-neutral-950'
+                            }`}
+                        >
+                            {hasEnoughEvaluators ? (
+                                <CheckCircle2 className="size-4 shrink-0 text-emerald-700" />
+                            ) : (
+                                <AlertTriangle className="size-4 shrink-0 text-amber-700" />
+                            )}
+                            <span>
+                                Banca confirmada: <strong>{evaluatorsCount}</strong> / {evaluatorsPerSubmission} mínimo(s)
+                            </span>
+                        </div>
+
+                        <div
+                            className={`nb-card-muted flex items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold ${
+                                hasNoPendingInvitations ? 'bg-emerald-100 text-neutral-950' : 'bg-amber-100 text-neutral-950'
+                            }`}
+                        >
+                            {hasNoPendingInvitations ? (
+                                <CheckCircle2 className="size-4 shrink-0 text-emerald-700" />
+                            ) : (
+                                <AlertTriangle className="size-4 shrink-0 text-amber-700" />
+                            )}
+                            <span>
+                                {hasNoPendingInvitations
+                                    ? 'Nenhum convite pendente aguardando resposta'
+                                    : `${pendingInvitationsCount} convite(s) pendente(s) aguardando resposta ou cancelamento`}
+                            </span>
+                        </div>
+                    </div>
+                )}
 
                 {pageErrors.allocation && <div className="nb-card-muted bg-rose-200 p-3 text-sm font-bold text-black">{pageErrors.allocation}</div>}
 

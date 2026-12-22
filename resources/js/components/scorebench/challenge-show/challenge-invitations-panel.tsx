@@ -1,24 +1,15 @@
 import { formatDateTime } from '@/lib/scorebench';
-import { type ChallengeStatus } from '@/types/scorebench';
+import { type ChallengeInvitationItem, type ChallengeStatus, type EvaluatorSummary } from '@/types/scorebench';
 import { router, useForm } from '@inertiajs/react';
-import { Mail, Send, Trash2 } from 'lucide-react';
+import { CalendarClock, Mail, Send, Trash2, UserCheck, UserPlus } from 'lucide-react';
 import { type SubmitEvent, useState } from 'react';
-
-export interface ChallengeInvitationItem {
-    id: number;
-    name: string | null;
-    email: string;
-    status: 'pending' | 'accepted' | 'declined' | 'revoked' | 'expired';
-    status_label: string;
-    decline_reason: string | null;
-    expires_at: string;
-    responded_at: string | null;
-    created_at: string | null;
-}
 
 interface ChallengeInvitationsPanelProps {
     challengeSlug: string;
     challengeStatus: ChallengeStatus;
+    invitationDeadline: string | null;
+    isPastInvitationDeadline: boolean;
+    availableEvaluators: EvaluatorSummary[];
     invitations: ChallengeInvitationItem[];
 }
 
@@ -30,13 +21,22 @@ const STATUS_BADGE_STYLES: Record<ChallengeInvitationItem['status'], string> = {
     expired: 'bg-orange-200',
 };
 
-export function ChallengeInvitationsPanel({ challengeSlug, challengeStatus, invitations }: ChallengeInvitationsPanelProps) {
+export function ChallengeInvitationsPanel({
+    challengeSlug,
+    challengeStatus,
+    invitationDeadline,
+    isPastInvitationDeadline,
+    availableEvaluators,
+    invitations,
+}: ChallengeInvitationsPanelProps) {
+    const [mode, setMode] = useState<'registered' | 'external'>(availableEvaluators.length > 0 ? 'registered' : 'external');
     const [revokingId, setRevokingId] = useState<number | null>(null);
 
     const form = useForm({
+        evaluator_id: '',
         name: '',
         email: '',
-        expires_in_days: 7,
+        expires_in_days: '',
     });
 
     const errors = form.errors as Record<string, string | undefined>;
@@ -45,9 +45,16 @@ export function ChallengeInvitationsPanel({ challengeSlug, challengeStatus, invi
     function handleSubmit(event: SubmitEvent<HTMLFormElement>): void {
         event.preventDefault();
 
+        form.transform((data) => ({
+            evaluator_id: mode === 'registered' && data.evaluator_id !== '' ? Number(data.evaluator_id) : null,
+            name: mode === 'external' ? data.name : null,
+            email: mode === 'external' ? data.email : null,
+            expires_in_days: data.expires_in_days !== '' ? Number(data.expires_in_days) : null,
+        }));
+
         form.post(`/challenges/${challengeSlug}/invitations`, {
             preserveScroll: true,
-            onSuccess: () => form.reset('name', 'email'),
+            onSuccess: () => form.reset('evaluator_id', 'name', 'email', 'expires_in_days'),
         });
     }
 
@@ -61,73 +68,160 @@ export function ChallengeInvitationsPanel({ challengeSlug, challengeStatus, invi
 
     return (
         <section className="nb-card flex flex-col gap-4 p-5">
-            <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                    <Mail className="size-4" />
-                    <h2 className="text-base font-black uppercase">Convites por e-mail para avaliadores</h2>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                        <Mail className="size-4" />
+                        <h2 className="text-base font-black uppercase">Convites da banca avaliadora</h2>
+                    </div>
+                    <p className="text-xs opacity-75">
+                        Avaliadores só entram na banca confirmada após aceitar o convite — pela plataforma ou pelo link enviado por e-mail
+                    </p>
                 </div>
-                <p className="text-xs opacity-75">
-                    Convide avaliadores já cadastrados ou especialistas externos — o link permite criar a conta ou recusar com justificativa
-                </p>
+
+                {invitationDeadline && (
+                    <div
+                        className={`nb-card-muted flex items-center gap-2 px-3 py-1.5 text-xs font-bold ${isPastInvitationDeadline ? 'bg-rose-200 text-neutral-950' : ''}`}
+                    >
+                        <CalendarClock className="size-3.5 shrink-0" />
+                        <span>
+                            Prazo da banca: {formatDateTime(invitationDeadline)}
+                            {isPastInvitationDeadline ? ' (expirado)' : ''}
+                        </span>
+                    </div>
+                )}
             </div>
 
             {canInvite && (
-                <form onSubmit={handleSubmit} className="nb-card-muted grid gap-3 p-4 sm:grid-cols-12">
-                    <div className="flex flex-col gap-1 sm:col-span-4">
-                        <label htmlFor="invite-evaluator-name" className="text-xs font-extrabold uppercase">
-                            Nome <span className="font-semibold normal-case opacity-60">(opcional)</span>
-                        </label>
-                        <input
-                            id="invite-evaluator-name"
-                            type="text"
-                            className="nb-input"
-                            value={form.data.name}
-                            onChange={(e) => form.setData('name', e.target.value)}
-                            placeholder="Ex.: Ana Paula"
-                        />
-                        {errors.name && <p className="text-xs font-bold text-rose-600">{errors.name}</p>}
-                    </div>
+                <div className="nb-card-muted flex flex-col gap-3 p-4">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <button
+                            type="button"
+                            onClick={() => setMode('registered')}
+                            className={`cursor-pointer rounded-md border-2 px-3 py-1.5 text-xs font-extrabold transition-all ${
+                                mode === 'registered'
+                                    ? 'border-black bg-amber-300 text-neutral-950 shadow-[2px_2px_0_0_#000]'
+                                    : 'border-black/25 bg-white hover:border-black dark:border-neutral-700 dark:bg-neutral-900'
+                            }`}
+                        >
+                            <span className="inline-flex items-center gap-1.5">
+                                <UserCheck className="size-3.5" />
+                                Avaliador cadastrado ({availableEvaluators.length})
+                            </span>
+                        </button>
 
-                    <div className="flex flex-col gap-1 sm:col-span-5">
-                        <label htmlFor="invite-evaluator-email" className="text-xs font-extrabold uppercase">
-                            E-mail do avaliador <span className="text-rose-600">*</span>
-                        </label>
-                        <input
-                            id="invite-evaluator-email"
-                            type="email"
-                            className="nb-input"
-                            value={form.data.email}
-                            onChange={(e) => form.setData('email', e.target.value)}
-                            placeholder="avaliador@empresa.com"
-                            required
-                        />
-                        {(errors.email || errors.invitation_email) && (
-                            <p className="text-xs font-bold text-rose-600">{errors.invitation_email ?? errors.email}</p>
-                        )}
-                    </div>
-
-                    <div className="flex flex-col gap-1 sm:col-span-3">
-                        <label htmlFor="invite-expires-days" className="text-xs font-extrabold uppercase">
-                            Validade (dias)
-                        </label>
-                        <input
-                            id="invite-expires-days"
-                            type="number"
-                            min={1}
-                            max={30}
-                            className="nb-input"
-                            value={form.data.expires_in_days}
-                            onChange={(e) => form.setData('expires_in_days', Number(e.target.value))}
-                        />
-                    </div>
-
-                    <div className="sm:col-span-12">
-                        <button type="submit" disabled={form.processing} className="nb-btn nb-btn-primary">
-                            <Send className="size-4" />
-                            {form.processing ? 'Enviando convite...' : 'Enviar convite por e-mail'}
+                        <button
+                            type="button"
+                            onClick={() => setMode('external')}
+                            className={`cursor-pointer rounded-md border-2 px-3 py-1.5 text-xs font-extrabold transition-all ${
+                                mode === 'external'
+                                    ? 'border-black bg-sky-300 text-neutral-950 shadow-[2px_2px_0_0_#000]'
+                                    : 'border-black/25 bg-white hover:border-black dark:border-neutral-700 dark:bg-neutral-900'
+                            }`}
+                        >
+                            <span className="inline-flex items-center gap-1.5">
+                                <UserPlus className="size-3.5" />
+                                Avaliador externo (por e-mail)
+                            </span>
                         </button>
                     </div>
-                </form>
+
+                    <form onSubmit={handleSubmit} className="grid gap-3 sm:grid-cols-12">
+                        {mode === 'registered' ? (
+                            <div className="flex flex-col gap-1 sm:col-span-9">
+                                <label htmlFor="invite-evaluator-select" className="text-xs font-extrabold uppercase">
+                                    Selecionar avaliador <span className="text-rose-600">*</span>
+                                </label>
+                                {availableEvaluators.length === 0 ? (
+                                    <p className="rounded-md border-2 border-dashed border-black/30 px-3 py-2 text-xs font-semibold opacity-75">
+                                        Todos os avaliadores cadastrados já estão confirmados ou com convite pendente - use a aba "Avaliador externo"
+                                        para convidar por e-mail
+                                    </p>
+                                ) : (
+                                    <select
+                                        id="invite-evaluator-select"
+                                        className="nb-input"
+                                        value={form.data.evaluator_id}
+                                        onChange={(e) => form.setData('evaluator_id', e.target.value)}
+                                        required
+                                    >
+                                        <option value="">Escolha um avaliador cadastrado...</option>
+                                        {availableEvaluators.map((evaluator) => (
+                                            <option key={evaluator.id} value={evaluator.id}>
+                                                {evaluator.name} ({evaluator.email})
+                                            </option>
+                                        ))}
+                                    </select>
+                                )}
+                                {(errors.evaluator_id || errors.invitation_email) && (
+                                    <p className="text-xs font-bold text-rose-600">{errors.invitation_email ?? errors.evaluator_id}</p>
+                                )}
+                            </div>
+                        ) : (
+                            <>
+                                <div className="flex flex-col gap-1 sm:col-span-4">
+                                    <label htmlFor="invite-evaluator-name" className="text-xs font-extrabold uppercase">
+                                        Nome <span className="font-semibold normal-case opacity-60">(opcional)</span>
+                                    </label>
+                                    <input
+                                        id="invite-evaluator-name"
+                                        type="text"
+                                        className="nb-input"
+                                        value={form.data.name}
+                                        onChange={(e) => form.setData('name', e.target.value)}
+                                        placeholder="Ex.: Ana Paula"
+                                    />
+                                    {errors.name && <p className="text-xs font-bold text-rose-600">{errors.name}</p>}
+                                </div>
+
+                                <div className="flex flex-col gap-1 sm:col-span-5">
+                                    <label htmlFor="invite-evaluator-email" className="text-xs font-extrabold uppercase">
+                                        E-mail do avaliador <span className="text-rose-600">*</span>
+                                    </label>
+                                    <input
+                                        id="invite-evaluator-email"
+                                        type="email"
+                                        className="nb-input"
+                                        value={form.data.email}
+                                        onChange={(e) => form.setData('email', e.target.value)}
+                                        placeholder="avaliador@empresa.com"
+                                        required
+                                    />
+                                    {(errors.email || errors.invitation_email) && (
+                                        <p className="text-xs font-bold text-rose-600">{errors.invitation_email ?? errors.email}</p>
+                                    )}
+                                </div>
+                            </>
+                        )}
+
+                        <div className="flex flex-col gap-1 sm:col-span-3">
+                            <label htmlFor="invite-expires-days" className="text-xs font-extrabold uppercase">
+                                Validade (dias)
+                            </label>
+                            <input
+                                id="invite-expires-days"
+                                type="number"
+                                min={1}
+                                max={30}
+                                className="nb-input"
+                                value={form.data.expires_in_days}
+                                onChange={(e) => form.setData('expires_in_days', e.target.value)}
+                                placeholder={invitationDeadline ? 'Prazo da banca' : '7 (padrão)'}
+                            />
+                        </div>
+
+                        <div className="sm:col-span-12">
+                            <button
+                                type="submit"
+                                disabled={form.processing || (mode === 'registered' && availableEvaluators.length === 0)}
+                                className="nb-btn nb-btn-primary"
+                            >
+                                <Send className="size-4" />
+                                {form.processing ? 'Enviando convite...' : 'Enviar convite'}
+                            </button>
+                        </div>
+                    </form>
+                </div>
             )}
 
             {invitations.length === 0 ? (

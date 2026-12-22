@@ -23,6 +23,23 @@ final readonly class TransitionChallengeStatusAction
             throw ChallengeException::invalidStatusTransition($challenge->status, $targetStatus);
         }
 
+        if ($challenge->status === ChallengeStatus::DRAFT && $targetStatus === ChallengeStatus::OPEN) {
+            $pendingInvitations = $challenge->activePendingInvitationsCount();
+
+            if ($pendingInvitations > 0) {
+                throw ChallengeException::pendingInvitationsBlockOpening($pendingInvitations);
+            }
+
+            $confirmedEvaluators = $challenge->evaluators()->count();
+
+            if ($confirmedEvaluators < $challenge->evaluators_per_submission) {
+                throw ChallengeException::insufficientConfirmedEvaluatorsToOpen(
+                    $confirmedEvaluators,
+                    $challenge->evaluators_per_submission,
+                );
+            }
+        }
+
         $attributes = ['status' => $targetStatus];
 
         if ($targetStatus === ChallengeStatus::CLOSED && $challenge->closed_at === null) {

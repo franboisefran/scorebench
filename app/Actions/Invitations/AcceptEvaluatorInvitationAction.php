@@ -31,54 +31,81 @@ final readonly class AcceptEvaluatorInvitationAction
                 ->lockForUpdate()
                 ->first();
 
-            if ($invitation === null || ! $invitation->isPending()) {
-                throw InvitationException::invalidOrExpired();
-            }
-
-            if ($invitation->challenge->status === ChallengeStatus::CLOSED) {
-                throw InvitationException::challengeClosed();
-            }
-
-            $user = User::query()->where('email', $invitation->email)->first();
-            $createdNewUser = false;
-
-            if ($user !== null) {
-                if (! $user->isEvaluator()) {
-                    throw InvitationException::userHasIncompatibleRole($user->role);
-                }
-            } else {
-                $cleanName = trim((string) $name);
-                $cleanPassword = (string) $password;
-
-                if ($cleanName === '' || $cleanPassword === '') {
-                    throw InvitationException::missingAccountDetails();
-                }
-
-                $user = new User([
-                    'name' => $cleanName,
-                    'email' => $invitation->email,
-                    'password' => $cleanPassword,
-                    'role' => UserRole::EVALUATOR,
-                ]);
-                $user->email_verified_at = now();
-                $user->save();
-
-                $createdNewUser = true;
-            }
-
-            $invitation->challenge->evaluators()->syncWithoutDetaching([$user->id]);
-
-            $invitation->update([
-                'status' => InvitationStatus::ACCEPTED,
-                'accepted_user_id' => $user->id,
-                'responded_at' => now(),
-            ]);
-
-            return [
-                'invitation' => $invitation->fresh(['challenge']),
-                'user' => $user,
-                'createdNewUser' => $createdNewUser,
-            ];
+            return $this->processAcceptance($invitation, $name, $password);
         });
+    }
+
+    /**
+     * @return array{invitation: EvaluatorInvitation, user: User, createdNewUser: bool}
+     */
+    public function executeForInvitation(EvaluatorInvitation $invitation): array
+    {
+        return DB::transaction(function () use ($invitation): array {
+            $locked = EvaluatorInvitation::query()
+                ->with('challenge')
+                ->whereKey($invitation->id)
+                ->lockForUpdate()
+                ->first();
+
+            return $this->processAcceptance($locked, null, null);
+        });
+    }
+
+    /**
+     * @return array{invitation: EvaluatorInvitation, user: User, createdNewUser: bool}
+     */
+    private function processAcceptance(
+        ?EvaluatorInvitation $invitation,
+        ?string $name,
+        ?string $password,
+    ): array {
+        if ($invitation === null || ! $invitation->isPending()) {
+            throw InvitationException::invalidOrExpired();
+        }
+
+        if ($invitation->challenge->status === ChallengeStatus::CLOSED) {
+            throw InvitationException::challengeClosed();
+        }
+
+        $user = User::query()->where('email', $invitation->email)->first();
+        $createdNewUser = false;
+
+        if ($user !== null) {
+            if (! $user->isEvaluator()) {
+                throw InvitationException::userHasIncompatibleRole($user->role);
+            }
+        } else {
+            $cleanName = trim((string) $name);
+            $cleanPassword = (string) $password;
+
+            if ($cleanName === '' || $cleanPassword === '') {
+                throw InvitationException::missingAccountDetails();
+            }
+
+            $user = new User([
+                'name' => $cleanName,
+                'email' => $invitation->email,
+                'password' => $cleanPassword,
+                'role' => UserRole::EVALUATOR,
+            ]);
+            $user->email_verified_at = now();
+            $user->save();
+
+            $createdNewUser = true;
+        }
+
+        $invitation->challenge->evaluators()->syncWithoutDetaching([$user->id]);
+
+        $invitation->update([
+            'status' => InvitationStatus::ACCEPTED,
+            'accepted_user_id' => $user->id,
+            'responded_at' => now(),
+        ]);
+
+        return [
+            'invitation' => $invitation->fresh(['challenge']),
+            'user' => $user,
+            'createdNewUser' => $createdNewUser,
+        ];
     }
 }

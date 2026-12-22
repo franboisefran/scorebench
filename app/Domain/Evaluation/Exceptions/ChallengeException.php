@@ -68,4 +68,18 @@ final class ChallengeException extends DomainException
     {
         return new self('Desafios encerrados não podem mais ser editados!');
     }
+
+    public static function pendingInvitationsBlockOpening(int $pendingCount): self
+    {
+        return new self(
+            "Ainda há {$pendingCount} convite(s) pendente(s) aguardando resposta da banca. Aguarde a resposta, o vencimento do prazo ou cancele os convites pendentes antes de abrir o desafio."
+        );
+    }
+
+    public static function insufficientConfirmedEvaluatorsToOpen(int $confirmed, int $required): self
+    {
+        return new self(
+            "A banca precisa de pelo menos {$required} avaliador(es) confirmado(s) para abrir o desafio (atualmente há {$confirmed})."
+        );
+    }
 }

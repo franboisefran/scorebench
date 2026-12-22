@@ -30,13 +30,14 @@ it('enforces challenge permissions by role and status', function (): void {
 
     expect($assignedEvaluator->can('create', Challenge::class))->toBeFalse()
         ->and($assignedEvaluator->can('allocate', $open))->toBeFalse()
-        ->and($assignedEvaluator->can('view', $draft))->toBeFalse()
+        ->and($assignedEvaluator->can('view', $draft))->toBeTrue()
         ->and($assignedEvaluator->can('view', $open))->toBeTrue()
         ->and($assignedEvaluator->can('viewRanking', $open))->toBeFalse()
         ->and($assignedEvaluator->can('viewRanking', $evaluating))->toBeTrue()
         ->and($assignedEvaluator->can('viewRanking', $closed))->toBeTrue();
 
-    expect($otherEvaluator->can('view', $open))->toBeFalse()
+    expect($otherEvaluator->can('view', $draft))->toBeFalse()
+        ->and($otherEvaluator->can('view', $open))->toBeFalse()
         ->and($otherEvaluator->can('viewRanking', $closed))->toBeFalse();
 
     expect($candidate->can('create', Challenge::class))->toBeFalse()

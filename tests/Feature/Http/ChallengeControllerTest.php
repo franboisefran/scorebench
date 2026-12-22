@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 use App\Enums\ChallengeStatus;
+use App\Mail\EvaluatorInvitationMail;
 use App\Models\Challenge;
 use App\Models\User;
+use Illuminate\Support\Facades\Mail;
 use Inertia\Testing\AssertableInertia as Assert;
 
 it('lists challenges according to user role', function (): void {
@@ -44,7 +46,9 @@ it('lists challenges according to user role', function (): void {
             ->has('challenges', 2));
 });
 
-it('allows admin to create a challenge with validated formula and criteria', function (): void {
+it('allows admin to create a draft challenge with validated formula, criteria, and evaluator invitations', function (): void {
+    Mail::fake();
+
     $admin = User::factory()->admin()->create();
     $evaluators = User::factory()->evaluator()->count(2)->create();
 
@@ -53,20 +57,27 @@ it('allows admin to create a challenge with validated formula and criteria', fun
         'description' => 'Avaliação prática de sistemas concorrentes',
         'formula' => '(architecture * 0.6) + (tests * 0.4)',
         'evaluators_per_submission' => 2,
-        'status' => ChallengeStatus::OPEN->value,
+        'invitation_deadline' => now()->addDays(3)->format('Y-m-d\TH:i'),
         'criteria' => [
             ['name' => 'Arquitetura', 'key' => 'architecture', 'min_score' => 0, 'max_score' => 10, 'sort_order' => 1],
             ['name' => 'Testes', 'key' => 'tests', 'min_score' => 0, 'max_score' => 10, 'sort_order' => 2],
         ],
         'evaluator_ids' => $evaluators->pluck('id')->all(),
+        'external_invitations' => [
+            ['name' => 'Convidada Externa', 'email' => 'convidada@banca.dev'],
+        ],
     ]);
 
     $challenge = Challenge::where('slug', 'desafio-arquitetura-distribuida')->first();
 
     expect($challenge)->not->toBeNull()
-        ->and($challenge->status)->toBe(ChallengeStatus::OPEN)
+        ->and($challenge->status)->toBe(ChallengeStatus::DRAFT)
+        ->and($challenge->invitation_deadline)->not->toBeNull()
         ->and($challenge->criteria)->toHaveCount(2)
-        ->and($challenge->evaluators)->toHaveCount(2);
+        ->and($challenge->evaluators)->toHaveCount(0)
+        ->and($challenge->invitations)->toHaveCount(3);
+
+    Mail::assertSent(EvaluatorInvitationMail::class, 3);
 
     $response->assertRedirect(route('challenges.show', $challenge));
 });
@@ -136,14 +147,28 @@ it('enforces view authorization on challenge detail page', function (): void {
     $this->actingAs($unassignedEvaluator)->get(route('challenges.show', $open))->assertForbidden();
 });
 
-it('transitions challenge status along valid steps and rejects invalid transitions', function (): void {
+it('transitions challenge status along valid steps and enforces board readiness before opening', function (): void {
     $admin = User::factory()->admin()->create();
     $candidate = User::factory()->candidate()->create();
-    $challenge = Challenge::factory()->create(['status' => ChallengeStatus::DRAFT]);
+    $evaluators = User::factory()->evaluator()->count(2)->create();
+    $challenge = Challenge::factory()->create([
+        'status' => ChallengeStatus::DRAFT,
+        'evaluators_per_submission' => 2,
+    ]);
 
     $this->actingAs($candidate)
         ->patch(route('challenges.status.update', $challenge), ['status' => ChallengeStatus::OPEN->value])
         ->assertForbidden();
+
+    // Sem banca confirmada suficiente, não permite abrir
+    $this->actingAs($admin)
+        ->patch(route('challenges.status.update', $challenge), ['status' => ChallengeStatus::OPEN->value])
+        ->assertSessionHasErrors('status');
+
+    expect($challenge->fresh()->status)->toBe(ChallengeStatus::DRAFT);
+
+    // Com a banca mínima confirmada e sem convites pendentes, permite abrir
+    $challenge->evaluators()->attach($evaluators->pluck('id')->all());
 
     $this->actingAs($admin)
         ->patch(route('challenges.status.update', $challenge), ['status' => ChallengeStatus::OPEN->value])

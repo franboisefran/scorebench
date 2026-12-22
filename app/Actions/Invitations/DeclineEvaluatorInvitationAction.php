@@ -21,19 +21,36 @@ final readonly class DeclineEvaluatorInvitationAction
                 ->lockForUpdate()
                 ->first();
 
-            if ($invitation === null || ! $invitation->isPending()) {
-                throw InvitationException::invalidOrExpired();
-            }
-
-            $cleanReason = $reason !== null && trim($reason) !== '' ? trim($reason) : null;
-
-            $invitation->update([
-                'status' => InvitationStatus::DECLINED,
-                'decline_reason' => $cleanReason,
-                'responded_at' => now(),
-            ]);
-
-            return $invitation->fresh();
+            return $this->processDecline($invitation, $reason);
         });
+    }
+
+    public function executeForInvitation(EvaluatorInvitation $invitation, ?string $reason = null): EvaluatorInvitation
+    {
+        return DB::transaction(function () use ($invitation, $reason): EvaluatorInvitation {
+            $locked = EvaluatorInvitation::query()
+                ->whereKey($invitation->id)
+                ->lockForUpdate()
+                ->first();
+
+            return $this->processDecline($locked, $reason);
+        });
+    }
+
+    private function processDecline(?EvaluatorInvitation $invitation, ?string $reason): EvaluatorInvitation
+    {
+        if ($invitation === null || ! $invitation->isPending()) {
+            throw InvitationException::invalidOrExpired();
+        }
+
+        $cleanReason = $reason !== null && trim($reason) !== '' ? trim($reason) : null;
+
+        $invitation->update([
+            'status' => InvitationStatus::DECLINED,
+            'decline_reason' => $cleanReason,
+            'responded_at' => now(),
+        ]);
+
+        return $invitation->fresh();
     }
 }

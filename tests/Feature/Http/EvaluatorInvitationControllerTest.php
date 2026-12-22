@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\ChallengeStatus;
 use App\Enums\InvitationStatus;
 use App\Enums\UserRole;
 use App\Mail\EvaluatorInvitationMail;
@@ -207,4 +208,70 @@ it('allows admin to revoke a pending invitation and rejects expired or incompati
         'password' => 'StrongPass@123',
         'password_confirmation' => 'StrongPass@123',
     ])->assertSessionHasErrors('invitation');
+});
+
+it('allows registered evaluator to accept and decline invitations directly when authenticated and blocks opening while pending', function (): void {
+    Mail::fake();
+
+    $admin = User::factory()->admin()->create();
+    $evaluatorA = User::factory()->evaluator()->create();
+    $evaluatorB = User::factory()->evaluator()->create();
+
+    $deadline = now()->addDays(4)->startOfMinute();
+    $challenge = Challenge::factory()->create([
+        'status' => ChallengeStatus::DRAFT,
+        'evaluators_per_submission' => 1,
+        'invitation_deadline' => $deadline,
+    ]);
+
+    // Convida dois avaliadores cadastrados pelo ID
+    $this->actingAs($admin)
+        ->post(route('challenges.invitations.store', $challenge), [
+            'evaluator_id' => $evaluatorA->id,
+        ])
+        ->assertRedirect(route('challenges.show', $challenge));
+
+    $this->actingAs($admin)
+        ->post(route('challenges.invitations.store', $challenge), [
+            'evaluator_id' => $evaluatorB->id,
+        ])
+        ->assertRedirect(route('challenges.show', $challenge));
+
+    $inviteA = EvaluatorInvitation::where('email', strtolower($evaluatorA->email))->firstOrFail();
+    $inviteB = EvaluatorInvitation::where('email', strtolower($evaluatorB->email))->firstOrFail();
+
+    expect($inviteA->expires_at->equalTo($deadline))->toBeTrue();
+
+    // Avaliador A aceita pela plataforma
+    $this->actingAs($evaluatorA)
+        ->post(route('invitations.authenticated.accept', $inviteA))
+        ->assertRedirect();
+
+    expect($challenge->evaluators()->whereKey($evaluatorA->id)->exists())->toBeTrue();
+
+    // Mesmo com 1 confirmado, ainda existe o convite pendente de B -> bloqueia abertura
+    $this->actingAs($admin)
+        ->patch(route('challenges.status.update', $challenge), [
+            'status' => ChallengeStatus::OPEN->value,
+        ])
+        ->assertSessionHasErrors('status');
+
+    // Avaliador B recusa pela plataforma com justificativa
+    $this->actingAs($evaluatorB)
+        ->post(route('invitations.authenticated.decline', $inviteB), [
+            'decline_reason' => 'Agenda lotada',
+        ])
+        ->assertRedirect();
+
+    expect($inviteB->fresh()->status)->toBe(InvitationStatus::DECLINED)
+        ->and($inviteB->fresh()->decline_reason)->toBe('Agenda lotada');
+
+    // Agora sem convites pendentes e com mínimo confirmado -> permite abrir
+    $this->actingAs($admin)
+        ->patch(route('challenges.status.update', $challenge), [
+            'status' => ChallengeStatus::OPEN->value,
+        ])
+        ->assertRedirect(route('challenges.show', $challenge));
+
+    expect($challenge->fresh()->status)->toBe(ChallengeStatus::OPEN);
 });

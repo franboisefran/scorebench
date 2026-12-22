@@ -44,6 +44,21 @@ export interface ChallengeInvitationItem {
     created_at: string | null;
 }
 
+export interface EvaluatorPendingInvitation {
+    id: number;
+    expires_at: string;
+    inviter_name: string;
+    challenge: {
+        id: number;
+        title: string;
+        slug: string;
+        description: string | null;
+        track: string | null;
+        status: ChallengeStatus;
+        status_label: string;
+    };
+}
+
 export interface CriterionItem {
     id: number;
     name: string;
@@ -64,6 +79,7 @@ export interface ChallengeListItem {
     allowed_languages: string[];
     submission_format: SubmissionFormat;
     submission_deadline: string | null;
+    invitation_deadline: string | null;
     has_briefing: boolean;
     status: ChallengeStatus;
     status_label: string;
@@ -87,6 +103,9 @@ export interface ChallengeDetail {
     submission_format_label: string;
     submission_deadline: string | null;
     is_past_deadline: boolean;
+    invitation_deadline: string | null;
+    is_past_invitation_deadline: boolean;
+    pending_invitations_count: number;
     starter_url: string | null;
     briefing: FileAttachment | null;
     formula: string;
