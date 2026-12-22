@@ -12,11 +12,13 @@ use App\Domain\Evaluation\Exceptions\InvalidAllocationException;
 use App\Domain\Evaluation\Exceptions\InvalidFormulaException;
 use App\Enums\ChallengeDifficulty;
 use App\Enums\ChallengeStatus;
+use App\Enums\InvitationStatus;
 use App\Enums\SubmissionFormat;
 use App\Enums\UserRole;
 use App\Http\Requests\Challenges\StoreChallengeRequest;
 use App\Http\Requests\Challenges\UpdateChallengeRequest;
 use App\Models\Challenge;
+use App\Models\EvaluatorInvitation;
 use App\Models\Submission;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -257,6 +259,27 @@ class ChallengeController extends Controller
                 ]),
                 'evaluators' => $user->isAdmin()
                     ? $challenge->evaluators()->orderBy('name')->get(['users.id', 'users.name', 'users.email'])
+                    : [],
+                'invitations' => $user->isAdmin()
+                    ? $challenge->invitations()
+                        ->get()
+                        ->map(static function (EvaluatorInvitation $invitation): array {
+                            $isExpired = $invitation->status === InvitationStatus::PENDING && $invitation->isExpired();
+
+                            return [
+                                'id' => $invitation->id,
+                                'name' => $invitation->name,
+                                'email' => $invitation->email,
+                                'status' => $isExpired ? 'expired' : $invitation->status->value,
+                                'status_label' => $isExpired ? 'Expirado' : $invitation->status->label(),
+                                'decline_reason' => $invitation->decline_reason,
+                                'expires_at' => $invitation->expires_at->toIso8601String(),
+                                'responded_at' => $invitation->responded_at?->toIso8601String(),
+                                'created_at' => $invitation->created_at?->toIso8601String(),
+                            ];
+                        })
+                        ->values()
+                        ->all()
                     : [],
             ],
             'mySubmission' => $mySubmission ? [

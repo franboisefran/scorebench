@@ -96,4 +96,9 @@ class Challenge extends Model
     {
         return $this->hasMany(EvaluationAssignment::class);
     }
+
+    public function invitations(): HasMany
+    {
+        return $this->hasMany(EvaluatorInvitation::class)->latest('id');
+    }
 }

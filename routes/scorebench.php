@@ -7,6 +7,7 @@ use App\Http\Controllers\ChallengeController;
 use App\Http\Controllers\ChallengeRankingController;
 use App\Http\Controllers\ChallengeStatusController;
 use App\Http\Controllers\EvaluationAssignmentController;
+use App\Http\Controllers\EvaluatorInvitationController;
 use App\Http\Controllers\SubmissionCertificateController;
 use App\Http\Controllers\SubmissionController;
 use App\Http\Controllers\UserManagementController;
@@ -25,6 +26,12 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::post('challenges/{challenge:slug}/allocate', ChallengeAllocationController::class)->name('challenges.allocate');
     Route::get('challenges/{challenge:slug}/ranking', ChallengeRankingController::class)->name('challenges.ranking');
 
+    Route::post('challenges/{challenge:slug}/invitations', [EvaluatorInvitationController::class, 'store'])
+        ->middleware('throttle:invitations')
+        ->name('challenges.invitations.store');
+    Route::delete('challenges/{challenge:slug}/invitations/{invitation}', [EvaluatorInvitationController::class, 'revoke'])
+        ->name('challenges.invitations.revoke');
+
     Route::post('challenges/{challenge:slug}/submissions', [SubmissionController::class, 'store'])
         ->middleware('throttle:submissions')
         ->name('challenges.submissions.store');
@@ -39,6 +46,12 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::get('users', [UserManagementController::class, 'index'])->name('users.index');
     Route::post('users', [UserManagementController::class, 'store'])->name('users.store');
     Route::patch('users/{user}/role', [UserManagementController::class, 'updateRole'])->name('users.role.update');
+});
+
+Route::middleware('throttle:invitations')->group(function (): void {
+    Route::get('invitations/{token}', [EvaluatorInvitationController::class, 'show'])->name('invitations.show');
+    Route::post('invitations/{token}/accept', [EvaluatorInvitationController::class, 'accept'])->name('invitations.accept');
+    Route::post('invitations/{token}/decline', [EvaluatorInvitationController::class, 'decline'])->name('invitations.decline');
 });
 
 Route::middleware('throttle:certificate-verify')->group(function (): void {
