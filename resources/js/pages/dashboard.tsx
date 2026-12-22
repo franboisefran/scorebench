@@ -1,7 +1,8 @@
+import { PendingInvitationsPanel } from '@/components/scorebench/pending-invitations-panel';
 import { ChallengeStatusBadge } from '@/components/scorebench/status-badge';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem, type SharedData } from '@/types';
-import { type ChallengeStatus, type UserRole } from '@/types/scorebench';
+import { type ChallengeStatus, type EvaluatorPendingInvitation, type UserRole } from '@/types/scorebench';
 import { Head, Link, usePage } from '@inertiajs/react';
 import { ArrowRight, ClipboardCheck, Clock, FileText, Plus, Trophy } from 'lucide-react';
 
@@ -40,6 +41,7 @@ interface DashboardProps {
     stats: Record<string, number>;
     recentChallenges: DashboardChallengeItem[];
     pendingAssignments: DashboardPendingAssignment[];
+    pendingInvitations?: EvaluatorPendingInvitation[];
     mySubmissions: DashboardSubmissionItem[];
 }
 
@@ -57,7 +59,7 @@ function formatDateTime(iso: string): string {
     }).format(new Date(iso));
 }
 
-export default function Dashboard({ role, stats, recentChallenges, pendingAssignments, mySubmissions }: DashboardProps) {
+export default function Dashboard({ role, stats, recentChallenges, pendingAssignments, pendingInvitations = [], mySubmissions }: DashboardProps) {
     const { auth } = usePage<SharedData>().props;
     const roleLabel = auth.user?.role_label ?? role;
 
@@ -71,6 +73,7 @@ export default function Dashboard({ role, stats, recentChallenges, pendingAssign
               ]
             : role === 'evaluator'
               ? [
+                    { label: 'Convites pendentes', value: stats.pending_invitations ?? 0, accent: 'bg-amber-300', hint: 'aguardando resposta' },
                     { label: 'Avaliações pendentes', value: stats.pending_evaluations ?? 0, accent: 'bg-orange-300', hint: 'na sua fila' },
                     {
                         label: 'Avaliações concluídas',
@@ -78,7 +81,7 @@ export default function Dashboard({ role, stats, recentChallenges, pendingAssign
                         accent: 'bg-emerald-300',
                         hint: 'finalizadas',
                     },
-                    { label: 'Desafios vinculados', value: stats.linked_challenges ?? 0, accent: 'bg-sky-300', hint: 'em que você avalia' },
+                    { label: 'Desafios na banca', value: stats.linked_challenges ?? 0, accent: 'bg-sky-300', hint: 'confirmados' },
                 ]
               : [
                     { label: 'Desafios abertos', value: stats.open_challenges ?? 0, accent: 'bg-lime-300', hint: 'para participar' },
@@ -107,7 +110,7 @@ export default function Dashboard({ role, stats, recentChallenges, pendingAssign
                                 {role === 'admin'
                                     ? 'Gerencie desafios, distribua avaliadores e acompanhe o progresso das avaliações'
                                     : role === 'evaluator'
-                                      ? 'Acesse sua fila de avaliações pendentes e acompanhe os desafios da sua banca'
+                                      ? 'Responda a convites de banca, acompanhe seus desafios e acesse sua fila de avaliações'
                                       : 'Explore desafios abertos, acompanhe suas entregas e consulte os rankings encerrados'}
                             </p>
                         </div>
@@ -148,6 +151,9 @@ export default function Dashboard({ role, stats, recentChallenges, pendingAssign
                     ))}
                 </div>
 
+                {/* Convites pendentes do avaliador */}
+                <PendingInvitationsPanel invitations={pendingInvitations} />
+
                 <div className="grid gap-6 lg:grid-cols-12">
                     {/* Coluna principal: Desafios recentes */}
                     <section className="nb-card flex flex-col gap-4 p-5 lg:col-span-7">
@@ -170,7 +176,7 @@ export default function Dashboard({ role, stats, recentChallenges, pendingAssign
                                     <p className="text-sm font-extrabold">Nenhum desafio por aqui ainda</p>
                                     <p className="text-xs opacity-70">
                                         {role === 'admin'
-                                            ? 'Crie o primeiro desafio com critérios e fórmula para abrir a banca'
+                                            ? 'Crie o primeiro desafio com critérios e fórmula para formar a banca'
                                             : 'Assim que um desafio estiver disponível, ele aparecerá nesta lista'}
                                     </p>
                                 </div>

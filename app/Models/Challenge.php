@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Enums\ChallengeDifficulty;
 use App\Enums\ChallengeStatus;
+use App\Enums\InvitationStatus;
 use App\Enums\SubmissionFormat;
 use Database\Factories\ChallengeFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -32,6 +33,7 @@ class Challenge extends Model
         'allowed_languages',
         'submission_format',
         'submission_deadline',
+        'invitation_deadline',
         'starter_url',
         'briefing_path',
         'briefing_original_name',
@@ -52,6 +54,7 @@ class Challenge extends Model
             'allowed_languages' => 'array',
             'submission_format' => SubmissionFormat::class,
             'submission_deadline' => 'datetime',
+            'invitation_deadline' => 'datetime',
             'briefing_size' => 'integer',
             'evaluators_per_submission' => 'integer',
             'status' => ChallengeStatus::class,
@@ -67,6 +70,19 @@ class Challenge extends Model
     public function isPastDeadline(): bool
     {
         return $this->submission_deadline !== null && now()->greaterThan($this->submission_deadline);
+    }
+
+    public function isPastInvitationDeadline(): bool
+    {
+        return $this->invitation_deadline !== null && now()->greaterThan($this->invitation_deadline);
+    }
+
+    public function activePendingInvitationsCount(): int
+    {
+        return $this->invitations()
+            ->where('status', InvitationStatus::PENDING->value)
+            ->where('expires_at', '>', now())
+            ->count();
     }
 
     public function creator(): BelongsTo

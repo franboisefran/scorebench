@@ -32,6 +32,11 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::delete('challenges/{challenge:slug}/invitations/{invitation}', [EvaluatorInvitationController::class, 'revoke'])
         ->name('challenges.invitations.revoke');
 
+    Route::post('my-invitations/{invitation}/accept', [EvaluatorInvitationController::class, 'acceptAuthenticated'])
+        ->name('invitations.authenticated.accept');
+    Route::post('my-invitations/{invitation}/decline', [EvaluatorInvitationController::class, 'declineAuthenticated'])
+        ->name('invitations.authenticated.decline');
+
     Route::post('challenges/{challenge:slug}/submissions', [SubmissionController::class, 'store'])
         ->middleware('throttle:submissions')
         ->name('challenges.submissions.store');

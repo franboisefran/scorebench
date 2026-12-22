@@ -1,13 +1,15 @@
+import { PendingInvitationsPanel } from '@/components/scorebench/pending-invitations-panel';
 import { ChallengeStatusBadge } from '@/components/scorebench/status-badge';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
-import { type ChallengeListItem, type ChallengeStatus } from '@/types/scorebench';
+import { type ChallengeListItem, type ChallengeStatus, type EvaluatorPendingInvitation } from '@/types/scorebench';
 import { Head, Link } from '@inertiajs/react';
 import { ArrowRight, CalendarClock, FileText, ListChecks, Paperclip, Plus, Trophy, Users } from 'lucide-react';
 import { useState } from 'react';
 
 interface ChallengesIndexProps {
     challenges: ChallengeListItem[];
+    pendingInvitations?: EvaluatorPendingInvitation[];
     canCreate: boolean;
 }
 
@@ -44,7 +46,7 @@ function formatDeadline(iso: string): string {
     }).format(new Date(iso));
 }
 
-export default function ChallengesIndex({ challenges, canCreate }: ChallengesIndexProps) {
+export default function ChallengesIndex({ challenges, pendingInvitations = [], canCreate }: ChallengesIndexProps) {
     const [statusFilter, setStatusFilter] = useState<'all' | ChallengeStatus>('all');
 
     const availableFilters = STATUS_FILTER_OPTIONS.filter(
@@ -80,6 +82,9 @@ export default function ChallengesIndex({ challenges, canCreate }: ChallengesInd
                     </div>
                 </div>
 
+                {/* Convites pendentes para o avaliador */}
+                <PendingInvitationsPanel invitations={pendingInvitations} />
+
                 {/* Filtros por status */}
                 {challenges.length > 0 && availableFilters.length > 2 && (
                     <div className="flex flex-wrap items-center gap-2">
@@ -109,8 +114,8 @@ export default function ChallengesIndex({ challenges, canCreate }: ChallengesInd
                             <h2 className="text-lg font-black">Nenhum desafio disponível</h2>
                             <p className="max-w-md text-sm opacity-75">
                                 {canCreate
-                                    ? 'Crie o primeiro desafio definindo os critérios, a fórmula de cálculo e a banca de avaliadores.'
-                                    : 'Ainda não há desafios visíveis para o seu perfil neste momento.'}
+                                    ? 'Crie o primeiro desafio definindo os critérios, a fórmula de cálculo e os convites da banca.'
+                                    : 'Ainda não há desafios confirmados para o seu perfil neste momento.'}
                             </p>
                         </div>
                         {canCreate && (

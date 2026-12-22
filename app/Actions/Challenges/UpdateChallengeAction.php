@@ -11,7 +11,6 @@ use App\Domain\Evaluation\Services\FormulaEngine;
 use App\Enums\ChallengeDifficulty;
 use App\Enums\ChallengeStatus;
 use App\Enums\SubmissionFormat;
-use App\Enums\UserRole;
 use App\Models\Challenge;
 use App\Models\User;
 use Carbon\CarbonInterface;
@@ -25,7 +24,6 @@ final readonly class UpdateChallengeAction
 
     /**
      * @param  list<CriterionInput>|null  $criteria
-     * @param  list<int>  $evaluatorIds
      * @param  list<string>|null  $allowedLanguages
      */
     public function execute(
@@ -34,12 +32,12 @@ final readonly class UpdateChallengeAction
         string $title,
         ?string $description = null,
         int $evaluatorsPerSubmission = 2,
-        array $evaluatorIds = [],
         ?string $track = null,
         ?ChallengeDifficulty $difficulty = null,
         ?array $allowedLanguages = null,
         SubmissionFormat $submissionFormat = SubmissionFormat::BOTH,
         ?CarbonInterface $submissionDeadline = null,
+        ?CarbonInterface $invitationDeadline = null,
         ?string $starterUrl = null,
         ?string $formula = null,
         ?array $criteria = null,
@@ -88,18 +86,6 @@ final readonly class UpdateChallengeAction
             $this->formulaEngine->validate((string) $formula, $criterionKeys);
         }
 
-        $uniqueEvaluatorIds = array_values(array_unique($evaluatorIds));
-
-        if ($uniqueEvaluatorIds !== []) {
-            $validCount = User::whereIn('id', $uniqueEvaluatorIds)
-                ->where('role', UserRole::EVALUATOR->value)
-                ->count();
-
-            if ($validCount !== count($uniqueEvaluatorIds)) {
-                throw ChallengeException::invalidEvaluators();
-            }
-        }
-
         return DB::transaction(function () use (
             $challenge,
             $title,
@@ -109,6 +95,7 @@ final readonly class UpdateChallengeAction
             $allowedLanguages,
             $submissionFormat,
             $submissionDeadline,
+            $invitationDeadline,
             $starterUrl,
             $evaluatorsPerSubmission,
             $canEditStructure,
@@ -118,7 +105,6 @@ final readonly class UpdateChallengeAction
             $briefingOriginalName,
             $briefingSize,
             $removeBriefing,
-            $uniqueEvaluatorIds,
         ): Challenge {
             $attributes = [
                 'title' => $title,
@@ -128,6 +114,7 @@ final readonly class UpdateChallengeAction
                 'allowed_languages' => $allowedLanguages ?: null,
                 'submission_format' => $submissionFormat,
                 'submission_deadline' => $submissionDeadline,
+                'invitation_deadline' => $invitationDeadline,
                 'starter_url' => $starterUrl,
                 'evaluators_per_submission' => $evaluatorsPerSubmission,
             ];
@@ -161,8 +148,6 @@ final readonly class UpdateChallengeAction
                     ]);
                 }
             }
-
-            $challenge->evaluators()->sync($uniqueEvaluatorIds);
 
             return $challenge->fresh(['criteria', 'evaluators']);
         });

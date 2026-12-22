@@ -11,6 +11,7 @@ use App\Mail\EvaluatorInvitationMail;
 use App\Models\Challenge;
 use App\Models\EvaluatorInvitation;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
@@ -21,7 +22,8 @@ final readonly class InviteEvaluatorAction
         Challenge $challenge,
         string $email,
         ?string $name = null,
-        int $expiresInDays = 7,
+        ?int $expiresInDays = null,
+        ?CarbonInterface $expiresAt = null,
     ): EvaluatorInvitation {
         if (! $inviter->isAdmin()) {
             throw InvitationException::onlyAdminCanInvite();
@@ -30,6 +32,8 @@ final readonly class InviteEvaluatorAction
         if ($challenge->status === ChallengeStatus::CLOSED) {
             throw InvitationException::challengeClosed();
         }
+
+        $resolvedExpiresAt = $this->resolveExpiration($challenge, $expiresAt, $expiresInDays);
 
         $normalizedEmail = Str::lower(trim($email));
         $normalizedName = $name !== null && trim($name) !== '' ? trim($name) : null;
@@ -67,11 +71,37 @@ final readonly class InviteEvaluatorAction
             'email' => $normalizedEmail,
             'token_hash' => $tokenHash,
             'status' => InvitationStatus::PENDING,
-            'expires_at' => now()->addDays(max(1, min(30, $expiresInDays))),
+            'expires_at' => $resolvedExpiresAt,
         ]);
 
         Mail::to($normalizedEmail)->send(new EvaluatorInvitationMail($invitation, $plainToken));
 
         return $invitation->fresh(['challenge', 'inviter']);
+    }
+
+    private function resolveExpiration(
+        Challenge $challenge,
+        ?CarbonInterface $explicitExpiresAt,
+        ?int $expiresInDays,
+    ): CarbonInterface {
+        if ($explicitExpiresAt !== null) {
+            if (now()->greaterThanOrEqualTo($explicitExpiresAt)) {
+                throw InvitationException::invitationDeadlinePassed();
+            }
+
+            return $explicitExpiresAt;
+        }
+
+        if ($expiresInDays === null && $challenge->invitation_deadline !== null) {
+            if ($challenge->isPastInvitationDeadline()) {
+                throw InvitationException::invitationDeadlinePassed();
+            }
+
+            return $challenge->invitation_deadline;
+        }
+
+        $days = max(1, min(30, $expiresInDays ?? 7));
+
+        return now()->addDays($days);
     }
 }

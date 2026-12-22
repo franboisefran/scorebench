@@ -21,14 +21,14 @@ class ChallengePolicy
             return true;
         }
 
-        if ($challenge->status === ChallengeStatus::DRAFT) {
-            return false;
-        }
-
         if ($user->isEvaluator()) {
             return $challenge->evaluators()
                 ->whereKey($user->id)
                 ->exists();
+        }
+
+        if ($challenge->status === ChallengeStatus::DRAFT) {
+            return false;
         }
 
         return $user->isCandidate();

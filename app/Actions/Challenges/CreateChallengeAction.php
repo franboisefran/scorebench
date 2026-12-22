@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Challenges;
 
+use App\Actions\Invitations\InviteEvaluatorAction;
 use App\Domain\Evaluation\Data\CriterionInput;
 use App\Domain\Evaluation\Exceptions\ChallengeException;
 use App\Domain\Evaluation\Exceptions\InvalidAllocationException;
@@ -22,11 +23,13 @@ final readonly class CreateChallengeAction
 {
     public function __construct(
         private FormulaEngine $formulaEngine,
+        private InviteEvaluatorAction $inviteEvaluator,
     ) {}
 
     /**
      * @param  list<CriterionInput>  $criteria
      * @param  list<int>  $evaluatorIds
+     * @param  list<array{name: ?string, email: string}>  $externalInvitations
      * @param  list<string>|null  $allowedLanguages
      */
     public function execute(
@@ -36,13 +39,14 @@ final readonly class CreateChallengeAction
         array $criteria,
         ?string $description = null,
         int $evaluatorsPerSubmission = 2,
-        ChallengeStatus $status = ChallengeStatus::DRAFT,
         array $evaluatorIds = [],
+        array $externalInvitations = [],
         ?string $track = null,
         ?ChallengeDifficulty $difficulty = null,
         ?array $allowedLanguages = null,
         SubmissionFormat $submissionFormat = SubmissionFormat::BOTH,
         ?CarbonInterface $submissionDeadline = null,
+        ?CarbonInterface $invitationDeadline = null,
         ?string $starterUrl = null,
         ?string $briefingPath = null,
         ?string $briefingOriginalName = null,
@@ -81,13 +85,15 @@ final readonly class CreateChallengeAction
         $this->formulaEngine->validate($formula, $criterionKeys);
 
         $uniqueEvaluatorIds = array_values(array_unique($evaluatorIds));
+        $selectedEvaluators = collect();
 
         if ($uniqueEvaluatorIds !== []) {
-            $validCount = User::whereIn('id', $uniqueEvaluatorIds)
+            $selectedEvaluators = User::query()
+                ->whereIn('id', $uniqueEvaluatorIds)
                 ->where('role', UserRole::EVALUATOR->value)
-                ->count();
+                ->get(['id', 'name', 'email']);
 
-            if ($validCount !== count($uniqueEvaluatorIds)) {
+            if ($selectedEvaluators->count() !== count($uniqueEvaluatorIds)) {
                 throw ChallengeException::invalidEvaluators();
             }
         }
@@ -101,15 +107,16 @@ final readonly class CreateChallengeAction
             $allowedLanguages,
             $submissionFormat,
             $submissionDeadline,
+            $invitationDeadline,
             $starterUrl,
             $briefingPath,
             $briefingOriginalName,
             $briefingSize,
             $formula,
             $evaluatorsPerSubmission,
-            $status,
             $criteria,
-            $uniqueEvaluatorIds,
+            $selectedEvaluators,
+            $externalInvitations,
         ): Challenge {
             $challenge = Challenge::create([
                 'created_by' => $creator->id,
@@ -121,13 +128,14 @@ final readonly class CreateChallengeAction
                 'allowed_languages' => $allowedLanguages ?: null,
                 'submission_format' => $submissionFormat,
                 'submission_deadline' => $submissionDeadline,
+                'invitation_deadline' => $invitationDeadline,
                 'starter_url' => $starterUrl,
                 'briefing_path' => $briefingPath,
                 'briefing_original_name' => $briefingOriginalName,
                 'briefing_size' => $briefingSize,
                 'formula' => $formula,
                 'evaluators_per_submission' => $evaluatorsPerSubmission,
-                'status' => $status,
+                'status' => ChallengeStatus::DRAFT,
             ]);
 
             foreach ($criteria as $index => $criterion) {
@@ -140,11 +148,38 @@ final readonly class CreateChallengeAction
                 ]);
             }
 
-            if ($uniqueEvaluatorIds !== []) {
-                $challenge->evaluators()->attach($uniqueEvaluatorIds);
+            $invitedEmails = [];
+
+            foreach ($selectedEvaluators as $evaluator) {
+                $emailKey = Str::lower(trim($evaluator->email));
+                $invitedEmails[$emailKey] = true;
+
+                $this->inviteEvaluator->execute(
+                    inviter: $creator,
+                    challenge: $challenge,
+                    email: $evaluator->email,
+                    name: $evaluator->name,
+                );
             }
 
-            return $challenge->fresh(['criteria', 'evaluators']);
+            foreach ($externalInvitations as $external) {
+                $emailKey = Str::lower(trim($external['email']));
+
+                if ($emailKey === '' || isset($invitedEmails[$emailKey])) {
+                    continue;
+                }
+
+                $invitedEmails[$emailKey] = true;
+
+                $this->inviteEvaluator->execute(
+                    inviter: $creator,
+                    challenge: $challenge,
+                    email: $emailKey,
+                    name: $external['name'] ?? null,
+                );
+            }
+
+            return $challenge->fresh(['criteria', 'evaluators', 'invitations']);
         });
     }
 

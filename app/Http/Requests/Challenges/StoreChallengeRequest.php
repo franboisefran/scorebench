@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Requests\Challenges;
 
 use App\Enums\ChallengeDifficulty;
-use App\Enums\ChallengeStatus;
 use App\Enums\SubmissionFormat;
 use App\Models\Challenge;
 use Illuminate\Foundation\Http\FormRequest;
@@ -20,13 +19,36 @@ class StoreChallengeRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        $merged = [];
+
         if (is_array($this->input('allowed_languages'))) {
-            $languages = array_values(array_unique(array_filter(
+            $merged['allowed_languages'] = array_values(array_unique(array_filter(
                 array_map(static fn (mixed $item): string => trim((string) $item), $this->input('allowed_languages')),
                 static fn (string $item): bool => $item !== '',
             )));
+        }
 
-            $this->merge(['allowed_languages' => $languages]);
+        if (is_array($this->input('external_invitations'))) {
+            $merged['external_invitations'] = array_values(array_filter(
+                array_map(static function (mixed $item): array {
+                    if (! is_array($item)) {
+                        return ['name' => null, 'email' => ''];
+                    }
+
+                    $name = isset($item['name']) ? trim((string) $item['name']) : '';
+                    $email = isset($item['email']) ? trim((string) $item['email']) : '';
+
+                    return [
+                        'name' => $name !== '' ? $name : null,
+                        'email' => $email,
+                    ];
+                }, $this->input('external_invitations')),
+                static fn (array $item): bool => $item['email'] !== '' || $item['name'] !== null,
+            ));
+        }
+
+        if ($merged !== []) {
+            $this->merge($merged);
         }
     }
 
@@ -44,6 +66,7 @@ class StoreChallengeRequest extends FormRequest
             'allowed_languages.*' => ['string', 'max:40'],
             'submission_format' => ['sometimes', Rule::enum(SubmissionFormat::class)],
             'submission_deadline' => ['nullable', 'date', 'after:now'],
+            'invitation_deadline' => ['nullable', 'date', 'after:now'],
             'starter_url' => ['nullable', 'url:http,https', 'max:2048'],
             'briefing' => [
                 'nullable',
@@ -54,7 +77,6 @@ class StoreChallengeRequest extends FormRequest
             ],
             'formula' => ['required', 'string', 'max:500'],
             'evaluators_per_submission' => ['required', 'integer', 'min:1', 'max:20'],
-            'status' => ['sometimes', Rule::in([ChallengeStatus::DRAFT->value, ChallengeStatus::OPEN->value])],
             'criteria' => ['required', 'array', 'min:1'],
             'criteria.*.name' => ['required', 'string', 'max:120'],
             'criteria.*.key' => ['required', 'string', 'max:64', 'regex:/^[a-zA-Z_][a-zA-Z0-9_]*$/'],
@@ -63,6 +85,9 @@ class StoreChallengeRequest extends FormRequest
             'criteria.*.sort_order' => ['nullable', 'integer', 'min:0'],
             'evaluator_ids' => ['sometimes', 'array'],
             'evaluator_ids.*' => ['integer', 'exists:users,id'],
+            'external_invitations' => ['sometimes', 'array', 'max:30'],
+            'external_invitations.*.name' => ['nullable', 'string', 'max:255'],
+            'external_invitations.*.email' => ['required', 'string', 'email', 'max:255'],
         ];
     }
 }

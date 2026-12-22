@@ -5,17 +5,18 @@ import { ChallengeMetricsGrid } from '@/components/scorebench/challenge-show/cha
 import { ChallengeSubmissionPanel } from '@/components/scorebench/challenge-show/challenge-submission-panel';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
-import { type ChallengeDetail, type ChallengePermissions, type SubmissionSummary } from '@/types/scorebench';
+import { type ChallengeDetail, type ChallengePermissions, type EvaluatorSummary, type SubmissionSummary } from '@/types/scorebench';
 import { Head } from '@inertiajs/react';
 import { ListOrdered, Users } from 'lucide-react';
 
 interface ChallengeShowProps {
     challenge: ChallengeDetail;
+    availableEvaluators: EvaluatorSummary[];
     mySubmission: SubmissionSummary | null;
     permissions: ChallengePermissions;
 }
 
-export default function ChallengesShow({ challenge, mySubmission, permissions }: ChallengeShowProps) {
+export default function ChallengesShow({ challenge, availableEvaluators, mySubmission, permissions }: ChallengeShowProps) {
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Desafios', href: '/challenges' },
         { title: challenge.title, href: `/challenges/${challenge.slug}` },
@@ -35,7 +36,14 @@ export default function ChallengesShow({ challenge, mySubmission, permissions }:
                     assignmentsCount={challenge.assignments_count}
                 />
 
-                <ChallengeAdminControls slug={challenge.slug} status={challenge.status} permissions={permissions} />
+                <ChallengeAdminControls
+                    slug={challenge.slug}
+                    status={challenge.status}
+                    evaluatorsCount={challenge.evaluators_count}
+                    evaluatorsPerSubmission={challenge.evaluators_per_submission}
+                    pendingInvitationsCount={challenge.pending_invitations_count}
+                    permissions={permissions}
+                />
 
                 <div className="grid gap-6 lg:grid-cols-12">
                     <section className="nb-card flex flex-col gap-4 p-5 lg:col-span-7">
@@ -80,29 +88,37 @@ export default function ChallengesShow({ challenge, mySubmission, permissions }:
                     </section>
 
                     <div className="flex flex-col gap-6 lg:col-span-5">
-                        {challenge.evaluators.length > 0 && (
+                        {permissions.canUpdate && (
                             <section className="nb-card flex flex-col gap-3 p-5">
                                 <div className="flex items-center justify-between gap-2">
                                     <div className="flex items-center gap-2">
                                         <Users className="size-4" />
-                                        <h2 className="text-base font-black uppercase">Avaliadores vinculados</h2>
+                                        <h2 className="text-base font-black uppercase">Banca confirmada</h2>
                                     </div>
-                                    <span className="font-mono text-xs font-bold opacity-65">{challenge.evaluators.length}</span>
+                                    <span className="font-mono text-xs font-bold opacity-65">
+                                        {challenge.evaluators.length} / {challenge.evaluators_per_submission}
+                                    </span>
                                 </div>
 
-                                <ul className="flex flex-col gap-2.5">
-                                    {challenge.evaluators.map((evaluator) => (
-                                        <li key={evaluator.id} className="nb-card-muted flex items-center gap-3 px-3.5 py-2.5">
-                                            <div className="flex size-8 shrink-0 items-center justify-center rounded-sm border-2 border-black bg-sky-200 font-mono text-xs font-black text-neutral-950">
-                                                {evaluator.name.slice(0, 1).toUpperCase()}
-                                            </div>
-                                            <div className="min-w-0">
-                                                <p className="truncate text-sm font-black">{evaluator.name}</p>
-                                                <p className="mt-0.5 truncate text-xs font-semibold opacity-75">{evaluator.email}</p>
-                                            </div>
-                                        </li>
-                                    ))}
-                                </ul>
+                                {challenge.evaluators.length === 0 ? (
+                                    <p className="rounded-md border-2 border-dashed border-black/30 px-3 py-4 text-center text-xs font-semibold opacity-70">
+                                        Nenhum avaliador confirmou participação ainda - envie ou aguarde a resposta dos convites abaixo
+                                    </p>
+                                ) : (
+                                    <ul className="flex flex-col gap-2.5">
+                                        {challenge.evaluators.map((evaluator) => (
+                                            <li key={evaluator.id} className="nb-card-muted flex items-center gap-3 px-3.5 py-2.5">
+                                                <div className="flex size-8 shrink-0 items-center justify-center rounded-sm border-2 border-black bg-emerald-200 font-mono text-xs font-black text-neutral-950">
+                                                    {evaluator.name.slice(0, 1).toUpperCase()}
+                                                </div>
+                                                <div className="min-w-0">
+                                                    <p className="truncate text-sm font-black">{evaluator.name}</p>
+                                                    <p className="mt-0.5 truncate text-xs font-semibold opacity-75">{evaluator.email}</p>
+                                                </div>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
                             </section>
                         )}
 
@@ -114,6 +130,9 @@ export default function ChallengesShow({ challenge, mySubmission, permissions }:
                     <ChallengeInvitationsPanel
                         challengeSlug={challenge.slug}
                         challengeStatus={challenge.status}
+                        invitationDeadline={challenge.invitation_deadline}
+                        isPastInvitationDeadline={challenge.is_past_invitation_deadline}
+                        availableEvaluators={availableEvaluators}
                         invitations={challenge.invitations}
                     />
                 )}

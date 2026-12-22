@@ -51,6 +51,7 @@ class UpdateChallengeRequest extends FormRequest
             'allowed_languages.*' => ['string', 'max:40'],
             'submission_format' => ['required', Rule::enum(SubmissionFormat::class)],
             'submission_deadline' => ['nullable', 'date'],
+            'invitation_deadline' => ['nullable', 'date'],
             'starter_url' => ['nullable', 'url:http,https', 'max:2048'],
             'briefing' => [
                 'nullable',
@@ -61,8 +62,6 @@ class UpdateChallengeRequest extends FormRequest
             ],
             'remove_briefing' => ['sometimes', 'boolean'],
             'evaluators_per_submission' => ['required', 'integer', 'min:1', 'max:20'],
-            'evaluator_ids' => ['sometimes', 'array'],
-            'evaluator_ids.*' => ['integer', 'exists:users,id'],
         ];
 
         if ($isDraft) {

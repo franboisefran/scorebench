@@ -10,6 +10,7 @@ use App\Domain\Evaluation\Data\CriterionInput;
 use App\Domain\Evaluation\Exceptions\ChallengeException;
 use App\Domain\Evaluation\Exceptions\InvalidAllocationException;
 use App\Domain\Evaluation\Exceptions\InvalidFormulaException;
+use App\Domain\Evaluation\Exceptions\InvitationException;
 use App\Enums\ChallengeDifficulty;
 use App\Enums\ChallengeStatus;
 use App\Enums\InvitationStatus;
@@ -26,6 +27,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -44,8 +46,7 @@ class ChallengeController extends Controller
             ->latest('id');
 
         if ($user->isEvaluator()) {
-            $query->where('status', '!=', ChallengeStatus::DRAFT->value)
-                ->whereHas('evaluators', static fn ($q) => $q->whereKey($user->id));
+            $query->whereHas('evaluators', static fn ($q) => $q->whereKey($user->id));
         } elseif ($user->isCandidate()) {
             $query->where('status', '!=', ChallengeStatus::DRAFT->value);
         }
@@ -61,6 +62,7 @@ class ChallengeController extends Controller
             'allowed_languages' => $challenge->allowed_languages ?? [],
             'submission_format' => ($challenge->submission_format ?? SubmissionFormat::BOTH)->value,
             'submission_deadline' => $challenge->submission_deadline?->toIso8601String(),
+            'invitation_deadline' => $challenge->invitation_deadline?->toIso8601String(),
             'has_briefing' => $challenge->hasBriefing(),
             'status' => $challenge->status->value,
             'status_label' => $challenge->status->label(),
@@ -71,8 +73,38 @@ class ChallengeController extends Controller
             'created_at' => $challenge->created_at?->toIso8601String(),
         ]);
 
+        $pendingInvitations = [];
+
+        if ($user->isEvaluator()) {
+            $pendingInvitations = EvaluatorInvitation::query()
+                ->with(['challenge:id,title,slug,description,track,status', 'inviter:id,name'])
+                ->whereRaw('LOWER(email) = ?', [Str::lower($user->email)])
+                ->where('status', InvitationStatus::PENDING->value)
+                ->where('expires_at', '>', now())
+                ->whereHas('challenge', static fn ($q) => $q->where('status', '!=', ChallengeStatus::CLOSED->value))
+                ->latest('id')
+                ->get()
+                ->map(static fn (EvaluatorInvitation $invitation): array => [
+                    'id' => $invitation->id,
+                    'expires_at' => $invitation->expires_at->toIso8601String(),
+                    'inviter_name' => $invitation->inviter->name,
+                    'challenge' => [
+                        'id' => $invitation->challenge->id,
+                        'title' => $invitation->challenge->title,
+                        'slug' => $invitation->challenge->slug,
+                        'description' => $invitation->challenge->description,
+                        'track' => $invitation->challenge->track,
+                        'status' => $invitation->challenge->status->value,
+                        'status_label' => $invitation->challenge->status->label(),
+                    ],
+                ])
+                ->values()
+                ->all();
+        }
+
         return Inertia::render('challenges/index', [
             'challenges' => $challenges,
+            'pendingInvitations' => $pendingInvitations,
             'canCreate' => $user->can('create', Challenge::class),
         ]);
     }
@@ -88,10 +120,6 @@ class ChallengeController extends Controller
 
         return Inertia::render('challenges/create', [
             'evaluators' => $evaluators,
-            'availableStatuses' => [
-                ['value' => ChallengeStatus::DRAFT->value, 'label' => ChallengeStatus::DRAFT->label()],
-                ['value' => ChallengeStatus::OPEN->value, 'label' => ChallengeStatus::OPEN->label()],
-            ],
             'difficultyOptions' => array_map(
                 static fn (ChallengeDifficulty $difficulty): array => [
                     'value' => $difficulty->value,
@@ -130,11 +158,22 @@ class ChallengeController extends Controller
             $validated['evaluator_ids'] ?? [],
         ));
 
-        $status = $request->enum('status', ChallengeStatus::class) ?? ChallengeStatus::DRAFT;
+        /** @var list<array{name: ?string, email: string}> $externalInvitations */
+        $externalInvitations = array_values(array_map(
+            static fn (array $item): array => [
+                'name' => isset($item['name']) && trim((string) $item['name']) !== '' ? trim((string) $item['name']) : null,
+                'email' => (string) $item['email'],
+            ],
+            $validated['external_invitations'] ?? [],
+        ));
+
         $difficulty = $request->enum('difficulty', ChallengeDifficulty::class);
         $submissionFormat = $request->enum('submission_format', SubmissionFormat::class) ?? SubmissionFormat::BOTH;
         $submissionDeadline = ! empty($validated['submission_deadline'])
             ? Carbon::parse((string) $validated['submission_deadline'])
+            : null;
+        $invitationDeadline = ! empty($validated['invitation_deadline'])
+            ? Carbon::parse((string) $validated['invitation_deadline'])
             : null;
 
         $briefingPath = null;
@@ -156,13 +195,14 @@ class ChallengeController extends Controller
                 criteria: $criteria,
                 description: $validated['description'] ?? null,
                 evaluatorsPerSubmission: (int) $validated['evaluators_per_submission'],
-                status: $status,
                 evaluatorIds: $evaluatorIds,
+                externalInvitations: $externalInvitations,
                 track: $validated['track'] ?? null,
                 difficulty: $difficulty,
                 allowedLanguages: $validated['allowed_languages'] ?? null,
                 submissionFormat: $submissionFormat,
                 submissionDeadline: $submissionDeadline,
+                invitationDeadline: $invitationDeadline,
                 starterUrl: $validated['starter_url'] ?? null,
                 briefingPath: $briefingPath,
                 briefingOriginalName: $briefingOriginalName,
@@ -180,6 +220,12 @@ class ChallengeController extends Controller
             }
 
             throw ValidationException::withMessages(['evaluators_per_submission' => $exception->getMessage()]);
+        } catch (InvitationException $exception) {
+            if ($briefingPath !== null) {
+                Storage::delete($briefingPath);
+            }
+
+            throw ValidationException::withMessages(['external_invitations' => $exception->getMessage()]);
         } catch (ChallengeException $exception) {
             if ($briefingPath !== null) {
                 Storage::delete($briefingPath);
@@ -217,6 +263,32 @@ class ChallengeController extends Controller
             : null;
 
         $submissionFormat = $challenge->submission_format ?? SubmissionFormat::BOTH;
+        $pendingInvitationsCount = $user->isAdmin() ? $challenge->activePendingInvitationsCount() : 0;
+
+        $availableEvaluators = [];
+
+        if ($user->isAdmin()) {
+            $confirmedIds = $challenge->evaluators()->pluck('users.id')->all();
+            $pendingEmails = $challenge->invitations()
+                ->where('status', InvitationStatus::PENDING->value)
+                ->where('expires_at', '>', now())
+                ->pluck('email')
+                ->all();
+
+            $pendingEmailSet = array_fill_keys(
+                array_map(static fn (string $email): string => Str::lower($email), $pendingEmails),
+                true,
+            );
+
+            $availableEvaluators = User::query()
+                ->where('role', UserRole::EVALUATOR->value)
+                ->when($confirmedIds !== [], static fn ($q) => $q->whereNotIn('id', $confirmedIds))
+                ->orderBy('name')
+                ->get(['id', 'name', 'email'])
+                ->reject(static fn (User $evaluator): bool => isset($pendingEmailSet[Str::lower($evaluator->email)]))
+                ->values()
+                ->all();
+        }
 
         return Inertia::render('challenges/show', [
             'challenge' => [
@@ -232,6 +304,9 @@ class ChallengeController extends Controller
                 'submission_format_label' => $submissionFormat->label(),
                 'submission_deadline' => $challenge->submission_deadline?->toIso8601String(),
                 'is_past_deadline' => $challenge->isPastDeadline(),
+                'invitation_deadline' => $challenge->invitation_deadline?->toIso8601String(),
+                'is_past_invitation_deadline' => $challenge->isPastInvitationDeadline(),
+                'pending_invitations_count' => $pendingInvitationsCount,
                 'starter_url' => $challenge->starter_url,
                 'briefing' => $challenge->hasBriefing() ? [
                     'name' => $challenge->briefing_original_name ?? basename((string) $challenge->briefing_path),
@@ -282,6 +357,7 @@ class ChallengeController extends Controller
                         ->all()
                     : [],
             ],
+            'availableEvaluators' => $availableEvaluators,
             'mySubmission' => $mySubmission ? [
                 'id' => $mySubmission->id,
                 'title' => $mySubmission->title,
@@ -314,12 +390,8 @@ class ChallengeController extends Controller
                 ->withErrors(['status' => 'Desafios encerrados não podem mais ser editados.']);
         }
 
-        $challenge->load(['criteria', 'evaluators:id']);
-
-        $evaluators = User::query()
-            ->where('role', UserRole::EVALUATOR->value)
-            ->orderBy('name')
-            ->get(['id', 'name', 'email']);
+        $challenge->load('criteria');
+        $challenge->loadCount('evaluators');
 
         $submissionFormat = $challenge->submission_format ?? SubmissionFormat::BOTH;
 
@@ -334,6 +406,7 @@ class ChallengeController extends Controller
                 'allowed_languages' => $challenge->allowed_languages ?? [],
                 'submission_format' => $submissionFormat->value,
                 'submission_deadline' => $challenge->submission_deadline?->format('Y-m-d\TH:i'),
+                'invitation_deadline' => $challenge->invitation_deadline?->format('Y-m-d\TH:i'),
                 'starter_url' => $challenge->starter_url,
                 'briefing' => $challenge->hasBriefing() ? [
                     'name' => $challenge->briefing_original_name ?? basename((string) $challenge->briefing_path),
@@ -342,6 +415,7 @@ class ChallengeController extends Controller
                 ] : null,
                 'formula' => $challenge->formula,
                 'evaluators_per_submission' => $challenge->evaluators_per_submission,
+                'confirmed_evaluators_count' => $challenge->evaluators_count,
                 'status' => $challenge->status->value,
                 'status_label' => $challenge->status->label(),
                 'can_edit_structure' => $challenge->status === ChallengeStatus::DRAFT,
@@ -352,9 +426,7 @@ class ChallengeController extends Controller
                     'max_score' => $criterion->max_score,
                     'sort_order' => $criterion->sort_order,
                 ]),
-                'evaluator_ids' => $challenge->evaluators->pluck('id')->all(),
             ],
-            'evaluators' => $evaluators,
             'difficultyOptions' => array_map(
                 static fn (ChallengeDifficulty $difficulty): array => [
                     'value' => $difficulty->value,
@@ -396,15 +468,13 @@ class ChallengeController extends Controller
             ));
         }
 
-        $evaluatorIds = array_values(array_map(
-            static fn (mixed $id): int => (int) $id,
-            $validated['evaluator_ids'] ?? [],
-        ));
-
         $difficulty = $request->enum('difficulty', ChallengeDifficulty::class);
         $submissionFormat = $request->enum('submission_format', SubmissionFormat::class) ?? SubmissionFormat::BOTH;
         $submissionDeadline = ! empty($validated['submission_deadline'])
             ? Carbon::parse((string) $validated['submission_deadline'])
+            : null;
+        $invitationDeadline = ! empty($validated['invitation_deadline'])
+            ? Carbon::parse((string) $validated['invitation_deadline'])
             : null;
         $removeBriefing = $request->boolean('remove_briefing');
 
@@ -427,12 +497,12 @@ class ChallengeController extends Controller
                 title: (string) $validated['title'],
                 description: $validated['description'] ?? null,
                 evaluatorsPerSubmission: (int) $validated['evaluators_per_submission'],
-                evaluatorIds: $evaluatorIds,
                 track: $validated['track'] ?? null,
                 difficulty: $difficulty,
                 allowedLanguages: $validated['allowed_languages'] ?? null,
                 submissionFormat: $submissionFormat,
                 submissionDeadline: $submissionDeadline,
+                invitationDeadline: $invitationDeadline,
                 starterUrl: $validated['starter_url'] ?? null,
                 formula: $isDraft ? (string) $validated['formula'] : null,
                 criteria: $criteria,

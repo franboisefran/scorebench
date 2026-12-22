@@ -6,11 +6,15 @@ namespace App\Http\Controllers;
 
 use App\Enums\AssignmentStatus;
 use App\Enums\ChallengeStatus;
+use App\Enums\InvitationStatus;
 use App\Enums\UserRole;
 use App\Models\Challenge;
 use App\Models\EvaluationAssignment;
+use App\Models\EvaluatorInvitation;
 use App\Models\Submission;
+use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -25,7 +29,7 @@ class DashboardController extends Controller
         }
 
         if ($user->isEvaluator()) {
-            return $this->renderEvaluatorDashboard($user->id);
+            return $this->renderEvaluatorDashboard($user);
         }
 
         return $this->renderCandidateDashboard($user->id);
@@ -78,14 +82,16 @@ class DashboardController extends Controller
             ],
             'recentChallenges' => $challenges,
             'pendingAssignments' => $pendingAssignments,
+            'pendingInvitations' => [],
             'mySubmissions' => [],
         ]);
     }
 
-    private function renderEvaluatorDashboard(int $evaluatorId): Response
+    private function renderEvaluatorDashboard(User $evaluator): Response
     {
+        $evaluatorId = $evaluator->id;
+
         $linkedChallengesQuery = Challenge::query()
-            ->where('status', '!=', ChallengeStatus::DRAFT->value)
             ->whereHas('evaluators', static fn ($query) => $query->whereKey($evaluatorId));
 
         $challenges = (clone $linkedChallengesQuery)
@@ -126,9 +132,38 @@ class DashboardController extends Controller
                 'evaluator_name' => $assignment->evaluator->name,
             ]);
 
+        $pendingInvitationsQuery = EvaluatorInvitation::query()
+            ->whereRaw('LOWER(email) = ?', [Str::lower($evaluator->email)])
+            ->where('status', InvitationStatus::PENDING->value)
+            ->where('expires_at', '>', now())
+            ->whereHas('challenge', static fn ($q) => $q->where('status', '!=', ChallengeStatus::CLOSED->value));
+
+        $pendingInvitations = (clone $pendingInvitationsQuery)
+            ->with(['challenge:id,title,slug,description,track,status', 'inviter:id,name'])
+            ->latest('id')
+            ->limit(5)
+            ->get()
+            ->map(static fn (EvaluatorInvitation $invitation): array => [
+                'id' => $invitation->id,
+                'expires_at' => $invitation->expires_at->toIso8601String(),
+                'inviter_name' => $invitation->inviter->name,
+                'challenge' => [
+                    'id' => $invitation->challenge->id,
+                    'title' => $invitation->challenge->title,
+                    'slug' => $invitation->challenge->slug,
+                    'description' => $invitation->challenge->description,
+                    'track' => $invitation->challenge->track,
+                    'status' => $invitation->challenge->status->value,
+                    'status_label' => $invitation->challenge->status->label(),
+                ],
+            ])
+            ->values()
+            ->all();
+
         return Inertia::render('dashboard', [
             'role' => UserRole::EVALUATOR->value,
             'stats' => [
+                'pending_invitations' => (clone $pendingInvitationsQuery)->count(),
                 'linked_challenges' => (clone $linkedChallengesQuery)->count(),
                 'pending_evaluations' => (clone $pendingAssignmentsQuery)->count(),
                 'completed_evaluations' => EvaluationAssignment::query()
@@ -138,6 +173,7 @@ class DashboardController extends Controller
             ],
             'recentChallenges' => $challenges,
             'pendingAssignments' => $pendingAssignments,
+            'pendingInvitations' => $pendingInvitations,
             'mySubmissions' => [],
         ]);
     }
@@ -190,6 +226,7 @@ class DashboardController extends Controller
             ],
             'recentChallenges' => $challenges,
             'pendingAssignments' => [],
+            'pendingInvitations' => [],
             'mySubmissions' => $mySubmissions,
         ]);
     }

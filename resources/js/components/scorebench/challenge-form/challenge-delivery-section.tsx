@@ -1,56 +1,52 @@
 import { formatFileSize } from '@/lib/scorebench';
-import { type ChallengeStatus, type FileAttachment, type SelectOption, type StatusOption, type SubmissionFormat } from '@/types/scorebench';
-import { AlertTriangle, CalendarClock, Download, Paperclip, RotateCcw, Trash2, Upload } from 'lucide-react';
+import { type FileAttachment, type SelectOption, type SubmissionFormat } from '@/types/scorebench';
+import { CalendarClock, Download, Info, Paperclip, RotateCcw, Trash2, Upload } from 'lucide-react';
 import { useRef } from 'react';
 import { type FormErrorMap } from './types';
 
 interface ChallengeDeliverySectionProps {
     submissionFormat: SubmissionFormat;
     submissionDeadline: string;
+    invitationDeadline: string;
     starterUrl: string;
     briefing: File | null;
     existingBriefing?: FileAttachment | null;
     removeBriefing?: boolean;
     evaluatorsPerSubmission: number;
-    status: ChallengeStatus;
-    selectedEvaluatorsCount: number;
     submissionFormatOptions: SelectOption<SubmissionFormat>[];
-    availableStatuses?: StatusOption[];
+    isCreateMode?: boolean;
     errors: FormErrorMap;
     onSubmissionFormatChange: (value: SubmissionFormat) => void;
     onSubmissionDeadlineChange: (value: string) => void;
+    onInvitationDeadlineChange: (value: string) => void;
     onStarterUrlChange: (value: string) => void;
     onBriefingChange: (file: File | null) => void;
     onRemoveBriefingChange?: (remove: boolean) => void;
     onEvaluatorsPerSubmissionChange: (value: number) => void;
-    onStatusChange?: (value: ChallengeStatus) => void;
 }
 
 export function ChallengeDeliverySection({
     submissionFormat,
     submissionDeadline,
+    invitationDeadline,
     starterUrl,
     briefing,
     existingBriefing = null,
     removeBriefing = false,
     evaluatorsPerSubmission,
-    status,
-    selectedEvaluatorsCount,
     submissionFormatOptions,
-    availableStatuses,
+    isCreateMode = false,
     errors,
     onSubmissionFormatChange,
     onSubmissionDeadlineChange,
+    onInvitationDeadlineChange,
     onStarterUrlChange,
     onBriefingChange,
     onRemoveBriefingChange,
     onEvaluatorsPerSubmissionChange,
-    onStatusChange,
 }: ChallengeDeliverySectionProps) {
     const briefingInputRef = useRef<HTMLInputElement>(null);
 
-    const hasInsufficientEvaluators = status !== 'draft' && selectedEvaluatorsCount < evaluatorsPerSubmission;
-    const showStatusSelect = Boolean(availableStatuses && onStatusChange);
     const showingExistingBriefing = briefing === null && existingBriefing !== null && !removeBriefing;
 
     function clearNewBriefing(): void {
@@ -71,7 +67,7 @@ export function ChallengeDeliverySection({
         <section className="nb-card flex flex-col gap-4 p-5">
             <div className="flex items-center gap-2">
                 <CalendarClock className="size-4" />
-                <h2 className="text-base font-black uppercase">2. Entrega, prazo e material de apoio</h2>
+                <h2 className="text-base font-black uppercase">2. Entrega, prazos e material de apoio</h2>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
@@ -95,6 +91,48 @@ export function ChallengeDeliverySection({
                 </div>
 
                 <div className="flex flex-col gap-1.5">
+                    <label htmlFor="evaluators_per_submission" className="text-xs font-extrabold uppercase">
+                        Avaliadores por submissão <span className="text-rose-600">*</span>
+                    </label>
+                    <input
+                        id="evaluators_per_submission"
+                        type="number"
+                        min={1}
+                        max={20}
+                        step={1}
+                        className="nb-input"
+                        value={evaluatorsPerSubmission}
+                        onKeyDown={(e) => {
+                            if (['-', '+', 'e', 'E', '.', ','].includes(e.key)) {
+                                e.preventDefault();
+                            }
+                        }}
+                        onChange={(e) => onEvaluatorsPerSubmissionChange(Number(e.target.value))}
+                        required
+                    />
+                    {errors.evaluators_per_submission && <p className="text-xs font-bold text-rose-600">{errors.evaluators_per_submission}</p>}
+                </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+                <div className="flex flex-col gap-1.5">
+                    <label htmlFor="invitation_deadline" className="text-xs font-extrabold uppercase">
+                        Prazo de resposta da banca <span className="font-semibold normal-case opacity-60">(opcional)</span>
+                    </label>
+                    <input
+                        id="invitation_deadline"
+                        type="datetime-local"
+                        className="nb-input"
+                        value={invitationDeadline}
+                        onChange={(e) => onInvitationDeadlineChange(e.target.value)}
+                    />
+                    <p className="text-[11px] opacity-65">
+                        Define a validade padrão dos convites de avaliadores (se vazio, cada convite vale por 7 dias)
+                    </p>
+                    {errors.invitation_deadline && <p className="text-xs font-bold text-rose-600">{errors.invitation_deadline}</p>}
+                </div>
+
+                <div className="flex flex-col gap-1.5">
                     <label htmlFor="submission_deadline" className="text-xs font-extrabold uppercase">
                         Prazo de submissão <span className="font-semibold normal-case opacity-60">(opcional)</span>
                     </label>
@@ -105,6 +143,7 @@ export function ChallengeDeliverySection({
                         value={submissionDeadline}
                         onChange={(e) => onSubmissionDeadlineChange(e.target.value)}
                     />
+                    <p className="text-[11px] opacity-65">Data limite para os candidatos enviarem as entregas após a abertura</p>
                     {errors.submission_deadline && <p className="text-xs font-bold text-rose-600">{errors.submission_deadline}</p>}
                 </div>
             </div>
@@ -218,56 +257,12 @@ export function ChallengeDeliverySection({
                 {errors.briefing && <p className="text-xs font-bold text-rose-600">{errors.briefing}</p>}
             </div>
 
-            <div
-                className={`grid gap-4 border-t border-black/15 pt-4 dark:border-white/15 ${showStatusSelect ? 'sm:grid-cols-2' : 'sm:grid-cols-1'}`}
-            >
-                <div className="flex flex-col gap-1.5">
-                    <label htmlFor="evaluators_per_submission" className="text-xs font-extrabold uppercase">
-                        Avaliadores por submissão <span className="text-rose-600">*</span>
-                    </label>
-                    <input
-                        id="evaluators_per_submission"
-                        type="number"
-                        min={1}
-                        max={20}
-                        step={1}
-                        className="nb-input"
-                        value={evaluatorsPerSubmission}
-                        onKeyDown={(e) => {
-                            if (['-', '+', 'e', 'E', '.', ','].includes(e.key)) {
-                                e.preventDefault();
-                            }
-                        }}
-                        onChange={(e) => onEvaluatorsPerSubmissionChange(Number(e.target.value))}
-                        required
-                    />
-                    {errors.evaluators_per_submission && <p className="text-xs font-bold text-rose-600">{errors.evaluators_per_submission}</p>}
-                </div>
-
-                {showStatusSelect && availableStatuses && onStatusChange && (
-                    <div className="flex flex-col gap-1.5">
-                        <label htmlFor="status" className="text-xs font-extrabold uppercase">
-                            Status inicial <span className="text-rose-600">*</span>
-                        </label>
-                        <select id="status" className="nb-input" value={status} onChange={(e) => onStatusChange(e.target.value as ChallengeStatus)}>
-                            {availableStatuses.map((option) => (
-                                <option key={option.value} value={option.value}>
-                                    {option.label}
-                                </option>
-                            ))}
-                        </select>
-                        {errors.status && <p className="text-xs font-bold text-rose-600">{errors.status}</p>}
-                    </div>
-                )}
-            </div>
-
-            {hasInsufficientEvaluators && (
-                <div className="flex items-start gap-2.5 rounded-md border-2 border-black bg-amber-100 p-3 text-xs text-neutral-950 dark:bg-amber-950/50 dark:text-amber-100">
-                    <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+            {isCreateMode && (
+                <div className="flex items-start gap-2.5 rounded-md border-2 border-black bg-sky-100 p-3 text-xs text-neutral-950 dark:bg-sky-950/50 dark:text-sky-100">
+                    <Info className="mt-0.5 size-4 shrink-0" />
                     <p className="font-semibold">
-                        Você selecionou um status ativo com apenas <strong>{selectedEvaluatorsCount}</strong> avaliador(es) vinculado(s), mas pediu{' '}
-                        <strong>{evaluatorsPerSubmission}</strong> por submissão. Você ainda pode salvar, mas precisará vincular mais avaliadores
-                        antes de distribuir as notas.
+                        Todo desafio é criado em <strong>Rascunho</strong> para formação da banca (os avaliadores selecionados receberão um convite
+                        para aceitar ou recusar, e o desafio poderá ser aberto assim que a banca mínima estiver confirmada)
                     </p>
                 </div>
             )}

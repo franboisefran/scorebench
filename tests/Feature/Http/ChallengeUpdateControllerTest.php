@@ -15,12 +15,11 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 uses(RefreshDatabase::class);
 
-it('allows admin to edit all fields, criteria, formula, and briefing on a draft challenge', function (): void {
+it('allows admin to edit all fields, criteria, formula, and briefing on a draft challenge without overwriting confirmed board', function (): void {
     Storage::fake();
 
     $admin = User::factory()->create(['role' => UserRole::ADMIN]);
     $evaluatorA = User::factory()->create(['role' => UserRole::EVALUATOR]);
-    $evaluatorB = User::factory()->create(['role' => UserRole::EVALUATOR]);
 
     $oldPath = UploadedFile::fake()->create('antigo.pdf', 100, 'application/pdf')->store('challenges/briefings');
 
@@ -64,6 +63,7 @@ it('allows admin to edit all fields, criteria, formula, and briefing on a draft 
             'allowed_languages' => ['PHP', 'TypeScript'],
             'submission_format' => SubmissionFormat::BOTH->value,
             'submission_deadline' => now()->addDays(7)->format('Y-m-d\TH:i'),
+            'invitation_deadline' => now()->addDays(3)->format('Y-m-d\TH:i'),
             'starter_url' => 'https://github.com/scorebench/starter-v2',
             'briefing' => $newBriefing,
             'formula' => '(arquitetura * 0.7) + (testes * 0.3)',
@@ -72,7 +72,6 @@ it('allows admin to edit all fields, criteria, formula, and briefing on a draft 
                 ['name' => 'Arquitetura', 'key' => 'arquitetura', 'min_score' => 0, 'max_score' => 10, 'sort_order' => 1],
                 ['name' => 'Testes', 'key' => 'testes', 'min_score' => 0, 'max_score' => 10, 'sort_order' => 2],
             ],
-            'evaluator_ids' => [$evaluatorA->id, $evaluatorB->id],
         ])
         ->assertSessionHasNoErrors()
         ->assertRedirect(route('challenges.show', $challenge));
@@ -84,9 +83,10 @@ it('allows admin to edit all fields, criteria, formula, and briefing on a draft 
         ->and($challenge->track)->toBe('Full-Stack')
         ->and($challenge->difficulty)->toBe(ChallengeDifficulty::ADVANCED)
         ->and($challenge->allowed_languages)->toBe(['PHP', 'TypeScript'])
+        ->and($challenge->invitation_deadline)->not->toBeNull()
         ->and($challenge->formula)->toBe('(arquitetura * 0.7) + (testes * 0.3)')
         ->and($challenge->criteria->pluck('key')->all())->toBe(['arquitetura', 'testes'])
-        ->and($challenge->evaluators->pluck('id')->all())->toEqualCanonicalizing([$evaluatorA->id, $evaluatorB->id])
+        ->and($challenge->evaluators->pluck('id')->all())->toBe([$evaluatorA->id])
         ->and($challenge->briefing_original_name)->toBe('novo-edital.pdf');
 
     Storage::assertMissing($oldPath);

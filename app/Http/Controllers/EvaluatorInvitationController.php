@@ -17,6 +17,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -32,18 +33,28 @@ class EvaluatorInvitationController extends Controller
         Gate::authorize('manageEvaluators', $challenge);
 
         $validated = $request->validate([
+            'evaluator_id' => ['nullable', 'integer', 'exists:users,id'],
             'name' => ['nullable', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255'],
+            'email' => ['required_without:evaluator_id', 'nullable', 'string', 'email', 'max:255'],
             'expires_in_days' => ['nullable', 'integer', 'min:1', 'max:30'],
         ]);
+
+        $email = (string) ($validated['email'] ?? '');
+        $name = $validated['name'] ?? null;
+
+        if (! empty($validated['evaluator_id'])) {
+            $evaluator = User::query()->findOrFail((int) $validated['evaluator_id']);
+            $email = $evaluator->email;
+            $name = $evaluator->name;
+        }
 
         try {
             $inviteEvaluator->execute(
                 inviter: $request->user(),
                 challenge: $challenge,
-                email: (string) $validated['email'],
-                name: $validated['name'] ?? null,
-                expiresInDays: isset($validated['expires_in_days']) ? (int) $validated['expires_in_days'] : 7,
+                email: $email,
+                name: $name,
+                expiresInDays: isset($validated['expires_in_days']) ? (int) $validated['expires_in_days'] : null,
             );
         } catch (InvitationException $exception) {
             throw ValidationException::withMessages(['invitation_email' => $exception->getMessage()]);
@@ -66,6 +77,59 @@ class EvaluatorInvitationController extends Controller
         }
 
         return to_route('challenges.show', $challenge);
+    }
+
+    public function acceptAuthenticated(
+        Request $request,
+        EvaluatorInvitation $invitation,
+        AcceptEvaluatorInvitationAction $acceptInvitation,
+    ): RedirectResponse {
+        $user = $request->user();
+
+        abort_unless(
+            $user !== null
+            && $user->isEvaluator()
+            && Str::lower($user->email) === Str::lower($invitation->email),
+            403,
+        );
+
+        try {
+            $acceptInvitation->executeForInvitation($invitation);
+        } catch (InvitationException $exception) {
+            throw ValidationException::withMessages(['invitation' => $exception->getMessage()]);
+        }
+
+        return back();
+    }
+
+    public function declineAuthenticated(
+        Request $request,
+        EvaluatorInvitation $invitation,
+        DeclineEvaluatorInvitationAction $declineInvitation,
+    ): RedirectResponse {
+        $user = $request->user();
+
+        abort_unless(
+            $user !== null
+            && $user->isEvaluator()
+            && Str::lower($user->email) === Str::lower($invitation->email),
+            403,
+        );
+
+        $validated = $request->validate([
+            'decline_reason' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        try {
+            $declineInvitation->executeForInvitation(
+                invitation: $invitation,
+                reason: $validated['decline_reason'] ?? null,
+            );
+        } catch (InvitationException $exception) {
+            throw ValidationException::withMessages(['invitation' => $exception->getMessage()]);
+        }
+
+        return back();
     }
 
     public function show(Request $request, string $token): Response
@@ -162,7 +226,7 @@ class EvaluatorInvitationController extends Controller
 
         return to_route('login')->with(
             'status',
-            'Convite aceito! Faça login com sua conta de avaliador para acessar o desafio.',
+            'Convite aceito! Faça login com sua conta de avaliador para acessar o desafio',
         );
     }
 

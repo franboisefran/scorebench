@@ -21,17 +21,22 @@ final class InvitationException extends DomainException
 
     public static function alreadyEvaluator(): self
     {
-        return new self('Este avaliador já está vinculado a este desafio');
+        return new self('Este avaliador já está confirmado na banca deste desafio');
     }
 
     public static function userHasIncompatibleRole(UserRole $role): self
     {
-        return new self("Este e-mail já pertence a um usuário com perfil '{$role->label()}'. Altere o perfil em Usuários antes de convidá-lo como avaliador");
+        return new self("Este e-mail já pertence a um usuário com perfil '{$role->label()}'- altere o perfil em Usuários antes de convidá-lo como avaliador");
     }
 
     public static function duplicatePendingInvitation(): self
     {
         return new self('Já existe um convite pendente para este e-mail neste desafio');
+    }
+
+    public static function invitationDeadlinePassed(): self
+    {
+        return new self('O prazo de resposta da banca já expirou. Atualize o prazo do desafio antes de enviar novos convites');
     }
 
     public static function invalidOrExpired(): self
