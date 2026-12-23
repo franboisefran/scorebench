@@ -71,6 +71,30 @@ type EditChallengeFormData = {
     criteria: CriterionFormItem[];
 };
 
+function isoToLocalDateTime(iso: string | null): string {
+    if (!iso) {
+        return '';
+    }
+
+    const parsed = new Date(iso);
+    if (Number.isNaN(parsed.getTime())) {
+        return iso.slice(0, 16);
+    }
+
+    const pad = (value: number): string => String(value).padStart(2, '0');
+
+    return `${parsed.getFullYear()}-${pad(parsed.getMonth() + 1)}-${pad(parsed.getDate())}T${pad(parsed.getHours())}:${pad(parsed.getMinutes())}`;
+}
+
+function localDateTimeToIso(value: string): string | null {
+    if (value.trim() === '') {
+        return null;
+    }
+
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? value : parsed.toISOString();
+}
+
 export default function ChallengesEdit({ challenge, difficultyOptions, submissionFormatOptions }: EditChallengeProps) {
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Desafios', href: '/challenges' },
@@ -86,8 +110,8 @@ export default function ChallengesEdit({ challenge, difficultyOptions, submissio
         difficulty: challenge.difficulty ?? '',
         allowed_languages: challenge.allowed_languages,
         submission_format: challenge.submission_format,
-        submission_deadline: challenge.submission_deadline ?? '',
-        invitation_deadline: challenge.invitation_deadline ?? '',
+        submission_deadline: isoToLocalDateTime(challenge.submission_deadline),
+        invitation_deadline: isoToLocalDateTime(challenge.invitation_deadline),
         starter_url: challenge.starter_url ?? '',
         briefing: null,
         remove_briefing: false,
@@ -121,6 +145,8 @@ export default function ChallengesEdit({ challenge, difficultyOptions, submissio
         event.preventDefault();
         transform((formData) => ({
             ...formData,
+            submission_deadline: localDateTimeToIso(formData.submission_deadline),
+            invitation_deadline: localDateTimeToIso(formData.invitation_deadline),
             divergence_threshold: formData.divergence_threshold === '' ? null : Number(formData.divergence_threshold),
             passing_score: challenge.can_edit_structure ? (formData.passing_score === '' ? null : Number(formData.passing_score)) : undefined,
             blind_review: challenge.can_edit_structure ? formData.blind_review : undefined,
@@ -140,30 +166,28 @@ export default function ChallengesEdit({ challenge, difficultyOptions, submissio
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={`Editar — ${challenge.title}`} />
 
-            <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 p-4 md:p-6">
+            <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 p-4 md:p-6">
+                <Link href={`/challenges/${challenge.slug}`} className="nb-back-link">
+                    <ArrowLeft className="size-3.5" />
+                    Voltar ao desafio
+                </Link>
+
                 <div className="nb-card overflow-hidden p-0">
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-black bg-[#fbf8f2] px-5 py-2 dark:border-neutral-700 dark:bg-neutral-900">
+                    <div className="nb-topbar">
                         <span className="font-mono text-[11px] font-black tracking-widest uppercase opacity-75">SCOREBENCH // EDITAR DESAFIO</span>
                         <span className="font-mono text-[11px] font-bold opacity-60">/{challenge.slug}/edit</span>
                     </div>
 
-                    <div className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
-                        <div className="space-y-1.5">
-                            <div className="flex items-center gap-2">
-                                <ChallengeStatusBadge status={challenge.status} label={challenge.status_label} />
-                            </div>
-                            <h1 className="text-2xl font-black tracking-tight sm:text-3xl">Editar desafio</h1>
-                            <p className="text-sm opacity-80">
-                                {challenge.can_edit_structure
-                                    ? 'Enquanto o desafio estiver em rascunho, todos os campos — incluindo critérios, fórmula, nota de corte e avaliação cega — podem ser alterados'
-                                    : 'Atualize detalhes, prazos, limiar de divergência e material de apoio (critérios, fórmula e corte ficam travados após a abertura)'}
-                            </p>
+                    <div className="space-y-1.5 p-5">
+                        <div className="flex items-center gap-2">
+                            <ChallengeStatusBadge status={challenge.status} label={challenge.status_label} />
                         </div>
-
-                        <Link href={`/challenges/${challenge.slug}`} className="nb-btn nb-btn-secondary shrink-0">
-                            <ArrowLeft className="size-4" />
-                            Voltar
-                        </Link>
+                        <h1 className="text-2xl font-black tracking-tight sm:text-3xl">Editar desafio</h1>
+                        <p className="text-sm opacity-80">
+                            {challenge.can_edit_structure
+                                ? 'Enquanto o desafio estiver em rascunho, todos os campos — incluindo critérios, fórmula, nota de corte e avaliação cega — podem ser alterados'
+                                : 'Atualize detalhes, prazos, limiar de divergência e material de apoio (critérios, fórmula e corte ficam travados após a abertura)'}
+                        </p>
                     </div>
                 </div>
 
@@ -265,16 +289,16 @@ export default function ChallengesEdit({ challenge, difficultyOptions, submissio
                         <div className="space-y-1">
                             <div className="flex items-center gap-2">
                                 <Users className="size-4" />
-                                <h2 className="text-base font-black uppercase">5. Banca avaliadora</h2>
+                                <h2 className="text-base font-black uppercase">Banca avaliadora</h2>
                             </div>
                             <p className="text-xs opacity-75">
-                                Atualmente há <strong>{challenge.confirmed_evaluators_count}</strong> avaliador(es) confirmado(s) (novos integrantes
-                                entram exclusivamente via convite aceito na página do desafio)
+                                Atualmente há <strong>{challenge.confirmed_evaluators_count}</strong> avaliador(es) confirmado(s) — gerencie novos
+                                convites na aba <strong>Banca e convites</strong> do desafio
                             </p>
                         </div>
 
-                        <Link href={`/challenges/${challenge.slug}`} className="nb-btn nb-btn-info text-xs">
-                            Gerenciar convites
+                        <Link href={`/challenges/${challenge.slug}`} className="nb-btn nb-btn-secondary text-xs">
+                            Ir para convites
                         </Link>
                     </section>
 

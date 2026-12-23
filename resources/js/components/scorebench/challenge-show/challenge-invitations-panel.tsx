@@ -34,6 +34,7 @@ export function ChallengeInvitationsPanel({
 
     const errors = form.errors as Record<string, string | undefined>;
     const canInvite = challengeStatus !== 'closed';
+    const hasBoardDeadline = invitationDeadline !== null;
 
     function handleSubmit(event: SubmitEvent<HTMLFormElement>): void {
         event.preventDefault();
@@ -42,7 +43,7 @@ export function ChallengeInvitationsPanel({
             evaluator_id: mode === 'registered' && data.evaluator_id !== '' ? Number(data.evaluator_id) : null,
             name: mode === 'external' ? data.name : null,
             email: mode === 'external' ? data.email : null,
-            expires_in_days: data.expires_in_days !== '' ? Number(data.expires_in_days) : null,
+            expires_in_days: !hasBoardDeadline && data.expires_in_days !== '' ? Number(data.expires_in_days) : null,
         }));
 
         form.post(`/challenges/${challengeSlug}/invitations`, {
@@ -78,7 +79,7 @@ export function ChallengeInvitationsPanel({
                     >
                         <CalendarClock className="size-3.5 shrink-0" />
                         <span>
-                            Prazo da banca: {formatDateTime(invitationDeadline)}
+                            Validade dos convites: {formatDateTime(invitationDeadline)}
                             {isPastInvitationDeadline ? ' (expirado)' : ''}
                         </span>
                     </div>
@@ -105,7 +106,7 @@ export function ChallengeInvitationsPanel({
 
                     <form onSubmit={handleSubmit} className="grid gap-3 sm:grid-cols-12">
                         {mode === 'registered' ? (
-                            <div className="flex flex-col gap-1 sm:col-span-9">
+                            <div className={`flex flex-col gap-1 ${hasBoardDeadline ? 'sm:col-span-12' : 'sm:col-span-9'}`}>
                                 <label htmlFor="invite-evaluator-select" className="text-xs font-extrabold uppercase">
                                     Selecionar avaliador <span className="text-rose-600">*</span>
                                 </label>
@@ -136,7 +137,7 @@ export function ChallengeInvitationsPanel({
                             </div>
                         ) : (
                             <>
-                                <div className="flex flex-col gap-1 sm:col-span-4">
+                                <div className={`flex flex-col gap-1 ${hasBoardDeadline ? 'sm:col-span-5' : 'sm:col-span-4'}`}>
                                     <label htmlFor="invite-evaluator-name" className="text-xs font-extrabold uppercase">
                                         Nome <span className="font-semibold normal-case opacity-60">(opcional)</span>
                                     </label>
@@ -151,7 +152,7 @@ export function ChallengeInvitationsPanel({
                                     {errors.name && <p className="text-xs font-bold text-rose-600">{errors.name}</p>}
                                 </div>
 
-                                <div className="flex flex-col gap-1 sm:col-span-5">
+                                <div className={`flex flex-col gap-1 ${hasBoardDeadline ? 'sm:col-span-7' : 'sm:col-span-5'}`}>
                                     <label htmlFor="invite-evaluator-email" className="text-xs font-extrabold uppercase">
                                         E-mail do avaliador <span className="text-rose-600">*</span>
                                     </label>
@@ -171,23 +172,25 @@ export function ChallengeInvitationsPanel({
                             </>
                         )}
 
-                        <div className="flex flex-col gap-1 sm:col-span-3">
-                            <label htmlFor="invite-expires-days" className="text-xs font-extrabold uppercase">
-                                Validade (dias)
-                            </label>
-                            <input
-                                id="invite-expires-days"
-                                type="number"
-                                min={1}
-                                max={30}
-                                className="nb-input"
-                                value={form.data.expires_in_days}
-                                onChange={(e) => form.setData('expires_in_days', e.target.value)}
-                                placeholder={invitationDeadline ? 'Prazo da banca' : '7 (padrão)'}
-                            />
-                        </div>
+                        {!hasBoardDeadline && (
+                            <div className="flex flex-col gap-1 sm:col-span-3">
+                                <label htmlFor="invite-expires-days" className="text-xs font-extrabold uppercase">
+                                    Validade (dias)
+                                </label>
+                                <input
+                                    id="invite-expires-days"
+                                    type="number"
+                                    min={1}
+                                    max={30}
+                                    className="nb-input"
+                                    value={form.data.expires_in_days}
+                                    onChange={(e) => form.setData('expires_in_days', e.target.value)}
+                                    placeholder="7 (padrão)"
+                                />
+                            </div>
+                        )}
 
-                        <div className="sm:col-span-12">
+                        <div className="flex flex-wrap items-center justify-between gap-2 sm:col-span-12">
                             <button
                                 type="submit"
                                 disabled={form.processing || (mode === 'registered' && availableEvaluators.length === 0)}
@@ -196,6 +199,10 @@ export function ChallengeInvitationsPanel({
                                 <Send className="size-3.5" />
                                 {form.processing ? 'Enviando convite...' : 'Enviar convite'}
                             </button>
+
+                            {hasBoardDeadline && (
+                                <span className="text-[11px] font-semibold opacity-70">Prazo herdado automaticamente da configuração do desafio</span>
+                            )}
                         </div>
                     </form>
                 </div>

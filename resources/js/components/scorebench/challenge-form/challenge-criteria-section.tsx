@@ -82,19 +82,12 @@ export function ChallengeCriteriaSection({ criteria, errors, onChange }: Challen
 
     return (
         <section className="nb-card flex flex-col gap-4 p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <div className="flex items-center gap-2">
-                        <ListOrdered className="size-4" />
-                        <h2 className="text-base font-black uppercase">3. Critérios de avaliação</h2>
-                    </div>
-                    <p className="mt-0.5 text-xs opacity-75">A ordem abaixo define também a prioridade de desempate no ranking</p>
+            <div>
+                <div className="flex items-center gap-2">
+                    <ListOrdered className="size-4" />
+                    <h2 className="text-base font-black uppercase">3. Critérios de avaliação</h2>
                 </div>
-
-                <button type="button" onClick={addCriterion} className="nb-btn nb-btn-info">
-                    <Plus className="size-4" />
-                    Adicionar critério
-                </button>
+                <p className="mt-0.5 text-xs opacity-75">A ordem abaixo define também a prioridade de desempate no ranking</p>
             </div>
 
             {errors.criteria && <p className="text-xs font-bold text-rose-600">{errors.criteria}</p>}
@@ -225,6 +218,13 @@ export function ChallengeCriteriaSection({ criteria, errors, onChange }: Challen
                         </div>
                     );
                 })}
+            </div>
+
+            <div className="flex justify-end pt-1">
+                <button type="button" onClick={addCriterion} className="nb-btn nb-btn-secondary text-xs">
+                    <Plus className="size-4" />
+                    Adicionar critério
+                </button>
             </div>
         </section>
     );

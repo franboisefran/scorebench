@@ -12,6 +12,29 @@ interface ChallengeRulesSectionProps {
     onDivergenceThresholdChange: (value: string) => void;
 }
 
+const MAX_RULE_VALUE = 10000;
+
+function sanitizeDecimalInput(raw: string): string {
+    const cleaned = raw.replace(',', '.').replace(/[^0-9.]/g, '');
+    if (cleaned === '') {
+        return '';
+    }
+
+    const [intPart, ...rest] = cleaned.split('.');
+    const normalized = rest.length > 0 ? `${intPart}.${rest.join('').slice(0, 2)}` : intPart;
+    const numeric = Number(normalized);
+
+    if (Number.isNaN(numeric)) {
+        return '';
+    }
+
+    if (numeric > MAX_RULE_VALUE) {
+        return String(MAX_RULE_VALUE);
+    }
+
+    return normalized;
+}
+
 export function ChallengeRulesSection({
     passingScore,
     blindReview,
@@ -27,7 +50,7 @@ export function ChallengeRulesSection({
             <div>
                 <div className="flex items-center gap-2">
                     <Scale className="size-4" />
-                    <h2 className="text-base font-black uppercase">Regras de classificação e integridade</h2>
+                    <h2 className="text-base font-black uppercase">5. Regras de classificação e integridade</h2>
                 </div>
                 <p className="mt-0.5 text-xs opacity-75">
                     Configure nota de corte, avaliação cega (blind review) e alerta de divergência entre avaliadores
@@ -41,19 +64,19 @@ export function ChallengeRulesSection({
                     </label>
                     <input
                         id="passing_score"
-                        type="number"
-                        min={0}
-                        step="0.01"
+                        type="text"
+                        inputMode="decimal"
+                        maxLength={8}
                         disabled={!canEditStructure}
-                        className="nb-input disabled:opacity-60"
+                        className="nb-input font-mono disabled:opacity-60"
                         value={passingScore}
-                        onChange={(e) => onPassingScoreChange(e.target.value)}
+                        onChange={(e) => onPassingScoreChange(sanitizeDecimalInput(e.target.value))}
                         placeholder="Ex.: 7.00"
                     />
                     <p className="text-[11px] opacity-65">
                         {canEditStructure
-                            ? 'Submissões com nota final igual ou superior recebem o selo "Aprovado" no ranking e no PDF.'
-                            : 'Travada após a abertura do desafio para manter a isonomia.'}
+                            ? 'Submissões com nota final igual ou superior recebem o selo "Aprovado" no ranking e no PDF'
+                            : 'Travada após a abertura do desafio para manter a isonomia'}
                     </p>
                     {errors.passing_score && <p className="text-xs font-bold text-rose-600">{errors.passing_score}</p>}
                 </div>
@@ -64,12 +87,12 @@ export function ChallengeRulesSection({
                     </label>
                     <input
                         id="divergence_threshold"
-                        type="number"
-                        min={0.01}
-                        step="0.01"
-                        className="nb-input"
+                        type="text"
+                        inputMode="decimal"
+                        maxLength={8}
+                        className="nb-input font-mono"
                         value={divergenceThreshold}
-                        onChange={(e) => onDivergenceThresholdChange(e.target.value)}
+                        onChange={(e) => onDivergenceThresholdChange(sanitizeDecimalInput(e.target.value))}
                         placeholder="Ex.: 2.50"
                     />
                     <p className="text-[11px] opacity-65">
@@ -81,7 +104,7 @@ export function ChallengeRulesSection({
 
             <label
                 className={`nb-card-muted flex items-start gap-3 p-3.5 ${canEditStructure ? 'cursor-pointer' : 'cursor-not-allowed opacity-70'} ${
-                    blindReview ? 'bg-violet-100 text-neutral-950' : ''
+                    blindReview ? 'bg-sky-100 text-neutral-950' : ''
                 }`}
             >
                 <input

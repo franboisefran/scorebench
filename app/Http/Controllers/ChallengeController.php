@@ -478,8 +478,8 @@ class ChallengeController extends Controller
                 'difficulty' => $challenge->difficulty?->value,
                 'allowed_languages' => $challenge->allowed_languages ?? [],
                 'submission_format' => $submissionFormat->value,
-                'submission_deadline' => $challenge->submission_deadline?->format('Y-m-d\TH:i'),
-                'invitation_deadline' => $challenge->invitation_deadline?->format('Y-m-d\TH:i'),
+                'submission_deadline' => $challenge->submission_deadline?->toIso8601String(),
+                'invitation_deadline' => $challenge->invitation_deadline?->toIso8601String(),
                 'starter_url' => $challenge->starter_url,
                 'briefing' => $challenge->hasBriefing() ? [
                     'name' => $challenge->briefing_original_name ?? basename((string) $challenge->briefing_path),

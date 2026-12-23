@@ -18,9 +18,23 @@ interface ChallengeDetailsSectionProps {
     onAllowedLanguagesChange: (value: string[]) => void;
 }
 
-const TRACK_SUGGESTIONS = ['Back-end', 'Front-end', 'Full-Stack', 'Mobile', 'Dados', 'DevOps'] as const;
+const TRACK_SUGGESTIONS = ['Back-end', 'Front-end', 'Full-Stack', 'Mobile', 'Dados', 'DevOps', 'QA', 'Segurança', 'IA / ML'] as const;
 
-const LANGUAGE_SUGGESTIONS = ['Livre', 'PHP', 'TypeScript', 'JavaScript', 'Python', 'Java', 'Go', 'C#', 'SQL'] as const;
+const LANGUAGE_SUGGESTIONS = [
+    'Livre',
+    'PHP',
+    'TypeScript',
+    'JavaScript',
+    'Python',
+    'Java',
+    'Go',
+    'C#',
+    'PostgreSQL',
+    'MySQL',
+    'SQLite',
+    'MongoDB',
+    'Redis',
+] as const;
 
 export function ChallengeDetailsSection({
     title,
@@ -91,7 +105,7 @@ export function ChallengeDetailsSection({
                     className="nb-input"
                     value={description}
                     onChange={(e) => onDescriptionChange(e.target.value)}
-                    placeholder="Explique o objetivo geral do desafio. Para requisitos extensos, você pode anexar um PDF ou Markdown na seção abaixo"
+                    placeholder="Explique o objetivo geral do desafio - para requisitos extensos, você pode anexar um PDF ou Markdown na seção abaixo"
                 />
                 {errors.description && <p className="text-xs font-bold text-rose-600">{errors.description}</p>}
             </div>
@@ -104,10 +118,11 @@ export function ChallengeDetailsSection({
                     <input
                         id="track"
                         type="text"
+                        maxLength={60}
                         className="nb-input"
                         value={track}
                         onChange={(e) => onTrackChange(e.target.value)}
-                        placeholder="Ex.: Back-end, Full-Stack, Dados"
+                        placeholder="Escolha uma sugestão abaixo ou digite outra área"
                     />
                     <div className="flex flex-wrap gap-1.5 pt-0.5">
                         {TRACK_SUGGESTIONS.map((suggestion) => (
@@ -118,7 +133,7 @@ export function ChallengeDetailsSection({
                                 className={`cursor-pointer rounded-sm border px-2 py-0.5 text-[11px] font-bold transition-colors ${
                                     track === suggestion
                                         ? 'border-black bg-amber-300 text-neutral-950'
-                                        : 'border-black/25 bg-[#fbf8f2] hover:border-black dark:border-neutral-700 dark:bg-neutral-900'
+                                        : 'border-black/25 bg-[#faf7f0] hover:border-black dark:border-neutral-700 dark:bg-neutral-900'
                                 }`}
                             >
                                 {suggestion}
@@ -151,7 +166,7 @@ export function ChallengeDetailsSection({
 
             <div className="flex flex-col gap-1.5">
                 <label htmlFor="allowed-languages" className="text-xs font-extrabold uppercase">
-                    Linguagens/Stack permitida <span className="font-semibold normal-case opacity-60">(opcional)</span>
+                    Linguagens / Stack permitida <span className="font-semibold normal-case opacity-60">(opcional)</span>
                 </label>
 
                 <div className="flex gap-2">
@@ -167,7 +182,7 @@ export function ChallengeDetailsSection({
                                 addLanguage(languageDraft);
                             }
                         }}
-                        placeholder="Digite uma linguagem ou framework e pressione Enter (ex.: PHP, Laravel)"
+                        placeholder="Digite uma linguagem, framework ou banco e pressione Enter (ex.: PHP, PostgreSQL)"
                     />
                     <button type="button" onClick={() => addLanguage(languageDraft)} className="nb-btn nb-btn-secondary shrink-0">
                         <Plus className="size-4" />
@@ -180,7 +195,7 @@ export function ChallengeDetailsSection({
                         {allowedLanguages.map((language) => (
                             <span
                                 key={language}
-                                className="inline-flex items-center gap-1 rounded-sm border-2 border-black bg-sky-200 px-2 py-0.5 text-xs font-black text-neutral-950"
+                                className="inline-flex items-center gap-1 rounded-sm border-2 border-black bg-[#faf7f0] px-2 py-0.5 text-xs font-black text-neutral-950"
                             >
                                 {language}
                                 <button
@@ -203,7 +218,7 @@ export function ChallengeDetailsSection({
                             key={suggestion}
                             type="button"
                             onClick={() => addLanguage(suggestion)}
-                            className="cursor-pointer rounded-sm border border-black/25 bg-[#fbf8f2] px-2 py-0.5 text-[11px] font-bold hover:border-black dark:border-neutral-700 dark:bg-neutral-900"
+                            className="cursor-pointer rounded-sm border border-black/25 bg-[#faf7f0] px-2 py-0.5 text-[11px] font-bold hover:border-black dark:border-neutral-700 dark:bg-neutral-900"
                         >
                             + {suggestion}
                         </button>
