@@ -78,7 +78,9 @@ class SubmissionController extends Controller
                 'tech_stack' => $submission->tech_stack,
                 'demo_url' => $submission->demo_url,
                 'archive' => $submission->hasArchive() ? [
-                    'name' => $submission->archive_original_name ?? basename((string) $submission->archive_path),
+                    'name' => $isBlind
+                        ? sprintf('submissao-%d.zip', $submission->id)
+                        : ($submission->archive_original_name ?? basename((string) $submission->archive_path)),
                     'size' => $submission->archive_size,
                     'download_url' => route('submissions.archive', $submission),
                 ] : null,
@@ -105,8 +107,10 @@ class SubmissionController extends Controller
         ]);
     }
 
-    public function downloadArchive(Submission $submission): StreamedResponse
+    public function downloadArchive(Request $request, Submission $submission): StreamedResponse
     {
+        $submission->loadMissing('challenge');
+
         Gate::authorize('view', $submission);
 
         $path = (string) $submission->archive_path;
@@ -115,11 +119,15 @@ class SubmissionController extends Controller
             abort(404, 'Arquivo da submissão não encontrado');
         }
 
-        $safeName = preg_replace(
-            '/[^\w.\- ]+/u',
-            '_',
-            $submission->archive_original_name ?? basename($path),
-        ) ?: 'submission.zip';
+        if ($submission->challenge->isBlindFor($request->user())) {
+            $safeName = sprintf('submissao-%d.zip', $submission->id);
+        } else {
+            $safeName = preg_replace(
+                '/[^\w.\- ]+/u',
+                '_',
+                $submission->archive_original_name ?? basename($path),
+            ) ?: 'submission.zip';
+        }
 
         return Storage::download($path, $safeName, [
             'X-Content-Type-Options' => 'nosniff',

@@ -50,5 +50,12 @@ class AppServiceProvider extends ServiceProvider
                 (string) ($request->user()?->id ?: $request->ip()),
             ),
         );
+
+        RateLimiter::for(
+            'pdf-exports',
+            static fn (Request $request): Limit => Limit::perMinute(15)->by(
+                (string) ($request->user()?->id ?: $request->ip()),
+            ),
+        );
     }
 }

@@ -160,7 +160,9 @@ class EvaluatorInvitationController extends Controller
             default => 'pending',
         };
 
-        $existingUser = User::query()->where('email', $invitation->email)->first();
+        $existingUser = User::query()
+            ->whereRaw('LOWER(email) = ?', [Str::lower($invitation->email)])
+            ->first();
 
         return Inertia::render('invitations/show', [
             'token' => $token,
@@ -194,7 +196,9 @@ class EvaluatorInvitationController extends Controller
             ->first();
 
         $userExists = $invitation !== null
-            && User::query()->where('email', $invitation->email)->exists();
+            && User::query()
+                ->whereRaw('LOWER(email) = ?', [Str::lower($invitation->email)])
+                ->exists();
 
         $validated = $userExists
             ? []
