@@ -26,6 +26,8 @@ export function ChallengeHeaderCard({ challenge, permissions }: ChallengeHeaderC
         );
     }
 
+    const hasMetadata = Boolean(challenge.track || challenge.difficulty_label || challenge.passing_score !== null);
+
     return (
         <div className="nb-card overflow-hidden p-0">
             <div className="nb-topbar">
@@ -38,29 +40,46 @@ export function ChallengeHeaderCard({ challenge, permissions }: ChallengeHeaderC
                     <div className="flex flex-col gap-2">
                         <div className="flex flex-wrap items-center gap-2">
                             <ChallengeStatusBadge status={challenge.status} label={challenge.status_label} />
-                            {challenge.track && <span className="nb-badge bg-zinc-100">{challenge.track}</span>}
-                            {challenge.difficulty_label && <span className="nb-badge bg-zinc-100">{challenge.difficulty_label}</span>}
+
                             {challenge.blind_review && (
                                 <span className="nb-badge bg-sky-200">
                                     <EyeOff className="size-3" />
                                     Avaliação cega
                                 </span>
                             )}
-                            {challenge.passing_score !== null && (
-                                <span className="nb-badge bg-zinc-100">
-                                    <Scale className="size-3" />
-                                    Corte: {challenge.passing_score.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                                </span>
-                            )}
+
                             {permissions.canUpdate && challenge.divergence_threshold !== null && (
                                 <span className="nb-badge bg-amber-200">
                                     <AlertTriangle className="size-3" />
                                     Divergência ≥ {challenge.divergence_threshold.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                                 </span>
                             )}
+
                             {challenge.creator && <span className="text-xs font-semibold opacity-65">por {challenge.creator.name}</span>}
                         </div>
+
                         <h1 className="text-2xl font-black tracking-tight sm:text-3xl">{challenge.title}</h1>
+
+                        {hasMetadata && (
+                            <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                                {challenge.track && (
+                                    <span className="rounded-sm border border-black/35 bg-[#faf7f0] px-2 py-0.5 text-[11px] font-bold text-neutral-950 uppercase dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-100">
+                                        {challenge.track}
+                                    </span>
+                                )}
+                                {challenge.difficulty_label && (
+                                    <span className="rounded-sm border border-black/35 bg-[#faf7f0] px-2 py-0.5 text-[11px] font-bold text-neutral-950 uppercase dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-100">
+                                        {challenge.difficulty_label}
+                                    </span>
+                                )}
+                                {challenge.passing_score !== null && (
+                                    <span className="inline-flex items-center gap-1 rounded-sm border border-black/35 bg-[#faf7f0] px-2 py-0.5 font-mono text-[11px] font-bold text-neutral-950 dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-100">
+                                        <Scale className="size-3 opacity-75" />
+                                        Corte: {challenge.passing_score.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                                    </span>
+                                )}
+                            </div>
+                        )}
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">

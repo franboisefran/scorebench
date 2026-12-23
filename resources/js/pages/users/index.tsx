@@ -7,7 +7,7 @@ import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { type UserRole } from '@/types/scorebench';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { Check, Copy, KeyRound, LoaderCircle, Plus, Search, UserPlus, Users, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Copy, KeyRound, LoaderCircle, Plus, Search, UserPlus, Users, X } from 'lucide-react';
 import { type SubmitEvent, useEffect, useState } from 'react';
 
 interface ManagedUserItem {
@@ -42,10 +42,13 @@ const ROLE_AVATAR_BG: Record<UserRole, string> = {
     candidate: 'bg-amber-200',
 };
 
+const USERS_PER_PAGE = 8;
+
 export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
     const { auth } = usePage<SharedData>().props;
     const [roleFilter, setRoleFilter] = useState<'all' | UserRole>('all');
     const [searchQuery, setSearchQuery] = useState('');
+    const [currentPage, setCurrentPage] = useState(1);
     const [updatingUserId, setUpdatingUserId] = useState<number | null>(null);
     const [createModalOpen, setCreateModalOpen] = useState(false);
     const [copiedPassword, setCopiedPassword] = useState(false);
@@ -130,6 +133,16 @@ export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
         );
     }
 
+    function handleFilterChange(nextFilter: 'all' | UserRole): void {
+        setRoleFilter(nextFilter);
+        setCurrentPage(1);
+    }
+
+    function handleSearchChange(nextSearch: string): void {
+        setSearchQuery(nextSearch);
+        setCurrentPage(1);
+    }
+
     const normalizedSearch = searchQuery.trim().toLowerCase();
 
     const filteredUsers = users.filter((user) => {
@@ -143,6 +156,13 @@ export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
 
         return user.name.toLowerCase().includes(normalizedSearch) || user.email.toLowerCase().includes(normalizedSearch);
     });
+
+    const totalPages = Math.max(1, Math.ceil(filteredUsers.length / USERS_PER_PAGE));
+    const safePage = Math.min(currentPage, totalPages);
+    const startIndex = (safePage - 1) * USERS_PER_PAGE;
+    const paginatedUsers = filteredUsers.slice(startIndex, startIndex + USERS_PER_PAGE);
+    const showingFrom = filteredUsers.length === 0 ? 0 : startIndex + 1;
+    const showingTo = Math.min(startIndex + USERS_PER_PAGE, filteredUsers.length);
 
     const counts = {
         total: users.length,
@@ -193,7 +213,7 @@ export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
                     <MetricCard label="Administradores" value={counts.admin} hint="gestão total" tone="danger" />
                 </div>
 
-                {/* Listagem compacta em largura total */}
+                {/* Listagem compacta com paginação */}
                 <section className="nb-card overflow-hidden p-0">
                     <div className="nb-topbar">
                         <div className="flex items-center gap-2">
@@ -201,7 +221,7 @@ export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
                             <h2 className="text-xs font-black tracking-wider uppercase">Contas cadastradas</h2>
                         </div>
                         <span className="font-mono text-[11px] font-bold opacity-65">
-                            {filteredUsers.length} de {counts.total} exibida(s)
+                            {filteredUsers.length} de {counts.total} encontrada(s)
                         </span>
                     </div>
 
@@ -212,7 +232,7 @@ export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
                                 <button
                                     key={tab.value}
                                     type="button"
-                                    onClick={() => setRoleFilter(tab.value)}
+                                    onClick={() => handleFilterChange(tab.value)}
                                     className={`nb-tab px-2.5 py-1 ${roleFilter === tab.value ? 'nb-tab-active' : ''}`}
                                 >
                                     <span>{tab.label}</span>
@@ -226,14 +246,14 @@ export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
                             <input
                                 type="search"
                                 value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
+                                onChange={(e) => handleSearchChange(e.target.value)}
                                 placeholder="Buscar por nome ou e-mail..."
                                 className="nb-input py-1.5 pl-9 text-xs"
                             />
                         </div>
                     </div>
 
-                    {filteredUsers.length === 0 ? (
+                    {paginatedUsers.length === 0 ? (
                         <div className="flex flex-col items-center justify-center gap-2 px-6 py-12 text-center">
                             <p className="text-sm font-extrabold">Nenhuma conta encontrada</p>
                             <p className="text-xs opacity-70">Ajuste a busca ou o filtro de perfil, ou cadastre um novo usuário</p>
@@ -241,8 +261,8 @@ export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
                                 <button
                                     type="button"
                                     onClick={() => {
-                                        setRoleFilter('all');
-                                        setSearchQuery('');
+                                        handleFilterChange('all');
+                                        handleSearchChange('');
                                     }}
                                     className="mt-1 cursor-pointer text-xs font-extrabold uppercase underline"
                                 >
@@ -251,54 +271,92 @@ export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
                             )}
                         </div>
                     ) : (
-                        <div className="divide-y divide-black/15 dark:divide-white/15">
-                            {filteredUsers.map((user) => {
-                                const isCurrentUser = user.id === auth.user?.id;
+                        <>
+                            <div className="divide-y divide-black/15 dark:divide-white/15">
+                                {paginatedUsers.map((user) => {
+                                    const isCurrentUser = user.id === auth.user?.id;
 
-                                return (
-                                    <div
-                                        key={user.id}
-                                        className="flex flex-col gap-3 px-4 py-3 transition-colors hover:bg-[#faf7f0]/75 sm:flex-row sm:items-center sm:justify-between sm:px-5 dark:hover:bg-neutral-900/50"
-                                    >
-                                        <div className="flex min-w-0 items-center gap-3">
-                                            <div
-                                                className={`flex size-9 shrink-0 items-center justify-center rounded-sm border-2 border-black font-mono text-xs font-black text-neutral-950 ${ROLE_AVATAR_BG[user.role]}`}
-                                            >
-                                                {user.name.slice(0, 1).toUpperCase()}
-                                            </div>
-
-                                            <div className="min-w-0">
-                                                <div className="flex items-center gap-2">
-                                                    <p className="truncate text-sm font-black">{user.name}</p>
-                                                    {isCurrentUser && (
-                                                        <span className="shrink-0 font-mono text-[10px] font-bold uppercase opacity-60">(você)</span>
-                                                    )}
+                                    return (
+                                        <div
+                                            key={user.id}
+                                            className="flex flex-col gap-3 px-4 py-3 transition-colors hover:bg-[#faf7f0]/75 sm:flex-row sm:items-center sm:justify-between sm:px-5 dark:hover:bg-neutral-900/50"
+                                        >
+                                            <div className="flex min-w-0 items-center gap-3">
+                                                <div
+                                                    className={`flex size-9 shrink-0 items-center justify-center rounded-sm border-2 border-black font-mono text-xs font-black text-neutral-950 ${ROLE_AVATAR_BG[user.role]}`}
+                                                >
+                                                    {user.name.slice(0, 1).toUpperCase()}
                                                 </div>
-                                                <p className="truncate font-mono text-xs opacity-70">{user.email}</p>
+
+                                                <div className="min-w-0">
+                                                    <div className="flex items-center gap-2">
+                                                        <p className="truncate text-sm font-black">{user.name}</p>
+                                                        {isCurrentUser && (
+                                                            <span className="shrink-0 font-mono text-[10px] font-bold uppercase opacity-60">
+                                                                (você)
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                    <p className="truncate font-mono text-xs opacity-70">{user.email}</p>
+                                                </div>
+                                            </div>
+
+                                            <div className="flex shrink-0 items-center justify-between gap-3 pl-12 sm:justify-end sm:pl-0">
+                                                <RoleBadge role={user.role} label={user.role_label} />
+
+                                                <select
+                                                    aria-label={`Perfil de ${user.name}`}
+                                                    className="nb-input w-36 py-1 text-xs font-bold disabled:opacity-50"
+                                                    value={user.role}
+                                                    disabled={isCurrentUser || updatingUserId === user.id}
+                                                    onChange={(e) => handleRoleChange(user.id, e.target.value as UserRole)}
+                                                >
+                                                    {roleOptions.map((option) => (
+                                                        <option key={option.value} value={option.value}>
+                                                            {option.label}
+                                                        </option>
+                                                    ))}
+                                                </select>
                                             </div>
                                         </div>
+                                    );
+                                })}
+                            </div>
 
-                                        <div className="flex shrink-0 items-center justify-between gap-3 pl-12 sm:justify-end sm:pl-0">
-                                            <RoleBadge role={user.role} label={user.role_label} />
+                            {totalPages > 1 && (
+                                <div className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-black/15 bg-[#faf7f0] px-4 py-3 sm:px-5 dark:border-white/15 dark:bg-neutral-900">
+                                    <p className="font-mono text-xs font-bold opacity-75">
+                                        Mostrando {showingFrom}–{showingTo} de {filteredUsers.length}
+                                    </p>
 
-                                            <select
-                                                aria-label={`Perfil de ${user.name}`}
-                                                className="nb-input w-36 py-1 text-xs font-bold disabled:opacity-50"
-                                                value={user.role}
-                                                disabled={isCurrentUser || updatingUserId === user.id}
-                                                onChange={(e) => handleRoleChange(user.id, e.target.value as UserRole)}
-                                            >
-                                                {roleOptions.map((option) => (
-                                                    <option key={option.value} value={option.value}>
-                                                        {option.label}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        </div>
+                                    <div className="flex items-center gap-2">
+                                        <button
+                                            type="button"
+                                            disabled={safePage <= 1}
+                                            onClick={() => setCurrentPage(safePage - 1)}
+                                            className="nb-btn nb-btn-secondary px-2.5 py-1 text-xs"
+                                        >
+                                            <ChevronLeft className="size-3.5" />
+                                            Anterior
+                                        </button>
+
+                                        <span className="px-1 font-mono text-xs font-black">
+                                            {safePage} / {totalPages}
+                                        </span>
+
+                                        <button
+                                            type="button"
+                                            disabled={safePage >= totalPages}
+                                            onClick={() => setCurrentPage(safePage + 1)}
+                                            className="nb-btn nb-btn-secondary px-2.5 py-1 text-xs"
+                                        >
+                                            Próxima
+                                            <ChevronRight className="size-3.5" />
+                                        </button>
                                     </div>
-                                );
-                            })}
-                        </div>
+                                </div>
+                            )}
+                        </>
                     )}
                 </section>
             </div>
