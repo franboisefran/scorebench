@@ -9,6 +9,7 @@ use App\Domain\Evaluation\Data\RankedSubmission;
 use App\Domain\Evaluation\Data\RankingSubmission;
 use App\Domain\Evaluation\Services\RankingCalculator;
 use App\Enums\AssignmentStatus;
+use App\Enums\HomologationStatus;
 use App\Models\Challenge;
 
 final readonly class GetChallengeRankingAction
@@ -26,6 +27,7 @@ final readonly class GetChallengeRankingAction
         $orderedCriterionKeys = $criteria->pluck('key')->values()->all();
 
         $submissions = $challenge->submissions()
+            ->where('homologation_status', '!=', HomologationStatus::REJECTED->value)
             ->with([
                 'assignments' => static fn ($query) => $query
                     ->where('status', AssignmentStatus::COMPLETED->value)
@@ -63,6 +65,11 @@ final readonly class GetChallengeRankingAction
             ->values()
             ->all();
 
-        return $this->calculator->calculate($rankingSubmissions, $orderedCriterionKeys);
+        return $this->calculator->calculate(
+            submissions: $rankingSubmissions,
+            orderedCriterionKeys: $orderedCriterionKeys,
+            passingScore: $challenge->passing_score,
+            divergenceThreshold: $challenge->divergence_threshold,
+        );
     }
 }

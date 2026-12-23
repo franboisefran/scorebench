@@ -2,6 +2,7 @@ import { ChallengeCriteriaSection } from '@/components/scorebench/challenge-form
 import { ChallengeDeliverySection } from '@/components/scorebench/challenge-form/challenge-delivery-section';
 import { ChallengeDetailsSection } from '@/components/scorebench/challenge-form/challenge-details-section';
 import { ChallengeFormulaSection } from '@/components/scorebench/challenge-form/challenge-formula-section';
+import { ChallengeRulesSection } from '@/components/scorebench/challenge-form/challenge-rules-section';
 import { type CriterionFormItem, type FormErrorMap } from '@/components/scorebench/challenge-form/types';
 import { FormulaPill } from '@/components/scorebench/formula-pill';
 import { ChallengeStatusBadge } from '@/components/scorebench/status-badge';
@@ -26,6 +27,9 @@ interface EditableChallenge {
     starter_url: string | null;
     briefing: FileAttachment | null;
     formula: string;
+    passing_score: number | null;
+    blind_review: boolean;
+    divergence_threshold: number | null;
     evaluators_per_submission: number;
     confirmed_evaluators_count: number;
     status: ChallengeStatus;
@@ -60,6 +64,9 @@ type EditChallengeFormData = {
     briefing: File | null;
     remove_briefing: boolean;
     formula: string;
+    passing_score: string;
+    blind_review: boolean;
+    divergence_threshold: string;
     evaluators_per_submission: number;
     criteria: CriterionFormItem[];
 };
@@ -85,6 +92,9 @@ export default function ChallengesEdit({ challenge, difficultyOptions, submissio
         briefing: null,
         remove_briefing: false,
         formula: challenge.formula,
+        passing_score: challenge.passing_score !== null ? String(challenge.passing_score) : '',
+        blind_review: challenge.blind_review,
+        divergence_threshold: challenge.divergence_threshold !== null ? String(challenge.divergence_threshold) : '',
         evaluators_per_submission: challenge.evaluators_per_submission,
         criteria: challenge.criteria.map((item) => ({
             name: item.name,
@@ -111,6 +121,9 @@ export default function ChallengesEdit({ challenge, difficultyOptions, submissio
         event.preventDefault();
         transform((formData) => ({
             ...formData,
+            divergence_threshold: formData.divergence_threshold === '' ? null : Number(formData.divergence_threshold),
+            passing_score: challenge.can_edit_structure ? (formData.passing_score === '' ? null : Number(formData.passing_score)) : undefined,
+            blind_review: challenge.can_edit_structure ? formData.blind_review : undefined,
             criteria: challenge.can_edit_structure
                 ? formData.criteria.map((item) => ({
                       ...item,
@@ -142,8 +155,8 @@ export default function ChallengesEdit({ challenge, difficultyOptions, submissio
                             <h1 className="text-2xl font-black tracking-tight sm:text-3xl">Editar desafio</h1>
                             <p className="text-sm opacity-80">
                                 {challenge.can_edit_structure
-                                    ? 'Enquanto o desafio estiver em rascunho, todos os campos — incluindo critérios, fórmula e prazos — podem ser alterados'
-                                    : 'Atualize detalhes, prazos e material de apoio (critérios e fórmula ficam travados após a abertura)'}
+                                    ? 'Enquanto o desafio estiver em rascunho, todos os campos — incluindo critérios, fórmula, nota de corte e avaliação cega — podem ser alterados'
+                                    : 'Atualize detalhes, prazos, limiar de divergência e material de apoio (critérios, fórmula e corte ficam travados após a abertura)'}
                             </p>
                         </div>
 
@@ -237,6 +250,17 @@ export default function ChallengesEdit({ challenge, difficultyOptions, submissio
                         </section>
                     )}
 
+                    <ChallengeRulesSection
+                        passingScore={data.passing_score}
+                        blindReview={data.blind_review}
+                        divergenceThreshold={data.divergence_threshold}
+                        canEditStructure={challenge.can_edit_structure}
+                        errors={errorMap}
+                        onPassingScoreChange={(value) => setData('passing_score', value)}
+                        onBlindReviewChange={(value) => setData('blind_review', value)}
+                        onDivergenceThresholdChange={(value) => setData('divergence_threshold', value)}
+                    />
+
                     <section className="nb-card flex flex-wrap items-center justify-between gap-3 p-5">
                         <div className="space-y-1">
                             <div className="flex items-center gap-2">
@@ -244,8 +268,8 @@ export default function ChallengesEdit({ challenge, difficultyOptions, submissio
                                 <h2 className="text-base font-black uppercase">5. Banca avaliadora</h2>
                             </div>
                             <p className="text-xs opacity-75">
-                                Atualmente há <strong>{challenge.confirmed_evaluators_count}</strong> avaliador(es) confirmado(s) - novos integrantes
-                                entram exclusivamente via convite aceito na página do desafio
+                                Atualmente há <strong>{challenge.confirmed_evaluators_count}</strong> avaliador(es) confirmado(s) (novos integrantes
+                                entram exclusivamente via convite aceito na página do desafio)
                             </p>
                         </div>
 

@@ -1,6 +1,6 @@
 import { SubmissionConfirmModal } from '@/components/scorebench/challenge-show/submission-confirm-modal';
 import { formatDateTime, formatFileSize } from '@/lib/scorebench';
-import { type ChallengeDetail, type ChallengePermissions, type SubmissionSummary } from '@/types/scorebench';
+import { type ChallengeDetail, type ChallengePermissions, type HomologationStatus, type SubmissionSummary } from '@/types/scorebench';
 import { Link, useForm } from '@inertiajs/react';
 import { AlertTriangle, Award, ExternalLink, FileArchive, FileCheck2, Send, Trash2, Upload } from 'lucide-react';
 import { type SubmitEvent, useRef, useState } from 'react';
@@ -18,6 +18,12 @@ type SubmissionFormData = {
     demo_url: string;
     archive: File | null;
     notes: string;
+};
+
+const HOMOLOGATION_BADGE: Record<HomologationStatus, string> = {
+    pending: 'bg-amber-300',
+    approved: 'bg-emerald-300',
+    rejected: 'bg-rose-300',
 };
 
 export function ChallengeSubmissionPanel({ challenge, mySubmission, permissions }: ChallengeSubmissionPanelProps) {
@@ -59,20 +65,34 @@ export function ChallengeSubmissionPanel({ challenge, mySubmission, permissions 
         });
     }
 
+    const homologationStatus = mySubmission?.homologation_status;
+
     return (
         <>
             {mySubmission && (
                 <section className="nb-card flex flex-col gap-3 p-5">
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                             <FileCheck2 className="size-4" />
                             <h2 className="text-base font-black uppercase">Sua submissão</h2>
                         </div>
-                        <span className="nb-badge bg-emerald-300">Enviada</span>
+                        {homologationStatus ? (
+                            <span className={`nb-badge ${HOMOLOGATION_BADGE[homologationStatus]}`}>
+                                {mySubmission.homologation_status_label ?? homologationStatus}
+                            </span>
+                        ) : (
+                            <span className="nb-badge bg-emerald-300">Enviada</span>
+                        )}
                     </div>
 
                     <p className="text-base font-bold">{mySubmission.title}</p>
                     <p className="text-xs opacity-75">Enviada em {formatDateTime(mySubmission.submitted_at)}</p>
+
+                    {homologationStatus === 'rejected' && mySubmission.homologation_notes && (
+                        <div className="nb-card-muted bg-rose-100 p-3 text-xs font-semibold text-neutral-950">
+                            <strong>Motivo do indeferimento:</strong> {mySubmission.homologation_notes}
+                        </div>
+                    )}
 
                     {mySubmission.repository_url && (
                         <a
@@ -91,7 +111,7 @@ export function ChallengeSubmissionPanel({ challenge, mySubmission, permissions 
                             Ver detalhes da submissão
                         </Link>
 
-                        {challenge.status === 'closed' && (
+                        {challenge.status === 'closed' && homologationStatus !== 'rejected' && (
                             <a href={`/submissions/${mySubmission.id}/certificate`} className="nb-btn nb-btn-primary">
                                 <Award className="size-4" />
                                 Baixar certificado

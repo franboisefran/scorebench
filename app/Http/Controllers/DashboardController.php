@@ -115,7 +115,7 @@ class DashboardController extends Controller
 
         $pendingAssignments = (clone $pendingAssignmentsQuery)
             ->with([
-                'challenge:id,title,slug,status',
+                'challenge:id,title,slug,status,blind_review',
                 'submission:id,title,candidate_id',
                 'submission.candidate:id,name',
                 'evaluator:id,name',
@@ -128,7 +128,9 @@ class DashboardController extends Controller
                 'challenge_title' => $assignment->challenge->title,
                 'challenge_slug' => $assignment->challenge->slug,
                 'submission_title' => $assignment->submission->title,
-                'candidate_name' => $assignment->submission->candidate->name,
+                'candidate_name' => $assignment->challenge->isBlindFor($evaluator)
+                    ? $assignment->submission->maskedCandidateLabel()
+                    : $assignment->submission->candidate->name,
                 'evaluator_name' => $assignment->evaluator->name,
             ]);
 

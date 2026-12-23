@@ -25,6 +25,9 @@ export type ChallengeFormData = {
     starter_url: string;
     briefing: File | null;
     formula: string;
+    passing_score: string;
+    blind_review: boolean;
+    divergence_threshold: string;
     evaluators_per_submission: number;
     criteria: CriterionFormItem[];
     evaluator_ids: number[];

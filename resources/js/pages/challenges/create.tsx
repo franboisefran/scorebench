@@ -3,6 +3,7 @@ import { ChallengeDeliverySection } from '@/components/scorebench/challenge-form
 import { ChallengeDetailsSection } from '@/components/scorebench/challenge-form/challenge-details-section';
 import { ChallengeEvaluatorsSection } from '@/components/scorebench/challenge-form/challenge-evaluators-section';
 import { ChallengeFormulaSection } from '@/components/scorebench/challenge-form/challenge-formula-section';
+import { ChallengeRulesSection } from '@/components/scorebench/challenge-form/challenge-rules-section';
 import { type ChallengeFormData, type FormErrorMap } from '@/components/scorebench/challenge-form/types';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
@@ -35,6 +36,9 @@ export default function ChallengesCreate({ evaluators, difficultyOptions, submis
         starter_url: '',
         briefing: null,
         formula: '',
+        passing_score: '',
+        blind_review: false,
+        divergence_threshold: '',
         evaluators_per_submission: 2,
         criteria: [
             { name: '', key: '', min_score: '0', max_score: '10', sort_order: 1 },
@@ -63,6 +67,8 @@ export default function ChallengesCreate({ evaluators, difficultyOptions, submis
         event.preventDefault();
         transform((formData) => ({
             ...formData,
+            passing_score: formData.passing_score === '' ? null : Number(formData.passing_score),
+            divergence_threshold: formData.divergence_threshold === '' ? null : Number(formData.divergence_threshold),
             criteria: formData.criteria.map((item) => ({
                 ...item,
                 min_score: item.min_score === '' ? 0 : Number(item.min_score),
@@ -139,6 +145,16 @@ export default function ChallengesCreate({ evaluators, difficultyOptions, submis
                         validKeys={validKeys}
                         error={errorMap.formula}
                         onChange={(formula) => setData('formula', formula)}
+                    />
+
+                    <ChallengeRulesSection
+                        passingScore={data.passing_score}
+                        blindReview={data.blind_review}
+                        divergenceThreshold={data.divergence_threshold}
+                        errors={errorMap}
+                        onPassingScoreChange={(value) => setData('passing_score', value)}
+                        onBlindReviewChange={(value) => setData('blind_review', value)}
+                        onDivergenceThresholdChange={(value) => setData('divergence_threshold', value)}
                     />
 
                     <ChallengeEvaluatorsSection

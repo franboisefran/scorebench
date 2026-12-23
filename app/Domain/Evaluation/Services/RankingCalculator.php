@@ -17,8 +17,12 @@ final class RankingCalculator
      * @param  list<string>  $orderedCriterionKeys
      * @return list<RankedSubmission>
      */
-    public function calculate(array $submissions, array $orderedCriterionKeys): array
-    {
+    public function calculate(
+        array $submissions,
+        array $orderedCriterionKeys,
+        ?float $passingScore = null,
+        ?float $divergenceThreshold = null,
+    ): array {
         if ($submissions === []) {
             return [];
         }
@@ -35,15 +39,26 @@ final class RankingCalculator
                     'finalScore' => null,
                     'completedEvaluationsCount' => 0,
                     'criterionAverages' => [],
+                    'scoreSpread' => 0.0,
+                    'hasDivergence' => false,
                 ];
 
                 continue;
             }
 
-            $totalScore = array_sum(array_map(
+            $computedScores = array_map(
                 static fn (CompletedEvaluation $evaluation): float => $evaluation->computedScore,
                 $evaluations,
-            ));
+            );
+
+            $totalScore = array_sum($computedScores);
+            $scoreSpread = $count >= 2
+                ? round(max($computedScores) - min($computedScores), self::PRECISION)
+                : 0.0;
+
+            $hasDivergence = $divergenceThreshold !== null
+                && $count >= 2
+                && $scoreSpread >= $divergenceThreshold;
 
             $criterionAverages = [];
 
@@ -66,6 +81,8 @@ final class RankingCalculator
                 'finalScore' => round($totalScore / $count, self::PRECISION),
                 'completedEvaluationsCount' => $count,
                 'criterionAverages' => $criterionAverages,
+                'scoreSpread' => $scoreSpread,
+                'hasDivergence' => $hasDivergence,
             ];
         }
 
@@ -109,6 +126,9 @@ final class RankingCalculator
 
         foreach ($entries as $entry) {
             $isEvaluated = $entry['finalScore'] !== null;
+            $passed = $isEvaluated && $passingScore !== null
+                ? $entry['finalScore'] >= $passingScore
+                : null;
 
             $ranked[] = new RankedSubmission(
                 submissionId: $entry['submission']->submissionId,
@@ -117,6 +137,9 @@ final class RankingCalculator
                 completedEvaluationsCount: $entry['completedEvaluationsCount'],
                 criterionAverages: $entry['criterionAverages'],
                 submittedAt: $entry['submission']->submittedAt,
+                passed: $passed,
+                scoreSpread: $entry['scoreSpread'],
+                hasDivergence: $entry['hasDivergence'],
             );
         }
 

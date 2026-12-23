@@ -18,5 +18,8 @@ final readonly class RankedSubmission
         public int $completedEvaluationsCount,
         public array $criterionAverages,
         public DateTimeImmutable $submittedAt,
+        public ?bool $passed = null,
+        public float $scoreSpread = 0.0,
+        public bool $hasDivergence = false,
     ) {}
 }

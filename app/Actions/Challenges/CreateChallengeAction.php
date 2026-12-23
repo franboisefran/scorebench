@@ -51,6 +51,9 @@ final readonly class CreateChallengeAction
         ?string $briefingPath = null,
         ?string $briefingOriginalName = null,
         ?int $briefingSize = null,
+        ?float $passingScore = null,
+        bool $blindReview = false,
+        ?float $divergenceThreshold = null,
     ): Challenge {
         if (! $creator->isAdmin()) {
             throw ChallengeException::onlyAdminCanCreateChallenge();
@@ -113,6 +116,9 @@ final readonly class CreateChallengeAction
             $briefingOriginalName,
             $briefingSize,
             $formula,
+            $passingScore,
+            $blindReview,
+            $divergenceThreshold,
             $evaluatorsPerSubmission,
             $criteria,
             $selectedEvaluators,
@@ -134,6 +140,9 @@ final readonly class CreateChallengeAction
                 'briefing_original_name' => $briefingOriginalName,
                 'briefing_size' => $briefingSize,
                 'formula' => $formula,
+                'passing_score' => $passingScore,
+                'blind_review' => $blindReview,
+                'divergence_threshold' => $divergenceThreshold,
                 'evaluators_per_submission' => $evaluatorsPerSubmission,
                 'status' => ChallengeStatus::DRAFT,
             ]);

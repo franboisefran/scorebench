@@ -5,11 +5,14 @@ declare(strict_types=1);
 use App\Http\Controllers\ChallengeAllocationController;
 use App\Http\Controllers\ChallengeController;
 use App\Http\Controllers\ChallengeRankingController;
+use App\Http\Controllers\ChallengeRankingExportController;
 use App\Http\Controllers\ChallengeStatusController;
+use App\Http\Controllers\CloneChallengeController;
 use App\Http\Controllers\EvaluationAssignmentController;
 use App\Http\Controllers\EvaluatorInvitationController;
 use App\Http\Controllers\SubmissionCertificateController;
 use App\Http\Controllers\SubmissionController;
+use App\Http\Controllers\SubmissionHomologationController;
 use App\Http\Controllers\UserManagementController;
 use App\Http\Controllers\VerifyCertificateController;
 use Illuminate\Support\Facades\Route;
@@ -21,10 +24,21 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::get('challenges/{challenge:slug}', [ChallengeController::class, 'show'])->name('challenges.show');
     Route::get('challenges/{challenge:slug}/edit', [ChallengeController::class, 'edit'])->name('challenges.edit');
     Route::put('challenges/{challenge:slug}', [ChallengeController::class, 'update'])->name('challenges.update');
+    Route::post('challenges/{challenge:slug}/clone', CloneChallengeController::class)->name('challenges.clone');
     Route::get('challenges/{challenge:slug}/briefing', [ChallengeController::class, 'downloadBriefing'])->name('challenges.briefing');
     Route::patch('challenges/{challenge:slug}/status', ChallengeStatusController::class)->name('challenges.status.update');
     Route::post('challenges/{challenge:slug}/allocate', ChallengeAllocationController::class)->name('challenges.allocate');
+
     Route::get('challenges/{challenge:slug}/ranking', ChallengeRankingController::class)->name('challenges.ranking');
+    Route::get('challenges/{challenge:slug}/ranking/pdf', [ChallengeRankingExportController::class, 'pdf'])->name('challenges.ranking.pdf');
+    Route::get('challenges/{challenge:slug}/ranking/csv', [ChallengeRankingExportController::class, 'csv'])->name('challenges.ranking.csv');
+
+    Route::patch('challenges/{challenge:slug}/submissions/{submission}/homologation', [SubmissionHomologationController::class, 'update'])
+        ->name('challenges.submissions.homologation.update');
+    Route::post('challenges/{challenge:slug}/homologation/approve-all', [SubmissionHomologationController::class, 'approveAll'])
+        ->name('challenges.homologation.approve-all');
+    Route::get('challenges/{challenge:slug}/homologation/pdf', [SubmissionHomologationController::class, 'pdf'])
+        ->name('challenges.homologation.pdf');
 
     Route::post('challenges/{challenge:slug}/invitations', [EvaluatorInvitationController::class, 'store'])
         ->middleware('throttle:invitations')

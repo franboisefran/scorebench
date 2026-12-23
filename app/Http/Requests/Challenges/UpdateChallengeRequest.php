@@ -61,11 +61,14 @@ class UpdateChallengeRequest extends FormRequest
                 'max:10240',
             ],
             'remove_briefing' => ['sometimes', 'boolean'],
+            'divergence_threshold' => ['nullable', 'numeric', 'gt:0', 'max:10000'],
             'evaluators_per_submission' => ['required', 'integer', 'min:1', 'max:20'],
         ];
 
         if ($isDraft) {
             $rules['formula'] = ['required', 'string', 'max:500'];
+            $rules['passing_score'] = ['nullable', 'numeric', 'min:0', 'max:10000'];
+            $rules['blind_review'] = ['sometimes', 'boolean'];
             $rules['criteria'] = ['required', 'array', 'min:1'];
             $rules['criteria.*.name'] = ['required', 'string', 'max:120'];
             $rules['criteria.*.key'] = ['required', 'string', 'max:64', 'regex:/^[a-zA-Z_][a-zA-Z0-9_]*$/'];

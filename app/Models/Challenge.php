@@ -39,6 +39,9 @@ class Challenge extends Model
         'briefing_original_name',
         'briefing_size',
         'formula',
+        'passing_score',
+        'blind_review',
+        'divergence_threshold',
         'evaluators_per_submission',
         'status',
         'closed_at',
@@ -56,6 +59,9 @@ class Challenge extends Model
             'submission_deadline' => 'datetime',
             'invitation_deadline' => 'datetime',
             'briefing_size' => 'integer',
+            'passing_score' => 'float',
+            'blind_review' => 'boolean',
+            'divergence_threshold' => 'float',
             'evaluators_per_submission' => 'integer',
             'status' => ChallengeStatus::class,
             'closed_at' => 'datetime',
@@ -75,6 +81,15 @@ class Challenge extends Model
     public function isPastInvitationDeadline(): bool
     {
         return $this->invitation_deadline !== null && now()->greaterThan($this->invitation_deadline);
+    }
+
+    public function isBlindFor(?User $user): bool
+    {
+        if (! $this->blind_review || $this->status === ChallengeStatus::CLOSED) {
+            return false;
+        }
+
+        return $user !== null && $user->isEvaluator();
     }
 
     public function activePendingInvitationsCount(): int

@@ -2,7 +2,7 @@ import { type EvaluationSubmissionSummary } from '@/components/scorebench/evalua
 import { formatDateTime, formatFileSize } from '@/lib/scorebench';
 import { type FileAttachment } from '@/types/scorebench';
 import { Link } from '@inertiajs/react';
-import { Code2, Download, ExternalLink, FileArchive, FileText, Globe, Paperclip, User } from 'lucide-react';
+import { Code2, Download, ExternalLink, EyeOff, FileArchive, FileText, Globe, Paperclip, User } from 'lucide-react';
 
 interface EvaluationSubmissionCardProps {
     submission: EvaluationSubmissionSummary;
@@ -15,15 +15,25 @@ export function EvaluationSubmissionCard({ submission, briefing }: EvaluationSub
 
     return (
         <section className="nb-card flex flex-col gap-4 p-5 lg:col-span-5">
-            <div className="flex items-center gap-2">
-                <FileText className="size-4" />
-                <h2 className="text-base font-black uppercase">Entrega do candidato</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                    <FileText className="size-4" />
+                    <h2 className="text-base font-black uppercase">Entrega do candidato</h2>
+                </div>
+                {submission.is_blind && (
+                    <span className="nb-badge bg-violet-200 text-neutral-950">
+                        <EyeOff className="size-3" />
+                        Cega
+                    </span>
+                )}
             </div>
 
             <div className="nb-card-muted flex items-center gap-2.5 p-3">
-                <User className="size-4 shrink-0" />
+                {submission.is_blind ? <EyeOff className="size-4 shrink-0" /> : <User className="size-4 shrink-0" />}
                 <div className="min-w-0">
-                    <p className="text-[11px] font-extrabold uppercase opacity-70">Candidato</p>
+                    <p className="text-[11px] font-extrabold uppercase opacity-70">
+                        {submission.is_blind ? 'Identidade oculta (Blind Review)' : 'Candidato'}
+                    </p>
                     <p className="truncate text-sm font-bold">{submission.candidate_name}</p>
                     <p className="text-xs opacity-75">Enviada em {formatDateTime(submission.submitted_at)}</p>
                 </div>
@@ -60,7 +70,7 @@ export function EvaluationSubmissionCard({ submission, briefing }: EvaluationSub
 
             {submission.demo_url && (
                 <div className="flex flex-col gap-1.5">
-                    <p className="text-xs font-extrabold uppercase opacity-70">Demonstração / Swagger</p>
+                    <p className="text-xs font-extrabold uppercase opacity-70">Demonstração/Swagger</p>
                     <a
                         href={submission.demo_url}
                         target="_blank"

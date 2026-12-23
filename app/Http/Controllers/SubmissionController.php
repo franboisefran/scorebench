@@ -10,6 +10,7 @@ use App\Http\Requests\Submissions\StoreSubmissionRequest;
 use App\Models\Challenge;
 use App\Models\Submission;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -61,11 +62,13 @@ class SubmissionController extends Controller
         return to_route('challenges.show', $challenge);
     }
 
-    public function show(Submission $submission): Response
+    public function show(Request $request, Submission $submission): Response
     {
         Gate::authorize('view', $submission);
 
-        $submission->load(['challenge:id,title,slug,status', 'candidate:id,name,email']);
+        $submission->load(['challenge:id,title,slug,status,blind_review', 'candidate:id,name,email']);
+
+        $isBlind = $submission->challenge->isBlindFor($request->user());
 
         return Inertia::render('submissions/show', [
             'submission' => [
@@ -81,10 +84,15 @@ class SubmissionController extends Controller
                 ] : null,
                 'notes' => $submission->notes,
                 'submitted_at' => $submission->submitted_at->toIso8601String(),
+                'homologation_status' => $submission->homologation_status->value,
+                'homologation_status_label' => $submission->homologation_status->label(),
+                'homologation_notes' => $submission->homologation_notes,
+                'homologated_at' => $submission->homologated_at?->toIso8601String(),
+                'is_blind' => $isBlind,
                 'candidate' => [
-                    'id' => $submission->candidate->id,
-                    'name' => $submission->candidate->name,
-                    'email' => $submission->candidate->email,
+                    'id' => $isBlind ? null : $submission->candidate->id,
+                    'name' => $isBlind ? $submission->maskedCandidateLabel() : $submission->candidate->name,
+                    'email' => $isBlind ? null : $submission->candidate->email,
                 ],
                 'challenge' => [
                     'id' => $submission->challenge->id,

@@ -5,6 +5,8 @@ export interface EvaluationChallengeSummary {
     title: string;
     slug: string;
     formula: string;
+    blind_review?: boolean;
+    is_blind?: boolean;
     status: ChallengeStatus;
     status_label: string;
     briefing: FileAttachment | null;
@@ -21,4 +23,5 @@ export interface EvaluationSubmissionSummary {
     notes: string | null;
     submitted_at: string;
     candidate_name: string;
+    is_blind?: boolean;
 }

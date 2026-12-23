@@ -21,10 +21,9 @@ class SubmissionCertificateController extends Controller
 
         Gate::authorize('downloadCertificate', $submission);
 
-        $data = $certificateAction->build($submission);
+        abort_if($submission->isRejected(), 403, 'Submissões indeferidas não possuem certificado');
 
-        $pdf = Pdf::loadView('certificates.submission', $data)
-            ->setPaper('a4', 'landscape');
+        $data = $certificateAction->build($submission);
 
         $pdf = Pdf::setOptions([
             'isRemoteEnabled' => false,

@@ -45,6 +45,11 @@ final readonly class UpdateChallengeAction
         ?string $briefingOriginalName = null,
         ?int $briefingSize = null,
         bool $removeBriefing = false,
+        ?float $passingScore = null,
+        ?bool $blindReview = null,
+        ?float $divergenceThreshold = null,
+        bool $updatePassingScore = false,
+        bool $updateDivergenceThreshold = false,
     ): Challenge {
         if (! $editor->isAdmin()) {
             throw ChallengeException::onlyAdminCanCreateChallenge();
@@ -105,6 +110,11 @@ final readonly class UpdateChallengeAction
             $briefingOriginalName,
             $briefingSize,
             $removeBriefing,
+            $passingScore,
+            $blindReview,
+            $divergenceThreshold,
+            $updatePassingScore,
+            $updateDivergenceThreshold,
         ): Challenge {
             $attributes = [
                 'title' => $title,
@@ -119,8 +129,22 @@ final readonly class UpdateChallengeAction
                 'evaluators_per_submission' => $evaluatorsPerSubmission,
             ];
 
-            if ($canEditStructure && $formula !== null) {
-                $attributes['formula'] = $formula;
+            if ($updateDivergenceThreshold) {
+                $attributes['divergence_threshold'] = $divergenceThreshold;
+            }
+
+            if ($canEditStructure) {
+                if ($formula !== null) {
+                    $attributes['formula'] = $formula;
+                }
+
+                if ($updatePassingScore) {
+                    $attributes['passing_score'] = $passingScore;
+                }
+
+                if ($blindReview !== null) {
+                    $attributes['blind_review'] = $blindReview;
+                }
             }
 
             if ($briefingPath !== null) {

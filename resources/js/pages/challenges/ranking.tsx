@@ -4,15 +4,35 @@ import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { type ChallengeStatus, type RankingRow } from '@/types/scorebench';
 import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft, Award, ExternalLink, Medal, Trophy } from 'lucide-react';
+import {
+    AlertTriangle,
+    ArrowLeft,
+    Award,
+    CheckCircle2,
+    ExternalLink,
+    EyeOff,
+    FileDown,
+    FileSpreadsheet,
+    Medal,
+    Scale,
+    Trophy,
+    XCircle,
+} from 'lucide-react';
 
 interface RankingChallengeSummary {
     id: number;
     title: string;
     slug: string;
     formula: string;
+    passing_score: number | null;
+    blind_review: boolean;
+    is_blind: boolean;
+    divergence_threshold: number | null;
+    show_divergence: boolean;
     status: ChallengeStatus;
     status_label: string;
+    pdf_url: string;
+    csv_url: string | null;
     criteria: Array<{
         id: number;
         name: string;
@@ -60,6 +80,9 @@ export default function ChallengesRanking({ challenge, ranking }: ChallengeRanki
 
     const rankedRows = ranking.filter((row) => row.final_score !== null);
     const topScore = rankedRows.length > 0 ? rankedRows[0].final_score : null;
+    const hasPassingScore = challenge.passing_score !== null;
+    const approvedCount = hasPassingScore ? rankedRows.filter((row) => row.passed === true).length : 0;
+    const divergenceCount = challenge.show_divergence ? rankedRows.filter((row) => row.has_divergence).length : 0;
     const hasCertificates = ranking.some((row) => Boolean(row.certificate_url));
 
     return (
@@ -83,14 +106,40 @@ export default function ChallengesRanking({ challenge, ranking }: ChallengeRanki
                                         Ranking
                                     </span>
                                     <ChallengeStatusBadge status={challenge.status} label={challenge.status_label} />
+                                    {hasPassingScore && (
+                                        <span className="nb-badge bg-emerald-200 text-neutral-950">
+                                            <Scale className="size-3" />
+                                            Corte: {formatScore(challenge.passing_score)}
+                                        </span>
+                                    )}
+                                    {challenge.is_blind && (
+                                        <span className="nb-badge bg-violet-200 text-neutral-950">
+                                            <EyeOff className="size-3" />
+                                            Avaliação cega ativa
+                                        </span>
+                                    )}
                                 </div>
                                 <h1 className="text-2xl font-black tracking-tight sm:text-3xl">{challenge.title}</h1>
                             </div>
 
-                            <Link href={`/challenges/${challenge.slug}`} className="nb-btn nb-btn-secondary shrink-0">
-                                <ArrowLeft className="size-4" />
-                                Voltar ao desafio
-                            </Link>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <a href={challenge.pdf_url} className="nb-btn nb-btn-primary text-xs">
+                                    <FileDown className="size-4" />
+                                    Exportar PDF
+                                </a>
+
+                                {challenge.csv_url && (
+                                    <a href={challenge.csv_url} className="nb-btn nb-btn-info text-xs">
+                                        <FileSpreadsheet className="size-4" />
+                                        Exportar CSV
+                                    </a>
+                                )}
+
+                                <Link href={`/challenges/${challenge.slug}`} className="nb-btn nb-btn-secondary shrink-0 text-xs">
+                                    <ArrowLeft className="size-4" />
+                                    Voltar ao desafio
+                                </Link>
+                            </div>
                         </div>
 
                         <div className="flex flex-col gap-2 border-t border-black/15 pt-3 dark:border-white/15">
@@ -109,15 +158,32 @@ export default function ChallengesRanking({ challenge, ranking }: ChallengeRanki
                     </div>
                 </div>
 
+                {/* Alerta de divergência para o administrador */}
+                {challenge.show_divergence && divergenceCount > 0 && (
+                    <div className="nb-card flex items-start gap-3 bg-orange-200 p-4 text-neutral-950">
+                        <AlertTriangle className="mt-0.5 size-5 shrink-0" />
+                        <div className="space-y-0.5 text-sm">
+                            <p className="font-black uppercase">
+                                Alerta de divergência na banca ({divergenceCount} {divergenceCount === 1 ? 'submissão' : 'submissões'})
+                            </p>
+                            <p className="text-xs font-semibold">
+                                Há entregas com diferença igual ou superior a <strong>{formatScore(challenge.divergence_threshold)}</strong> pontos
+                                entre a maior e a menor nota lançada pelos avaliadores - revise os pareceres individuais antes do encerramento
+                                definitivo
+                            </p>
+                        </div>
+                    </div>
+                )}
+
                 {/* Resumo */}
-                <div className="grid gap-4 sm:grid-cols-3">
+                <div className={`grid gap-4 sm:grid-cols-2 ${hasPassingScore ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
                     <div className="nb-card overflow-hidden p-0">
                         <div className="border-b-2 border-black bg-amber-300 px-4 py-2 text-neutral-950">
                             <p className="text-[11px] font-black tracking-wider uppercase">Submissões</p>
                         </div>
                         <div className="flex items-baseline justify-between px-4 py-3">
                             <p className="font-mono text-3xl font-black">{ranking.length}</p>
-                            <span className="text-xs font-semibold opacity-65">registradas</span>
+                            <span className="text-xs font-semibold opacity-65">elegíveis</span>
                         </div>
                     </div>
 
@@ -140,6 +206,18 @@ export default function ChallengesRanking({ challenge, ranking }: ChallengeRanki
                             <span className="text-xs font-semibold opacity-65">líder atual</span>
                         </div>
                     </div>
+
+                    {hasPassingScore && (
+                        <div className="nb-card overflow-hidden p-0">
+                            <div className="border-b-2 border-black bg-emerald-300 px-4 py-2 text-neutral-950">
+                                <p className="text-[11px] font-black tracking-wider uppercase">Aprovadas</p>
+                            </div>
+                            <div className="flex items-baseline justify-between px-4 py-3">
+                                <p className="font-mono text-3xl font-black">{approvedCount}</p>
+                                <span className="text-xs font-semibold opacity-65">≥ {formatScore(challenge.passing_score)}</span>
+                            </div>
+                        </div>
+                    )}
                 </div>
 
                 {ranking.length === 0 ? (
@@ -148,9 +226,9 @@ export default function ChallengesRanking({ challenge, ranking }: ChallengeRanki
                             <Medal className="size-6" />
                         </div>
                         <div className="space-y-1">
-                            <h2 className="text-lg font-black">Nenhuma submissão registrada</h2>
+                            <h2 className="text-lg font-black">Nenhuma submissão elegível registrada</h2>
                             <p className="max-w-md text-sm opacity-75">
-                                O ranking será preenchido conforme as submissões receberem avaliações concluídas
+                                O ranking será preenchido conforme as submissões homologadas receberem avaliações concluídas
                             </p>
                         </div>
                     </div>
@@ -180,6 +258,8 @@ export default function ChallengesRanking({ challenge, ranking }: ChallengeRanki
                                         ))}
                                         <th className="px-3 py-3 text-right">Avaliações</th>
                                         <th className="px-3 py-3 text-right">Nota final</th>
+                                        {hasPassingScore && <th className="px-3 py-3 text-center">Resultado</th>}
+                                        {challenge.show_divergence && <th className="px-3 py-3 text-right">Divergência</th>}
                                         {hasCertificates && <th className="px-3 py-3 text-right">Certificado</th>}
                                     </tr>
                                 </thead>
@@ -191,7 +271,11 @@ export default function ChallengesRanking({ challenge, ranking }: ChallengeRanki
                                             <tr
                                                 key={row.submission_id}
                                                 className={`border-b border-current/15 last:border-b-0 ${
-                                                    row.position === 1 ? 'bg-amber-50/70 dark:bg-amber-950/20' : ''
+                                                    row.has_divergence
+                                                        ? 'bg-orange-100/80 dark:bg-orange-950/30'
+                                                        : row.position === 1
+                                                          ? 'bg-amber-50/70 dark:bg-amber-950/20'
+                                                          : ''
                                                 }`}
                                             >
                                                 <td className="px-3 py-3.5">
@@ -234,6 +318,43 @@ export default function ChallengesRanking({ challenge, ranking }: ChallengeRanki
                                                 <td className="px-3 py-3.5 text-right">
                                                     <span className="nb-code font-black">{formatScore(row.final_score)}</span>
                                                 </td>
+
+                                                {hasPassingScore && (
+                                                    <td className="px-3 py-3.5 text-center">
+                                                        {row.passed === true ? (
+                                                            <span className="nb-badge bg-emerald-300 text-neutral-950">
+                                                                <CheckCircle2 className="size-3" />
+                                                                Aprovado
+                                                            </span>
+                                                        ) : row.passed === false ? (
+                                                            <span className="nb-badge bg-rose-300 text-neutral-950">
+                                                                <XCircle className="size-3" />
+                                                                Não classificado
+                                                            </span>
+                                                        ) : (
+                                                            <span className="text-xs opacity-45">—</span>
+                                                        )}
+                                                    </td>
+                                                )}
+
+                                                {challenge.show_divergence && (
+                                                    <td className="px-3 py-3.5 text-right">
+                                                        {row.has_divergence ? (
+                                                            <span
+                                                                className="nb-badge bg-orange-300 text-neutral-950"
+                                                                title={`Amplitude de ${formatScore(row.score_spread ?? 0)} pontos entre avaliadores`}
+                                                            >
+                                                                <AlertTriangle className="size-3" />Δ {formatScore(row.score_spread ?? 0)}
+                                                            </span>
+                                                        ) : (
+                                                            <span className="font-mono text-xs opacity-50">
+                                                                {row.completed_evaluations_count >= 2
+                                                                    ? `Δ ${formatScore(row.score_spread ?? 0)}`
+                                                                    : '—'}
+                                                            </span>
+                                                        )}
+                                                    </td>
+                                                )}
 
                                                 {hasCertificates && (
                                                     <td className="px-3 py-3.5 text-right">
