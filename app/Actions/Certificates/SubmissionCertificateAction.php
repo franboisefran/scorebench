@@ -102,7 +102,11 @@ final readonly class SubmissionCertificateAction
             ->with(['challenge', 'candidate'])
             ->find($submissionId);
 
-        if ($submission === null || $submission->challenge->status !== ChallengeStatus::CLOSED) {
+        if (
+            $submission === null
+            || $submission->challenge->status !== ChallengeStatus::CLOSED
+            || $submission->isRejected()
+        ) {
             return null;
         }
 

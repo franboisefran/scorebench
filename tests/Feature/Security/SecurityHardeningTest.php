@@ -4,12 +4,17 @@ declare(strict_types=1);
 
 use App\Actions\Certificates\SubmissionCertificateAction;
 use App\Actions\Challenges\TransitionChallengeStatusAction;
+use App\Actions\Invitations\AcceptEvaluatorInvitationAction;
+use App\Actions\Invitations\InviteEvaluatorAction;
 use App\Domain\Evaluation\Exceptions\InvalidFormulaException;
+use App\Domain\Evaluation\Exceptions\InvitationException;
 use App\Domain\Evaluation\Services\FormulaEngine;
 use App\Enums\ChallengeStatus;
 use App\Models\Challenge;
+use App\Models\EvaluationAssignment;
 use App\Models\Submission;
 use App\Models\User;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 
 it('accepts uppercase variable keys and enforces formula safety limits', function (): void {
@@ -107,4 +112,97 @@ it('rate limits public certificate verification endpoint', function (): void {
     }
 
     $this->get(route('certificates.verify'))->assertStatus(429);
+});
+
+it('rejects certificate verification for rejected submissions even with a valid hmac code', function (): void {
+    $challenge = Challenge::factory()->closed()->create();
+    $rejectedSubmission = Submission::factory()->rejected()->for($challenge)->create();
+
+    $certificateAction = app(SubmissionCertificateAction::class);
+    $code = $certificateAction->makeVerificationCode($rejectedSubmission);
+
+    expect($certificateAction->verify($code))->toBeNull();
+});
+
+it('masks submission archive filename during blind review for evaluators', function (): void {
+    Storage::fake('local');
+    Storage::disk('local')->put('submissions/archives/joao-silva.zip', 'PK fake zip');
+
+    $admin = User::factory()->admin()->create();
+    $evaluator = User::factory()->evaluator()->create();
+    $challenge = Challenge::factory()->evaluating()->create(['blind_review' => true]);
+    $challenge->evaluators()->attach($evaluator->id);
+
+    $submission = Submission::factory()->for($challenge)->create([
+        'archive_path' => 'submissions/archives/joao-silva.zip',
+        'archive_original_name' => 'joao-silva-solucao.zip',
+    ]);
+
+    EvaluationAssignment::factory()
+        ->forSubmission($submission)
+        ->create(['evaluator_id' => $evaluator->id]);
+
+    $this->actingAs($evaluator)
+        ->get(route('submissions.archive', $submission))
+        ->assertOk()
+        ->assertDownload("submissao-{$submission->id}.zip")
+        ->assertHeader('X-Content-Type-Options', 'nosniff');
+
+    $this->actingAs($admin)
+        ->get(route('submissions.archive', $submission))
+        ->assertOk()
+        ->assertDownload('joao-silva-solucao.zip');
+
+    $challenge->update(['status' => ChallengeStatus::CLOSED, 'closed_at' => now()]);
+
+    $this->actingAs($evaluator)
+        ->get(route('submissions.archive', $submission))
+        ->assertOk()
+        ->assertDownload('joao-silva-solucao.zip');
+});
+
+it('matches existing evaluator emails case-insensitively during invitations', function (): void {
+    Mail::fake();
+
+    $admin = User::factory()->admin()->create();
+    User::factory()->candidate()->create(['email' => 'Candidato@ScoreBench.Test']);
+    $evaluator = User::factory()->evaluator()->create(['email' => 'Avaliador@ScoreBench.Test']);
+    $challenge = Challenge::factory()->create(['status' => ChallengeStatus::DRAFT]);
+
+    expect(fn () => app(InviteEvaluatorAction::class)->execute(
+        inviter: $admin,
+        challenge: $challenge,
+        email: 'candidato@scorebench.test',
+    ))->toThrow(InvitationException::class);
+
+    $invitation = app(InviteEvaluatorAction::class)->execute(
+        inviter: $admin,
+        challenge: $challenge,
+        email: 'avaliador@scorebench.test',
+    );
+
+    $result = app(AcceptEvaluatorInvitationAction::class)->executeForInvitation($invitation);
+
+    expect($result['createdNewUser'])->toBeFalse()
+        ->and($result['user']->id)->toBe($evaluator->id)
+        ->and($challenge->evaluators()->whereKey($evaluator->id)->exists())->toBeTrue();
+});
+
+it('rate limits pdf export endpoints and sends nosniff header', function (): void {
+    $admin = User::factory()->admin()->create();
+    $challenge = Challenge::factory()->closed()->create();
+
+    for ($i = 0; $i < 15; $i++) {
+        $response = $this->actingAs($admin)
+            ->get(route('challenges.ranking.pdf', $challenge))
+            ->assertOk();
+
+        if ($i === 0) {
+            $response->assertHeader('X-Content-Type-Options', 'nosniff');
+        }
+    }
+
+    $this->actingAs($admin)
+        ->get(route('challenges.ranking.pdf', $challenge))
+        ->assertStatus(429);
 });

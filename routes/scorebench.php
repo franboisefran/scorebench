@@ -30,7 +30,9 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::post('challenges/{challenge:slug}/allocate', ChallengeAllocationController::class)->name('challenges.allocate');
 
     Route::get('challenges/{challenge:slug}/ranking', ChallengeRankingController::class)->name('challenges.ranking');
-    Route::get('challenges/{challenge:slug}/ranking/pdf', [ChallengeRankingExportController::class, 'pdf'])->name('challenges.ranking.pdf');
+    Route::get('challenges/{challenge:slug}/ranking/pdf', [ChallengeRankingExportController::class, 'pdf'])
+        ->middleware('throttle:pdf-exports')
+        ->name('challenges.ranking.pdf');
     Route::get('challenges/{challenge:slug}/ranking/csv', [ChallengeRankingExportController::class, 'csv'])->name('challenges.ranking.csv');
 
     Route::patch('challenges/{challenge:slug}/submissions/{submission}/homologation', [SubmissionHomologationController::class, 'update'])
@@ -38,6 +40,7 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::post('challenges/{challenge:slug}/homologation/approve-all', [SubmissionHomologationController::class, 'approveAll'])
         ->name('challenges.homologation.approve-all');
     Route::get('challenges/{challenge:slug}/homologation/pdf', [SubmissionHomologationController::class, 'pdf'])
+        ->middleware('throttle:pdf-exports')
         ->name('challenges.homologation.pdf');
 
     Route::post('challenges/{challenge:slug}/invitations', [EvaluatorInvitationController::class, 'store'])
@@ -56,7 +59,9 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
         ->name('challenges.submissions.store');
     Route::get('submissions/{submission}', [SubmissionController::class, 'show'])->name('submissions.show');
     Route::get('submissions/{submission}/archive', [SubmissionController::class, 'downloadArchive'])->name('submissions.archive');
-    Route::get('submissions/{submission}/certificate', SubmissionCertificateController::class)->name('submissions.certificate');
+    Route::get('submissions/{submission}/certificate', SubmissionCertificateController::class)
+        ->middleware('throttle:pdf-exports')
+        ->name('submissions.certificate');
 
     Route::get('evaluations', [EvaluationAssignmentController::class, 'index'])->name('evaluations.index');
     Route::get('evaluations/{assignment}', [EvaluationAssignmentController::class, 'show'])->name('evaluations.show');

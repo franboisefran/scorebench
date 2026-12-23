@@ -54,7 +54,10 @@ class ChallengeRankingExportController extends Controller
             ];
         }, $ranked);
 
-        $pdf = Pdf::loadView('reports.ranking', [
+        $pdf = Pdf::setOptions([
+            'isRemoteEnabled' => false,
+            'isPhpEnabled' => false,
+        ])->loadView('reports.ranking', [
             'challenge' => $challenge,
             'rows' => $rows,
             'isBlind' => $isBlind,
@@ -62,7 +65,8 @@ class ChallengeRankingExportController extends Controller
             'issuedAt' => now()->timezone('America/Sao_Paulo')->format('d/m/Y H:i'),
         ])->setPaper('a4', 'landscape');
 
-        return $pdf->download("ranking-{$challenge->slug}.pdf");
+        return $pdf->download("ranking-{$challenge->slug}.pdf")
+            ->header('X-Content-Type-Options', 'nosniff');
     }
 
     public function csv(
@@ -100,7 +104,7 @@ class ChallengeRankingExportController extends Controller
             }
 
             $header[] = 'Avaliacoes';
-            $header[] = 'Nota Final';
+            $header[] = 'Nota final';
 
             if ($challenge->passing_score !== null) {
                 $header[] = 'Resultado';

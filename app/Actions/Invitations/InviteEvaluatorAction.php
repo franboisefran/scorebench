@@ -38,7 +38,9 @@ final readonly class InviteEvaluatorAction
         $normalizedEmail = Str::lower(trim($email));
         $normalizedName = $name !== null && trim($name) !== '' ? trim($name) : null;
 
-        $existingUser = User::query()->where('email', $normalizedEmail)->first();
+        $existingUser = User::query()
+            ->whereRaw('LOWER(email) = ?', [$normalizedEmail])
+            ->first();
 
         if ($existingUser !== null) {
             if (! $existingUser->isEvaluator()) {
@@ -52,7 +54,7 @@ final readonly class InviteEvaluatorAction
 
         $hasActiveInvite = EvaluatorInvitation::query()
             ->where('challenge_id', $challenge->id)
-            ->where('email', $normalizedEmail)
+            ->whereRaw('LOWER(email) = ?', [$normalizedEmail])
             ->where('status', InvitationStatus::PENDING->value)
             ->where('expires_at', '>', now())
             ->exists();

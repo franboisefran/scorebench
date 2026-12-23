@@ -11,6 +11,7 @@ use App\Enums\UserRole;
 use App\Models\EvaluatorInvitation;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 final readonly class AcceptEvaluatorInvitationAction
 {
@@ -67,7 +68,9 @@ final readonly class AcceptEvaluatorInvitationAction
             throw InvitationException::challengeClosed();
         }
 
-        $user = User::query()->where('email', $invitation->email)->first();
+        $user = User::query()
+            ->whereRaw('LOWER(email) = ?', [Str::lower($invitation->email)])
+            ->first();
         $createdNewUser = false;
 
         if ($user !== null) {

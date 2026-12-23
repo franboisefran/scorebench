@@ -80,13 +80,17 @@ class SubmissionHomologationController extends Controller
             'pending' => $submissions->where('homologation_status', HomologationStatus::PENDING)->count(),
         ];
 
-        $pdf = Pdf::loadView('reports.homologation', [
+        $pdf = Pdf::setOptions([
+            'isRemoteEnabled' => false,
+            'isPhpEnabled' => false,
+        ])->loadView('reports.homologation', [
             'challenge' => $challenge,
             'submissions' => $submissions,
             'counts' => $counts,
             'issuedAt' => now()->timezone('America/Sao_Paulo')->format('d/m/Y H:i'),
         ])->setPaper('a4', 'portrait');
 
-        return $pdf->download("homologacao-{$challenge->slug}.pdf");
+        return $pdf->download("homologacao-{$challenge->slug}.pdf")
+            ->header('X-Content-Type-Options', 'nosniff');
     }
 }
