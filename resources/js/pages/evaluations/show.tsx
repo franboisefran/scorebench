@@ -27,9 +27,14 @@ export default function EvaluationsShow({ assignment, challenge, submission, can
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={`Avaliação — ${submission.title}`} />
 
-            <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 md:p-6">
+            <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 p-4 md:p-6">
+                <Link href="/evaluations" className="nb-back-link">
+                    <ArrowLeft className="size-3.5" />
+                    Voltar para fila de avaliações
+                </Link>
+
                 <div className="nb-card overflow-hidden p-0">
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-black bg-[#fbf8f2] px-5 py-2 dark:border-neutral-700 dark:bg-neutral-900">
+                    <div className="nb-topbar">
                         <span className="font-mono text-[11px] font-black tracking-widest uppercase opacity-75">SCOREBENCH // AVALIAÇÃO TÉCNICA</span>
                         <span className="font-mono text-[11px] font-bold opacity-60">Alocação #{assignment.id}</span>
                     </div>
@@ -41,7 +46,7 @@ export default function EvaluationsShow({ assignment, challenge, submission, can
                                     <AssignmentStatusBadge status={assignment.status} label={assignment.status_label} />
                                     <ChallengeStatusBadge status={challenge.status} label={challenge.status_label} />
                                     {challenge.is_blind && (
-                                        <span className="nb-badge bg-violet-200 text-neutral-950">
+                                        <span className="nb-badge bg-sky-200">
                                             <EyeOff className="size-3" />
                                             Avaliação cega
                                         </span>
@@ -52,15 +57,9 @@ export default function EvaluationsShow({ assignment, challenge, submission, can
                                 <p className="text-sm font-bold opacity-80">{challenge.title}</p>
                             </div>
 
-                            <div className="flex flex-wrap items-center gap-2">
-                                <Link href="/evaluations" className="nb-btn nb-btn-secondary">
-                                    <ArrowLeft className="size-4" />
-                                    Fila de avaliações
-                                </Link>
-                                <Link href={`/challenges/${challenge.slug}`} className="nb-btn nb-btn-secondary">
-                                    Ver desafio
-                                </Link>
-                            </div>
+                            <Link href={`/challenges/${challenge.slug}`} className="nb-btn nb-btn-secondary shrink-0 text-xs">
+                                Ver desafio
+                            </Link>
                         </div>
 
                         <div className="flex flex-wrap items-center gap-3 border-t border-black/15 pt-3 dark:border-white/15">

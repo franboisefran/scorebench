@@ -1,3 +1,4 @@
+import { HomologationStatusBadge } from '@/components/scorebench/status-badge';
 import { formatDateTime } from '@/lib/scorebench';
 import { type AdminSubmissionItem, type ChallengeStatus, type HomologationCounts, type HomologationStatus } from '@/types/scorebench';
 import { Link, router, usePage } from '@inertiajs/react';
@@ -10,12 +11,6 @@ interface ChallengeHomologationPanelProps {
     submissions: AdminSubmissionItem[];
     counts: HomologationCounts;
 }
-
-const STATUS_BADGE: Record<HomologationStatus, string> = {
-    pending: 'bg-amber-300',
-    approved: 'bg-emerald-300',
-    rejected: 'bg-rose-300',
-};
 
 export function ChallengeHomologationPanel({ challengeSlug, challengeStatus, submissions, counts }: ChallengeHomologationPanelProps) {
     const pageErrors = usePage<{ errors: Record<string, string> }>().props.errors ?? {};
@@ -102,11 +97,7 @@ export function ChallengeHomologationPanel({ challengeSlug, challengeStatus, sub
                         key={tab.key}
                         type="button"
                         onClick={() => setFilter(tab.key)}
-                        className={`cursor-pointer rounded-md border-2 px-3 py-1 text-xs font-extrabold transition-all ${
-                            filter === tab.key
-                                ? 'border-black bg-amber-300 text-neutral-950 shadow-[2px_2px_0_0_#000]'
-                                : 'border-black/25 bg-[#fbf8f2] hover:border-black dark:border-neutral-700 dark:bg-neutral-900'
-                        }`}
+                        className={`nb-tab ${filter === tab.key ? 'nb-tab-active' : ''}`}
                     >
                         {tab.label}
                     </button>
@@ -114,9 +105,9 @@ export function ChallengeHomologationPanel({ challengeSlug, challengeStatus, sub
             </div>
 
             {submissions.length === 0 ? (
-                <p className="text-xs opacity-70">Nenhuma submissão enviada pelos candidatos ainda</p>
+                <p className="text-xs opacity-70">Nenhuma submissão enviada pelos candidatos ainda.</p>
             ) : filtered.length === 0 ? (
-                <p className="text-xs opacity-70">Nenhuma submissão neste filtro</p>
+                <p className="text-xs opacity-70">Nenhuma submissão neste filtro.</p>
             ) : (
                 <div className="flex flex-col gap-2.5">
                     {filtered.map((submission) => {
@@ -129,9 +120,10 @@ export function ChallengeHomologationPanel({ challengeSlug, challengeStatus, sub
                                 <div className="flex flex-wrap items-start justify-between gap-3">
                                     <div className="min-w-0 space-y-1">
                                         <div className="flex flex-wrap items-center gap-2">
-                                            <span className={`nb-badge ${STATUS_BADGE[submission.homologation_status]}`}>
-                                                {submission.homologation_status_label}
-                                            </span>
+                                            <HomologationStatusBadge
+                                                status={submission.homologation_status}
+                                                label={submission.homologation_status_label}
+                                            />
                                             <Link href={`/submissions/${submission.id}`} className="text-sm font-black underline">
                                                 {submission.title}
                                             </Link>

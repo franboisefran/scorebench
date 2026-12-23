@@ -1,21 +1,35 @@
-import type { AssignmentStatus, ChallengeStatus, UserRole } from '@/types/scorebench';
+import type { AssignmentStatus, ChallengeStatus, HomologationStatus, InvitationStatus, UserRole } from '@/types/scorebench';
 
-const CHALLENGE_STATUS_STYLES: Record<ChallengeStatus, string> = {
-    draft: 'bg-zinc-200',
-    open: 'bg-lime-300',
-    evaluating: 'bg-yellow-300',
-    closed: 'bg-violet-300',
+export const CHALLENGE_STATUS_STYLES: Record<ChallengeStatus, string> = {
+    draft: 'bg-zinc-200 text-neutral-950',
+    open: 'bg-emerald-200 text-neutral-950',
+    evaluating: 'bg-amber-200 text-neutral-950',
+    closed: 'bg-rose-200 text-neutral-950',
 };
 
 const ASSIGNMENT_STATUS_STYLES: Record<AssignmentStatus, string> = {
-    pending: 'bg-orange-300',
-    completed: 'bg-emerald-300',
+    pending: 'bg-orange-300 text-neutral-950',
+    completed: 'bg-emerald-200 text-neutral-950',
+};
+
+const HOMOLOGATION_STATUS_STYLES: Record<HomologationStatus, string> = {
+    pending: 'bg-orange-300 text-neutral-950',
+    approved: 'bg-emerald-200 text-neutral-950',
+    rejected: 'bg-rose-300 text-neutral-950',
+};
+
+const INVITATION_STATUS_STYLES: Record<InvitationStatus, string> = {
+    pending: 'bg-orange-300 text-neutral-950',
+    accepted: 'bg-emerald-200 text-neutral-950',
+    declined: 'bg-rose-300 text-neutral-950',
+    revoked: 'bg-zinc-200 text-neutral-950',
+    expired: 'bg-zinc-200 text-neutral-950',
 };
 
 const ROLE_STYLES: Record<UserRole, string> = {
-    admin: 'bg-rose-300',
-    evaluator: 'bg-sky-300',
-    candidate: 'bg-yellow-300',
+    admin: 'bg-rose-200 text-neutral-950',
+    evaluator: 'bg-sky-200 text-neutral-950',
+    candidate: 'bg-amber-200 text-neutral-950',
 };
 
 export function ChallengeStatusBadge({ status, label }: { status: ChallengeStatus; label: string }) {
@@ -24,6 +38,14 @@ export function ChallengeStatusBadge({ status, label }: { status: ChallengeStatu
 
 export function AssignmentStatusBadge({ status, label }: { status: AssignmentStatus; label: string }) {
     return <span className={`nb-badge ${ASSIGNMENT_STATUS_STYLES[status]}`}>{label}</span>;
+}
+
+export function HomologationStatusBadge({ status, label }: { status: HomologationStatus; label: string }) {
+    return <span className={`nb-badge ${HOMOLOGATION_STATUS_STYLES[status]}`}>{label}</span>;
+}
+
+export function InvitationStatusBadge({ status, label }: { status: InvitationStatus; label: string }) {
+    return <span className={`nb-badge ${INVITATION_STATUS_STYLES[status]}`}>{label}</span>;
 }
 
 export function RoleBadge({ role, label }: { role: UserRole; label: string }) {

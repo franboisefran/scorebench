@@ -3,21 +3,7 @@ import { ChallengeStatusBadge } from '@/components/scorebench/status-badge';
 import { formatDateTime, formatFileSize } from '@/lib/scorebench';
 import { type ChallengeDetail, type ChallengePermissions } from '@/types/scorebench';
 import { Link, router } from '@inertiajs/react';
-import {
-    AlertTriangle,
-    ArrowLeft,
-    CalendarClock,
-    Copy,
-    Download,
-    ExternalLink,
-    EyeOff,
-    GitBranch,
-    Paperclip,
-    Pencil,
-    Scale,
-    Send,
-    Trophy,
-} from 'lucide-react';
+import { AlertTriangle, CalendarClock, Copy, Download, ExternalLink, EyeOff, GitBranch, Paperclip, Pencil, Scale, Send, Trophy } from 'lucide-react';
 import { useState } from 'react';
 
 interface ChallengeHeaderCardProps {
@@ -42,7 +28,7 @@ export function ChallengeHeaderCard({ challenge, permissions }: ChallengeHeaderC
 
     return (
         <div className="nb-card overflow-hidden p-0">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-black bg-[#fbf8f2] px-5 py-2 dark:border-neutral-700 dark:bg-neutral-900">
+            <div className="nb-topbar">
                 <span className="font-mono text-[11px] font-black tracking-widest uppercase opacity-75">SCOREBENCH // DETALHE DO DESAFIO</span>
                 <span className="font-mono text-[11px] font-bold opacity-60">/{challenge.slug}</span>
             </div>
@@ -52,54 +38,52 @@ export function ChallengeHeaderCard({ challenge, permissions }: ChallengeHeaderC
                     <div className="flex flex-col gap-2">
                         <div className="flex flex-wrap items-center gap-2">
                             <ChallengeStatusBadge status={challenge.status} label={challenge.status_label} />
-                            {challenge.track && <span className="nb-badge bg-amber-200">{challenge.track}</span>}
-                            {challenge.difficulty_label && <span className="nb-badge bg-sky-200">{challenge.difficulty_label}</span>}
+                            {challenge.track && <span className="nb-badge bg-zinc-100">{challenge.track}</span>}
+                            {challenge.difficulty_label && <span className="nb-badge bg-zinc-100">{challenge.difficulty_label}</span>}
                             {challenge.blind_review && (
-                                <span className="nb-badge bg-violet-200">
+                                <span className="nb-badge bg-sky-200">
                                     <EyeOff className="size-3" />
                                     Avaliação cega
                                 </span>
                             )}
                             {challenge.passing_score !== null && (
-                                <span className="nb-badge bg-emerald-200">
+                                <span className="nb-badge bg-zinc-100">
                                     <Scale className="size-3" />
                                     Corte: {challenge.passing_score.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                                 </span>
                             )}
                             {permissions.canUpdate && challenge.divergence_threshold !== null && (
-                                <span className="nb-badge bg-orange-200">
+                                <span className="nb-badge bg-amber-200">
                                     <AlertTriangle className="size-3" />
                                     Divergência ≥ {challenge.divergence_threshold.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                                 </span>
                             )}
-                            {challenge.creator && <span className="text-xs font-bold opacity-70">Criado por {challenge.creator.name}</span>}
+                            {challenge.creator && <span className="text-xs font-semibold opacity-65">por {challenge.creator.name}</span>}
                         </div>
                         <h1 className="text-2xl font-black tracking-tight sm:text-3xl">{challenge.title}</h1>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                        <Link href="/challenges" className="nb-btn nb-btn-secondary">
-                            <ArrowLeft className="size-4" />
-                            Voltar
-                        </Link>
-
                         {permissions.canClone && (
-                            <button type="button" disabled={cloning} onClick={handleClone} className="nb-btn nb-btn-secondary">
-                                <Copy className="size-4" />
+                            <button type="button" disabled={cloning} onClick={handleClone} className="nb-btn nb-btn-secondary text-xs">
+                                <Copy className="size-3.5" />
                                 {cloning ? 'Clonando...' : 'Clonar'}
                             </button>
                         )}
 
                         {permissions.canUpdate && challenge.status !== 'closed' && (
-                            <Link href={`/challenges/${challenge.slug}/edit`} className="nb-btn nb-btn-secondary">
-                                <Pencil className="size-4" />
+                            <Link href={`/challenges/${challenge.slug}/edit`} className="nb-btn nb-btn-secondary text-xs">
+                                <Pencil className="size-3.5" />
                                 Editar
                             </Link>
                         )}
 
                         {permissions.canViewRanking && (
-                            <Link href={`/challenges/${challenge.slug}/ranking`} className="nb-btn nb-btn-primary">
-                                <Trophy className="size-4" />
+                            <Link
+                                href={`/challenges/${challenge.slug}/ranking`}
+                                className={`nb-btn text-xs ${challenge.status === 'closed' ? 'nb-btn-primary' : 'nb-btn-secondary'}`}
+                            >
+                                <Trophy className="size-3.5" />
                                 Ver ranking
                             </Link>
                         )}
@@ -114,7 +98,7 @@ export function ChallengeHeaderCard({ challenge, permissions }: ChallengeHeaderC
                         {challenge.allowed_languages.map((language) => (
                             <span
                                 key={language}
-                                className="rounded-sm border-2 border-black bg-[#fbf8f2] px-2 py-0.5 font-mono text-xs font-bold text-neutral-950 dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-100"
+                                className="rounded-sm border border-black/40 bg-[#faf7f0] px-2 py-0.5 font-mono text-xs font-bold text-neutral-950 dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-100"
                             >
                                 {language}
                             </span>
@@ -168,7 +152,7 @@ export function ChallengeHeaderCard({ challenge, permissions }: ChallengeHeaderC
                 {challenge.briefing && (
                     <a href={challenge.briefing.download_url} className="nb-card-interactive flex items-center justify-between gap-3 px-4 py-3">
                         <div className="flex min-w-0 items-center gap-3">
-                            <div className="flex size-9 shrink-0 items-center justify-center rounded-sm border-2 border-black bg-amber-300 text-neutral-950">
+                            <div className="flex size-9 shrink-0 items-center justify-center rounded-sm border-2 border-black bg-[#faf7f0] text-neutral-950">
                                 <Paperclip className="size-4" />
                             </div>
                             <div className="min-w-0">

@@ -1,3 +1,4 @@
+import { MetricCard, type MetricTone } from '@/components/scorebench/metric-card';
 import { PendingInvitationsPanel } from '@/components/scorebench/pending-invitations-panel';
 import { ChallengeStatusBadge } from '@/components/scorebench/status-badge';
 import AppLayout from '@/layouts/app-layout';
@@ -63,30 +64,60 @@ export default function Dashboard({ role, stats, recentChallenges, pendingAssign
     const { auth } = usePage<SharedData>().props;
     const roleLabel = auth.user?.role_label ?? role;
 
-    const metricCards =
+    const metricCards: Array<{ label: string; value: number; tone: MetricTone; hint: string }> =
         role === 'admin'
             ? [
-                  { label: 'Total de desafios', value: stats.total_challenges ?? 0, accent: 'bg-amber-300', hint: 'cadastrados' },
-                  { label: 'Abertos', value: stats.open_challenges ?? 0, accent: 'bg-lime-300', hint: 'recebendo entregas' },
-                  { label: 'Em avaliação', value: stats.evaluating_challenges ?? 0, accent: 'bg-sky-300', hint: 'com banca ativa' },
-                  { label: 'Avaliações pendentes', value: stats.pending_evaluations ?? 0, accent: 'bg-orange-300', hint: 'aguardando nota' },
+                  { label: 'Total de desafios', value: stats.total_challenges ?? 0, tone: 'neutral', hint: 'cadastrados' },
+                  {
+                      label: 'Abertos',
+                      value: stats.open_challenges ?? 0,
+                      tone: (stats.open_challenges ?? 0) > 0 ? 'success' : 'neutral',
+                      hint: 'recebendo entregas',
+                  },
+                  {
+                      label: 'Em avaliação',
+                      value: stats.evaluating_challenges ?? 0,
+                      tone: (stats.evaluating_challenges ?? 0) > 0 ? 'warning' : 'neutral',
+                      hint: 'com banca ativa',
+                  },
+                  {
+                      label: 'Avaliações pendentes',
+                      value: stats.pending_evaluations ?? 0,
+                      tone: (stats.pending_evaluations ?? 0) > 0 ? 'pending' : 'neutral',
+                      hint: 'aguardando nota',
+                  },
               ]
             : role === 'evaluator'
               ? [
-                    { label: 'Convites pendentes', value: stats.pending_invitations ?? 0, accent: 'bg-amber-300', hint: 'aguardando resposta' },
-                    { label: 'Avaliações pendentes', value: stats.pending_evaluations ?? 0, accent: 'bg-orange-300', hint: 'na sua fila' },
+                    {
+                        label: 'Convites pendentes',
+                        value: stats.pending_invitations ?? 0,
+                        tone: (stats.pending_invitations ?? 0) > 0 ? 'pending' : 'neutral',
+                        hint: 'aguardando resposta',
+                    },
+                    {
+                        label: 'Avaliações pendentes',
+                        value: stats.pending_evaluations ?? 0,
+                        tone: (stats.pending_evaluations ?? 0) > 0 ? 'pending' : 'neutral',
+                        hint: 'na sua fila',
+                    },
                     {
                         label: 'Avaliações concluídas',
                         value: stats.completed_evaluations ?? 0,
-                        accent: 'bg-emerald-300',
+                        tone: (stats.completed_evaluations ?? 0) > 0 ? 'success' : 'neutral',
                         hint: 'finalizadas',
                     },
-                    { label: 'Desafios na banca', value: stats.linked_challenges ?? 0, accent: 'bg-sky-300', hint: 'confirmados' },
+                    { label: 'Desafios na banca', value: stats.linked_challenges ?? 0, tone: 'info', hint: 'confirmados' },
                 ]
               : [
-                    { label: 'Desafios abertos', value: stats.open_challenges ?? 0, accent: 'bg-lime-300', hint: 'para participar' },
-                    { label: 'Minhas submissões', value: stats.my_submissions ?? 0, accent: 'bg-amber-300', hint: 'enviadas por você' },
-                    { label: 'Rankings encerrados', value: stats.closed_challenges ?? 0, accent: 'bg-violet-300', hint: 'com resultado final' },
+                    {
+                        label: 'Desafios abertos',
+                        value: stats.open_challenges ?? 0,
+                        tone: (stats.open_challenges ?? 0) > 0 ? 'success' : 'neutral',
+                        hint: 'para participar',
+                    },
+                    { label: 'Minhas submissões', value: stats.my_submissions ?? 0, tone: 'info', hint: 'enviadas por você' },
+                    { label: 'Rankings encerrados', value: stats.closed_challenges ?? 0, tone: 'neutral', hint: 'com resultado final' },
                 ];
 
     return (
@@ -96,7 +127,7 @@ export default function Dashboard({ role, stats, recentChallenges, pendingAssign
             <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 md:p-6">
                 {/* Cabeçalho */}
                 <div className="nb-card overflow-hidden p-0">
-                    <div className="flex items-center justify-between border-b-2 border-black bg-[#fbf8f2] px-5 py-2 dark:border-neutral-700 dark:bg-neutral-900">
+                    <div className="nb-topbar">
                         <span className="font-mono text-[11px] font-black tracking-widest uppercase opacity-75">
                             SCOREBENCH // PAINEL • {roleLabel}
                         </span>
@@ -104,34 +135,36 @@ export default function Dashboard({ role, stats, recentChallenges, pendingAssign
                     </div>
 
                     <div className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
-                        <div className="flex flex-col gap-1.5">
+                        <div className="min-w-0 flex-1 space-y-1">
                             <h1 className="text-2xl font-black tracking-tight sm:text-3xl">Olá, {auth.user?.name ?? 'usuário'}</h1>
                             <p className="text-sm opacity-80">
                                 {role === 'admin'
-                                    ? 'Gerencie desafios, distribua avaliadores e acompanhe o progresso das avaliações'
+                                    ? 'Gerencie desafios, forme bancas e acompanhe o progresso das avaliações'
                                     : role === 'evaluator'
                                       ? 'Responda a convites de banca, acompanhe seus desafios e acesse sua fila de avaliações'
                                       : 'Explore desafios abertos, acompanhe suas entregas e consulte os rankings encerrados'}
                             </p>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex shrink-0 items-center gap-2">
                             {role === 'admin' && (
-                                <Link href="/challenges/create" className="nb-btn nb-btn-primary">
+                                <Link href="/challenges/create" className="nb-btn nb-btn-primary whitespace-nowrap">
                                     <Plus className="size-4" />
                                     Novo desafio
                                 </Link>
                             )}
-                            {(role === 'admin' || role === 'evaluator') && (
-                                <Link href="/evaluations" className="nb-btn nb-btn-info">
+                            {role === 'evaluator' && (
+                                <Link href="/evaluations" className="nb-btn nb-btn-primary whitespace-nowrap">
                                     <ClipboardCheck className="size-4" />
-                                    Avaliações
+                                    Fila de avaliações
                                 </Link>
                             )}
-                            <Link href="/challenges" className="nb-btn nb-btn-secondary">
-                                <Trophy className="size-4" />
-                                Desafios
-                            </Link>
+                            {role === 'candidate' && (
+                                <Link href="/challenges" className="nb-btn nb-btn-primary whitespace-nowrap">
+                                    <Trophy className="size-4" />
+                                    Explorar desafios
+                                </Link>
+                            )}
                         </div>
                     </div>
                 </div>
@@ -139,15 +172,7 @@ export default function Dashboard({ role, stats, recentChallenges, pendingAssign
                 {/* Métricas */}
                 <div className={`grid gap-4 sm:grid-cols-2 ${metricCards.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
                     {metricCards.map((card) => (
-                        <div key={card.label} className="nb-card overflow-hidden p-0">
-                            <div className={`border-b-2 border-black px-4 py-2 text-neutral-950 ${card.accent}`}>
-                                <p className="text-[11px] font-black tracking-wider uppercase">{card.label}</p>
-                            </div>
-                            <div className="flex items-baseline justify-between gap-2 px-4 py-4">
-                                <p className="font-mono text-4xl font-black tracking-tight">{card.value}</p>
-                                <span className="text-xs font-semibold opacity-65">{card.hint}</span>
-                            </div>
-                        </div>
+                        <MetricCard key={card.label} label={card.label} value={card.value} hint={card.hint} tone={card.tone} />
                     ))}
                 </div>
 
@@ -168,8 +193,8 @@ export default function Dashboard({ role, stats, recentChallenges, pendingAssign
                         </div>
 
                         {recentChallenges.length === 0 ? (
-                            <div className="flex flex-col items-center justify-center gap-3 rounded-md border-2 border-dashed border-black/35 bg-[#fbf8f2] px-6 py-10 text-center dark:border-neutral-600 dark:bg-neutral-900/50">
-                                <div className="flex size-11 items-center justify-center rounded-md border-2 border-black bg-amber-200 text-neutral-950 shadow-[2px_2px_0_0_#000]">
+                            <div className="flex flex-col items-center justify-center gap-3 rounded-md border-2 border-dashed border-black/35 bg-[#faf7f0] px-6 py-10 text-center dark:border-neutral-600 dark:bg-neutral-900/50">
+                                <div className="flex size-11 items-center justify-center rounded-md border-2 border-black bg-[#faf7f0] text-neutral-950 shadow-[2px_2px_0_0_#000]">
                                     <Trophy className="size-5" />
                                 </div>
                                 <div className="space-y-1">
@@ -199,7 +224,7 @@ export default function Dashboard({ role, stats, recentChallenges, pendingAssign
                                             <div className="flex flex-wrap items-center gap-2">
                                                 <ChallengeStatusBadge status={challenge.status} label={challenge.status_label} />
                                                 {role === 'candidate' && challenge.has_submitted && (
-                                                    <span className="nb-badge bg-emerald-300">Enviada</span>
+                                                    <span className="nb-badge bg-emerald-200">Enviada</span>
                                                 )}
                                             </div>
                                             <p className="mt-1.5 truncate font-black">{challenge.title}</p>
@@ -228,8 +253,8 @@ export default function Dashboard({ role, stats, recentChallenges, pendingAssign
                                 </div>
 
                                 {mySubmissions.length === 0 ? (
-                                    <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-md border-2 border-dashed border-black/35 bg-[#fbf8f2] px-6 py-10 text-center dark:border-neutral-600 dark:bg-neutral-900/50">
-                                        <div className="flex size-11 items-center justify-center rounded-md border-2 border-black bg-lime-200 text-neutral-950 shadow-[2px_2px_0_0_#000]">
+                                    <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-md border-2 border-dashed border-black/35 bg-[#faf7f0] px-6 py-10 text-center dark:border-neutral-600 dark:bg-neutral-900/50">
+                                        <div className="flex size-11 items-center justify-center rounded-md border-2 border-black bg-[#faf7f0] text-neutral-950 shadow-[2px_2px_0_0_#000]">
                                             <FileText className="size-5" />
                                         </div>
                                         <div className="space-y-1">
@@ -286,8 +311,8 @@ export default function Dashboard({ role, stats, recentChallenges, pendingAssign
                                 </div>
 
                                 {pendingAssignments.length === 0 ? (
-                                    <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-md border-2 border-dashed border-black/35 bg-[#fbf8f2] px-6 py-10 text-center dark:border-neutral-600 dark:bg-neutral-900/50">
-                                        <div className="flex size-11 items-center justify-center rounded-md border-2 border-black bg-sky-200 text-neutral-950 shadow-[2px_2px_0_0_#000]">
+                                    <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-md border-2 border-dashed border-black/35 bg-[#faf7f0] px-6 py-10 text-center dark:border-neutral-600 dark:bg-neutral-900/50">
+                                        <div className="flex size-11 items-center justify-center rounded-md border-2 border-black bg-[#faf7f0] text-neutral-950 shadow-[2px_2px_0_0_#000]">
                                             <Clock className="size-5" />
                                         </div>
                                         <div className="space-y-1">
