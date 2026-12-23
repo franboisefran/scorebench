@@ -1,6 +1,7 @@
 import { SubmissionConfirmModal } from '@/components/scorebench/challenge-show/submission-confirm-modal';
+import { HomologationStatusBadge } from '@/components/scorebench/status-badge';
 import { formatDateTime, formatFileSize } from '@/lib/scorebench';
-import { type ChallengeDetail, type ChallengePermissions, type HomologationStatus, type SubmissionSummary } from '@/types/scorebench';
+import { type ChallengeDetail, type ChallengePermissions, type SubmissionSummary } from '@/types/scorebench';
 import { Link, useForm } from '@inertiajs/react';
 import { AlertTriangle, Award, ExternalLink, FileArchive, FileCheck2, Send, Trash2, Upload } from 'lucide-react';
 import { type SubmitEvent, useRef, useState } from 'react';
@@ -18,12 +19,6 @@ type SubmissionFormData = {
     demo_url: string;
     archive: File | null;
     notes: string;
-};
-
-const HOMOLOGATION_BADGE: Record<HomologationStatus, string> = {
-    pending: 'bg-amber-300',
-    approved: 'bg-emerald-300',
-    rejected: 'bg-rose-300',
 };
 
 export function ChallengeSubmissionPanel({ challenge, mySubmission, permissions }: ChallengeSubmissionPanelProps) {
@@ -77,11 +72,12 @@ export function ChallengeSubmissionPanel({ challenge, mySubmission, permissions 
                             <h2 className="text-base font-black uppercase">Sua submissão</h2>
                         </div>
                         {homologationStatus ? (
-                            <span className={`nb-badge ${HOMOLOGATION_BADGE[homologationStatus]}`}>
-                                {mySubmission.homologation_status_label ?? homologationStatus}
-                            </span>
+                            <HomologationStatusBadge
+                                status={homologationStatus}
+                                label={mySubmission.homologation_status_label ?? homologationStatus}
+                            />
                         ) : (
-                            <span className="nb-badge bg-emerald-300">Enviada</span>
+                            <span className="nb-badge bg-emerald-200">Enviada</span>
                         )}
                     </div>
 

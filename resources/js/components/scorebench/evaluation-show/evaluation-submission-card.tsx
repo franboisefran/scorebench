@@ -21,7 +21,7 @@ export function EvaluationSubmissionCard({ submission, briefing }: EvaluationSub
                     <h2 className="text-base font-black uppercase">Entrega do candidato</h2>
                 </div>
                 {submission.is_blind && (
-                    <span className="nb-badge bg-violet-200 text-neutral-950">
+                    <span className="nb-badge bg-sky-200 text-neutral-950">
                         <EyeOff className="size-3" />
                         Cega
                     </span>

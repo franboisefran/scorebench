@@ -1,3 +1,4 @@
+import { InvitationStatusBadge } from '@/components/scorebench/status-badge';
 import { formatDateTime } from '@/lib/scorebench';
 import { type ChallengeInvitationItem, type ChallengeStatus, type EvaluatorSummary } from '@/types/scorebench';
 import { router, useForm } from '@inertiajs/react';
@@ -12,14 +13,6 @@ interface ChallengeInvitationsPanelProps {
     availableEvaluators: EvaluatorSummary[];
     invitations: ChallengeInvitationItem[];
 }
-
-const STATUS_BADGE_STYLES: Record<ChallengeInvitationItem['status'], string> = {
-    pending: 'bg-amber-300',
-    accepted: 'bg-emerald-300',
-    declined: 'bg-rose-300',
-    revoked: 'bg-neutral-300',
-    expired: 'bg-orange-200',
-};
 
 export function ChallengeInvitationsPanel({
     challengeSlug,
@@ -98,31 +91,15 @@ export function ChallengeInvitationsPanel({
                         <button
                             type="button"
                             onClick={() => setMode('registered')}
-                            className={`cursor-pointer rounded-md border-2 px-3 py-1.5 text-xs font-extrabold transition-all ${
-                                mode === 'registered'
-                                    ? 'border-black bg-amber-300 text-neutral-950 shadow-[2px_2px_0_0_#000]'
-                                    : 'border-black/25 bg-white hover:border-black dark:border-neutral-700 dark:bg-neutral-900'
-                            }`}
+                            className={`nb-tab ${mode === 'registered' ? 'nb-tab-active' : ''}`}
                         >
-                            <span className="inline-flex items-center gap-1.5">
-                                <UserCheck className="size-3.5" />
-                                Avaliador cadastrado ({availableEvaluators.length})
-                            </span>
+                            <UserCheck className="size-3.5" />
+                            Avaliador cadastrado ({availableEvaluators.length})
                         </button>
 
-                        <button
-                            type="button"
-                            onClick={() => setMode('external')}
-                            className={`cursor-pointer rounded-md border-2 px-3 py-1.5 text-xs font-extrabold transition-all ${
-                                mode === 'external'
-                                    ? 'border-black bg-sky-300 text-neutral-950 shadow-[2px_2px_0_0_#000]'
-                                    : 'border-black/25 bg-white hover:border-black dark:border-neutral-700 dark:bg-neutral-900'
-                            }`}
-                        >
-                            <span className="inline-flex items-center gap-1.5">
-                                <UserPlus className="size-3.5" />
-                                Avaliador externo (por e-mail)
-                            </span>
+                        <button type="button" onClick={() => setMode('external')} className={`nb-tab ${mode === 'external' ? 'nb-tab-active' : ''}`}>
+                            <UserPlus className="size-3.5" />
+                            Avaliador externo (por e-mail)
                         </button>
                     </div>
 
@@ -214,9 +191,9 @@ export function ChallengeInvitationsPanel({
                             <button
                                 type="submit"
                                 disabled={form.processing || (mode === 'registered' && availableEvaluators.length === 0)}
-                                className="nb-btn nb-btn-primary"
+                                className="nb-btn nb-btn-primary text-xs"
                             >
-                                <Send className="size-4" />
+                                <Send className="size-3.5" />
                                 {form.processing ? 'Enviando convite...' : 'Enviar convite'}
                             </button>
                         </div>
@@ -233,7 +210,7 @@ export function ChallengeInvitationsPanel({
                             <div className="min-w-0 space-y-1">
                                 <div className="flex flex-wrap items-center gap-2">
                                     <span className="text-sm font-black">{invitation.name ?? invitation.email}</span>
-                                    <span className={`nb-badge ${STATUS_BADGE_STYLES[invitation.status]}`}>{invitation.status_label}</span>
+                                    <InvitationStatusBadge status={invitation.status} label={invitation.status_label} />
                                 </div>
                                 <p className="font-mono text-xs opacity-75">{invitation.email}</p>
                                 <p className="text-[11px] opacity-70">

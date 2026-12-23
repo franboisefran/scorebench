@@ -11,6 +11,7 @@ interface ChallengeAdminControlsProps {
     evaluatorsPerSubmission: number;
     pendingInvitationsCount: number;
     permissions: ChallengePermissions;
+    onOpenBoardTab?: () => void;
 }
 
 type PendingAction = { type: 'allocate' } | { type: 'status'; targetStatus: ChallengeStatus };
@@ -28,7 +29,7 @@ interface ActionModalConfig {
 const NEXT_STATUS_ACTIONS: Record<ChallengeStatus, Array<{ status: ChallengeStatus; label: string; style: string }>> = {
     draft: [{ status: 'open', label: 'Abrir para submissões', style: 'nb-btn-primary' }],
     open: [
-        { status: 'evaluating', label: 'Iniciar avaliação', style: 'nb-btn-info' },
+        { status: 'evaluating', label: 'Iniciar avaliação', style: 'nb-btn-secondary' },
         { status: 'closed', label: 'Encerrar desafio', style: 'nb-btn-danger' },
     ],
     evaluating: [{ status: 'closed', label: 'Encerrar desafio', style: 'nb-btn-danger' }],
@@ -36,10 +37,10 @@ const NEXT_STATUS_ACTIONS: Record<ChallengeStatus, Array<{ status: ChallengeStat
 };
 
 const STATUS_HINTS: Record<ChallengeStatus, string> = {
-    draft: 'Em rascunho até a formação da banca! Aguarde o aceite/recusa dos convites para publicar o desafio',
-    open: 'Recebendo submissões dos candidatos! Alocar avaliadores ou iniciar avaliação encerra novas entregas',
-    evaluating: 'Submissões encerradas! A banca confirmada pode lançar notas nas alocações criadas',
-    closed: 'Ciclo concluído! O ranking final está consolidado!',
+    draft: 'Em rascunho até a formação da banca - aguarde a resposta dos convites para publicar o desafio.',
+    open: 'Recebendo submissões (homologue as entregas e clique em Alocar avaliadores para iniciar a correção)',
+    evaluating: 'Submissões encerradas - a banca confirmada já pode lançar notas nas alocações criadas',
+    closed: 'Ciclo concluído - o ranking final e os certificados estão consolidados',
 };
 
 function getModalConfig(action: PendingAction): ActionModalConfig {
@@ -47,13 +48,13 @@ function getModalConfig(action: PendingAction): ActionModalConfig {
         return {
             kicker: 'SCOREBENCH // ALOCAR E INICIAR AVALIAÇÃO',
             title: 'Alocar avaliadores encerrará as submissões',
-            description: 'Ao distribuir as entregas para a banca agora, o desafio avançará automaticamente para a fase de avaliação',
+            description: 'Ao distribuir as entregas homologadas para a banca agora, o desafio avançará automaticamente para a fase de avaliação',
             consequences: [
                 'Novos candidatos não poderão mais enviar submissões',
-                'As entregas já recebidas serão distribuídas entre os avaliadores confirmados',
+                'As entregas homologadas serão distribuídas entre os avaliadores confirmados',
                 'A banca já poderá acessar as alocações e lançar notas',
             ],
-            confirmLabel: 'Alocar e encerrar submissões',
+            confirmLabel: 'Alocar e iniciar avaliação',
             confirmStyle: 'nb-btn-primary',
             tone: 'amber',
         };
@@ -65,7 +66,7 @@ function getModalConfig(action: PendingAction): ActionModalConfig {
             title: 'Abrir desafio para submissões?',
             description: 'A banca está formada e o desafio ficará visível para os candidatos enviarem suas entregas imediatamente',
             consequences: [
-                'Critérios de pontuação e fórmula ficarão travados após a abertura',
+                'Critérios, fórmula, nota de corte e avaliação cega ficarão travados após a abertura',
                 'Você ainda poderá editar descrição, prazos e material de apoio',
             ],
             confirmLabel: 'Publicar desafio',
@@ -81,11 +82,11 @@ function getModalConfig(action: PendingAction): ActionModalConfig {
             description: 'O recebimento de novas entregas será fechado para dar início à correção pela banca avaliadora',
             consequences: [
                 'Nenhum candidato poderá enviar novas submissões',
-                'Você poderá alocar (ou redistribuir) avaliadores para as entregas já recebidas',
+                'Você poderá homologar e alocar avaliadores para as entregas já recebidas',
             ],
             confirmLabel: 'Confirmar início da avaliação',
-            confirmStyle: 'nb-btn-info',
-            tone: 'sky',
+            confirmStyle: 'nb-btn-primary',
+            tone: 'amber',
         };
     }
 
@@ -93,7 +94,7 @@ function getModalConfig(action: PendingAction): ActionModalConfig {
         kicker: 'SCOREBENCH // ENCERRAR DESAFIO',
         title: 'Encerrar desafio definitivamente?',
         description: 'Esta ação conclui o ciclo do desafio e consolida o ranking final com as notas lançadas até o momento',
-        consequences: ['O desafio não poderá mais ser editado nem reaberto!', 'Submissões e novas avaliações ficarão permanentemente bloqueadas!'],
+        consequences: ['O desafio não poderá mais ser editado nem reaberto.', 'Submissões e novas avaliações ficarão permanentemente bloqueadas'],
         confirmLabel: 'Encerrar definitivamente',
         confirmStyle: 'nb-btn-danger',
         tone: 'rose',
@@ -107,6 +108,7 @@ export function ChallengeAdminControls({
     evaluatorsPerSubmission,
     pendingInvitationsCount,
     permissions,
+    onOpenBoardTab,
 }: ChallengeAdminControlsProps) {
     const pageErrors = usePage<{ errors: Record<string, string> }>().props.errors ?? {};
     const [transitioning, setTransitioning] = useState(false);
@@ -121,6 +123,10 @@ export function ChallengeAdminControls({
     const canOpenDraft = hasEnoughEvaluators && hasNoPendingInvitations;
 
     if (!permissions.canUpdate && !canTriggerAllocation) {
+        return null;
+    }
+
+    if (status === 'closed') {
         return null;
     }
 
@@ -186,15 +192,15 @@ export function ChallengeAdminControls({
                     <div className="space-y-1">
                         <div className="flex items-center gap-2">
                             <SlidersHorizontal className="size-4" />
-                            <h2 className="text-base font-black uppercase">Controles do administrador</h2>
+                            <h2 className="text-sm font-black uppercase">Etapa do desafio</h2>
                         </div>
                         <p className="text-xs opacity-75">{STATUS_HINTS[status]}</p>
                     </div>
 
-                    <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+                    <div className="flex shrink-0 flex-wrap items-center gap-2">
                         {canTriggerAllocation && (
-                            <button type="button" disabled={isProcessing} onClick={handleAllocateClick} className="nb-btn nb-btn-primary">
-                                <Shuffle className="size-4" />
+                            <button type="button" disabled={isProcessing} onClick={handleAllocateClick} className="nb-btn nb-btn-primary text-xs">
+                                <Shuffle className="size-3.5" />
                                 {allocating ? 'Alocando...' : 'Alocar avaliadores'}
                             </button>
                         )}
@@ -209,7 +215,7 @@ export function ChallengeAdminControls({
                                         type="button"
                                         disabled={isProcessing || blockedByBoard}
                                         onClick={() => setPendingAction({ type: 'status', targetStatus: action.status })}
-                                        className={`nb-btn ${action.style}`}
+                                        className={`nb-btn text-xs ${action.style}`}
                                     >
                                         {action.label}
                                     </button>
@@ -219,38 +225,52 @@ export function ChallengeAdminControls({
                 </div>
 
                 {status === 'draft' && (
-                    <div className="grid gap-2.5 border-t border-black/15 pt-3.5 sm:grid-cols-2 dark:border-white/15">
-                        <div
-                            className={`nb-card-muted flex items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold ${
-                                hasEnoughEvaluators ? 'bg-emerald-100 text-neutral-950' : 'bg-amber-100 text-neutral-950'
-                            }`}
-                        >
-                            {hasEnoughEvaluators ? (
-                                <CheckCircle2 className="size-4 shrink-0 text-emerald-700" />
-                            ) : (
-                                <AlertTriangle className="size-4 shrink-0 text-amber-700" />
-                            )}
-                            <span>
-                                Banca confirmada: <strong>{evaluatorsCount}</strong> / {evaluatorsPerSubmission} mínimo(s)
-                            </span>
+                    <div className="flex flex-col gap-2.5 border-t border-black/15 pt-3.5 dark:border-white/15">
+                        <div className="grid gap-2.5 sm:grid-cols-2">
+                            <div
+                                className={`nb-card-muted flex items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold ${
+                                    hasEnoughEvaluators ? 'bg-emerald-100 text-neutral-950' : 'bg-amber-100 text-neutral-950'
+                                }`}
+                            >
+                                {hasEnoughEvaluators ? (
+                                    <CheckCircle2 className="size-4 shrink-0 text-emerald-700" />
+                                ) : (
+                                    <AlertTriangle className="size-4 shrink-0 text-amber-700" />
+                                )}
+                                <span>
+                                    Banca confirmada: <strong>{evaluatorsCount}</strong> / {evaluatorsPerSubmission} mínimo(s)
+                                </span>
+                            </div>
+
+                            <div
+                                className={`nb-card-muted flex items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold ${
+                                    hasNoPendingInvitations ? 'bg-emerald-100 text-neutral-950' : 'bg-amber-100 text-neutral-950'
+                                }`}
+                            >
+                                {hasNoPendingInvitations ? (
+                                    <CheckCircle2 className="size-4 shrink-0 text-emerald-700" />
+                                ) : (
+                                    <AlertTriangle className="size-4 shrink-0 text-amber-700" />
+                                )}
+                                <span>
+                                    {hasNoPendingInvitations
+                                        ? 'Nenhum convite pendente aguardando resposta'
+                                        : `${pendingInvitationsCount} convite(s) pendente(s) aguardando resposta`}
+                                </span>
+                            </div>
                         </div>
 
-                        <div
-                            className={`nb-card-muted flex items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold ${
-                                hasNoPendingInvitations ? 'bg-emerald-100 text-neutral-950' : 'bg-amber-100 text-neutral-950'
-                            }`}
-                        >
-                            {hasNoPendingInvitations ? (
-                                <CheckCircle2 className="size-4 shrink-0 text-emerald-700" />
-                            ) : (
-                                <AlertTriangle className="size-4 shrink-0 text-amber-700" />
-                            )}
-                            <span>
-                                {hasNoPendingInvitations
-                                    ? 'Nenhum convite pendente aguardando resposta'
-                                    : `${pendingInvitationsCount} convite(s) pendente(s) aguardando resposta ou cancelamento`}
-                            </span>
-                        </div>
+                        {!canOpenDraft && onOpenBoardTab && (
+                            <div className="flex justify-end">
+                                <button
+                                    type="button"
+                                    onClick={onOpenBoardTab}
+                                    className="cursor-pointer text-xs font-extrabold uppercase underline opacity-80 hover:opacity-100"
+                                >
+                                    Gerenciar banca e convites →
+                                </button>
+                            </div>
+                        )}
                     </div>
                 )}
 

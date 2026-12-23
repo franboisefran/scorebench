@@ -1,20 +1,14 @@
-import { ChallengeStatusBadge } from '@/components/scorebench/status-badge';
+import { ChallengeStatusBadge, HomologationStatusBadge } from '@/components/scorebench/status-badge';
 import AppLayout from '@/layouts/app-layout';
 import { formatDateTime, formatFileSize } from '@/lib/scorebench';
 import { type BreadcrumbItem } from '@/types';
-import { type HomologationStatus, type SubmissionDetail } from '@/types/scorebench';
+import { type SubmissionDetail } from '@/types/scorebench';
 import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, Calendar, Code2, Download, ExternalLink, EyeOff, FileArchive, FileText, Globe, Trophy, User } from 'lucide-react';
 
 interface SubmissionShowProps {
     submission: SubmissionDetail;
 }
-
-const HOMOLOGATION_BADGE: Record<HomologationStatus, string> = {
-    pending: 'bg-amber-300 text-neutral-950',
-    approved: 'bg-emerald-300 text-neutral-950',
-    rejected: 'bg-rose-300 text-neutral-950',
-};
 
 export default function SubmissionsShow({ submission }: SubmissionShowProps) {
     const breadcrumbs: BreadcrumbItem[] = [
@@ -30,10 +24,15 @@ export default function SubmissionsShow({ submission }: SubmissionShowProps) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={submission.title} />
 
-            <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 p-4 md:p-6">
+            <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 p-4 md:p-6">
+                <Link href={`/challenges/${submission.challenge.slug}`} className="nb-back-link">
+                    <ArrowLeft className="size-3.5" />
+                    Voltar ao desafio
+                </Link>
+
                 {/* Cabeçalho editorial */}
                 <div className="nb-card overflow-hidden p-0">
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-black bg-[#fbf8f2] px-5 py-2 dark:border-neutral-700 dark:bg-neutral-900">
+                    <div className="nb-topbar">
                         <span className="font-mono text-[11px] font-black tracking-widest uppercase opacity-75">
                             SCOREBENCH // DETALHE DA SUBMISSÃO
                         </span>
@@ -41,30 +40,24 @@ export default function SubmissionsShow({ submission }: SubmissionShowProps) {
                     </div>
 
                     <div className="flex flex-col gap-4 p-5">
-                        <div className="flex flex-wrap items-start justify-between gap-4">
-                            <div className="flex flex-col gap-2">
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <span className="nb-badge bg-sky-300 text-neutral-950">Submissão #{submission.id}</span>
-                                    <ChallengeStatusBadge status={submission.challenge.status} label={submission.challenge.status_label} />
-                                    {homologationStatus && (
-                                        <span className={`nb-badge ${HOMOLOGATION_BADGE[homologationStatus]}`}>
-                                            {submission.homologation_status_label ?? homologationStatus}
-                                        </span>
-                                    )}
-                                    {submission.is_blind && (
-                                        <span className="nb-badge bg-violet-200 text-neutral-950">
-                                            <EyeOff className="size-3" />
-                                            Avaliação cega
-                                        </span>
-                                    )}
-                                </div>
-                                <h1 className="text-2xl font-black tracking-tight sm:text-3xl">{submission.title}</h1>
+                        <div className="flex flex-col gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <span className="nb-badge bg-zinc-100">Submissão #{submission.id}</span>
+                                <ChallengeStatusBadge status={submission.challenge.status} label={submission.challenge.status_label} />
+                                {homologationStatus && (
+                                    <HomologationStatusBadge
+                                        status={homologationStatus}
+                                        label={submission.homologation_status_label ?? homologationStatus}
+                                    />
+                                )}
+                                {submission.is_blind && (
+                                    <span className="nb-badge bg-sky-200">
+                                        <EyeOff className="size-3" />
+                                        Avaliação cega
+                                    </span>
+                                )}
                             </div>
-
-                            <Link href={`/challenges/${submission.challenge.slug}`} className="nb-btn nb-btn-secondary">
-                                <ArrowLeft className="size-4" />
-                                Voltar ao desafio
-                            </Link>
+                            <h1 className="text-2xl font-black tracking-tight sm:text-3xl">{submission.title}</h1>
                         </div>
 
                         {homologationStatus === 'rejected' && submission.homologation_notes && (
@@ -117,7 +110,7 @@ export default function SubmissionsShow({ submission }: SubmissionShowProps) {
                                 <Code2 className="size-3.5" />
                                 Stack utilizada
                             </p>
-                            <p className="w-fit rounded-sm border-2 border-black bg-[#fbf8f2] px-2.5 py-1 font-mono text-xs font-bold text-neutral-950 dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-100">
+                            <p className="w-fit rounded-sm border-2 border-black bg-[#faf7f0] px-2.5 py-1 font-mono text-xs font-bold text-neutral-950 dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-100">
                                 {submission.tech_stack}
                             </p>
                         </div>
@@ -142,7 +135,7 @@ export default function SubmissionsShow({ submission }: SubmissionShowProps) {
                         </div>
 
                         <div className="flex flex-col gap-1.5">
-                            <p className="text-xs font-extrabold uppercase opacity-70">Demonstração/Swagger</p>
+                            <p className="text-xs font-extrabold uppercase opacity-70">Demonstração / Swagger</p>
                             {submission.demo_url ? (
                                 <a
                                     href={submission.demo_url}
@@ -167,7 +160,7 @@ export default function SubmissionsShow({ submission }: SubmissionShowProps) {
                                 className="nb-card-interactive flex items-center justify-between gap-3 px-4 py-3"
                             >
                                 <div className="flex min-w-0 items-center gap-3">
-                                    <div className="flex size-9 shrink-0 items-center justify-center rounded-sm border-2 border-black bg-amber-300 text-neutral-950">
+                                    <div className="flex size-9 shrink-0 items-center justify-center rounded-sm border-2 border-black bg-[#faf7f0] text-neutral-950">
                                         <FileArchive className="size-4" />
                                     </div>
                                     <div className="min-w-0">

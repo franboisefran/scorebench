@@ -50,47 +50,49 @@ export default function EvaluationsIndex({ assignments }: EvaluationsIndexProps)
             <Head title="Avaliações" />
 
             <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 md:p-6">
-                <div className="nb-card flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
-                    <div>
-                        <p className="text-xs font-extrabold tracking-widest uppercase opacity-70">ScoreBench</p>
-                        <h1 className="mt-1 text-2xl font-black tracking-tight sm:text-3xl">Avaliações</h1>
-                        <p className="mt-1 text-sm opacity-80">
-                            Gerencie submissões alocadas, lance notas por critério e consulte avaliações concluídas
-                        </p>
+                <div className="nb-card overflow-hidden p-0">
+                    <div className="nb-topbar">
+                        <span className="font-mono text-[11px] font-black tracking-widest uppercase opacity-75">SCOREBENCH // AVALIAÇÕES</span>
+                        <span className="font-mono text-[11px] font-bold opacity-60">{assignments.length} atribuição(ões)</span>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2">
-                        <span className="nb-badge bg-orange-300">
-                            <Clock className="size-3.5" />
-                            {pendingCount} pendente(s)
-                        </span>
-                        <span className="nb-badge bg-emerald-300">
-                            <CheckCircle2 className="size-3.5" />
-                            {completedCount} concluída(s)
-                        </span>
+                    <div className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
+                        <div>
+                            <h1 className="text-2xl font-black tracking-tight sm:text-3xl">Avaliações</h1>
+                            <p className="mt-1 text-sm opacity-80">
+                                Gerencie submissões alocadas, lance notas por critério e consulte avaliações concluídas
+                            </p>
+                        </div>
+
+                        <div className="flex shrink-0 flex-wrap items-center gap-2">
+                            <span className="nb-badge bg-orange-300">
+                                <Clock className="size-3.5" />
+                                {pendingCount} pendente(s)
+                            </span>
+                            <span className="nb-badge bg-emerald-200">
+                                <CheckCircle2 className="size-3.5" />
+                                {completedCount} concluída(s)
+                            </span>
+                        </div>
                     </div>
                 </div>
 
                 {assignments.length > 0 && (
                     <div className="flex flex-wrap items-center gap-2">
-                        <button
-                            type="button"
-                            onClick={() => setFilter('all')}
-                            className={`nb-btn ${filter === 'all' ? 'nb-btn-primary' : 'nb-btn-secondary'}`}
-                        >
+                        <button type="button" onClick={() => setFilter('all')} className={`nb-tab ${filter === 'all' ? 'nb-tab-active' : ''}`}>
                             Todas ({assignments.length})
                         </button>
                         <button
                             type="button"
                             onClick={() => setFilter('pending')}
-                            className={`nb-btn ${filter === 'pending' ? 'nb-btn-primary' : 'nb-btn-secondary'}`}
+                            className={`nb-tab ${filter === 'pending' ? 'nb-tab-active' : ''}`}
                         >
                             Pendentes ({pendingCount})
                         </button>
                         <button
                             type="button"
                             onClick={() => setFilter('completed')}
-                            className={`nb-btn ${filter === 'completed' ? 'nb-btn-primary' : 'nb-btn-secondary'}`}
+                            className={`nb-tab ${filter === 'completed' ? 'nb-tab-active' : ''}`}
                         >
                             Concluídas ({completedCount})
                         </button>
@@ -98,8 +100,8 @@ export default function EvaluationsIndex({ assignments }: EvaluationsIndexProps)
                 )}
 
                 {filteredAssignments.length === 0 ? (
-                    <div className="nb-card-muted flex flex-col items-center justify-center gap-3 p-10 text-center">
-                        <div className="nb-badge bg-sky-300 p-3">
+                    <div className="flex flex-col items-center justify-center gap-3 rounded-md border-2 border-dashed border-black/35 bg-[#faf7f0] px-6 py-12 text-center dark:border-neutral-600 dark:bg-neutral-900/50">
+                        <div className="flex size-12 items-center justify-center rounded-md border-2 border-black bg-[#faf7f0] text-neutral-950 shadow-[2px_2px_0_0_#000]">
                             <ClipboardCheck className="size-6" />
                         </div>
                         <h2 className="text-lg font-black">Nenhuma avaliação encontrada</h2>
@@ -122,7 +124,7 @@ export default function EvaluationsIndex({ assignments }: EvaluationsIndexProps)
                                         <div className="flex flex-wrap items-center gap-2">
                                             <AssignmentStatusBadge status={assignment.status} label={assignment.status_label} />
                                             {assignment.is_blind && (
-                                                <span className="nb-badge bg-violet-200 text-neutral-950">
+                                                <span className="nb-badge bg-sky-200">
                                                     <EyeOff className="size-3" />
                                                     Cega
                                                 </span>

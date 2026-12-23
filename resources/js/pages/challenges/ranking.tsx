@@ -1,4 +1,5 @@
 import { FormulaPill } from '@/components/scorebench/formula-pill';
+import { MetricCard } from '@/components/scorebench/metric-card';
 import { ChallengeStatusBadge } from '@/components/scorebench/status-badge';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
@@ -65,7 +66,7 @@ function positionBadgeClass(position: number | null): string {
         return 'bg-zinc-200 text-neutral-950';
     }
     if (position === 3) {
-        return 'bg-orange-300 text-neutral-950';
+        return 'bg-orange-200 text-neutral-950';
     }
 
     return 'bg-white text-neutral-950';
@@ -89,10 +90,15 @@ export default function ChallengesRanking({ challenge, ranking }: ChallengeRanki
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={`Ranking — ${challenge.title}`} />
 
-            <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 md:p-6">
+            <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 p-4 md:p-6">
+                <Link href={`/challenges/${challenge.slug}`} className="nb-back-link">
+                    <ArrowLeft className="size-3.5" />
+                    Voltar ao desafio
+                </Link>
+
                 {/* Cabeçalho editorial */}
                 <div className="nb-card overflow-hidden p-0">
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-black bg-[#fbf8f2] px-5 py-2 dark:border-neutral-700 dark:bg-neutral-900">
+                    <div className="nb-topbar">
                         <span className="font-mono text-[11px] font-black tracking-widest uppercase opacity-75">SCOREBENCH // CLASSIFICAÇÃO</span>
                         <span className="font-mono text-[11px] font-bold opacity-60">/{challenge.slug}/ranking</span>
                     </div>
@@ -101,19 +107,15 @@ export default function ChallengesRanking({ challenge, ranking }: ChallengeRanki
                         <div className="flex flex-wrap items-start justify-between gap-4">
                             <div className="flex flex-col gap-2">
                                 <div className="flex flex-wrap items-center gap-2">
-                                    <span className="nb-badge bg-amber-300 text-neutral-950">
-                                        <Trophy className="size-3.5" />
-                                        Ranking
-                                    </span>
                                     <ChallengeStatusBadge status={challenge.status} label={challenge.status_label} />
                                     {hasPassingScore && (
-                                        <span className="nb-badge bg-emerald-200 text-neutral-950">
+                                        <span className="nb-badge bg-zinc-100">
                                             <Scale className="size-3" />
                                             Corte: {formatScore(challenge.passing_score)}
                                         </span>
                                     )}
                                     {challenge.is_blind && (
-                                        <span className="nb-badge bg-violet-200 text-neutral-950">
+                                        <span className="nb-badge bg-sky-200">
                                             <EyeOff className="size-3" />
                                             Avaliação cega ativa
                                         </span>
@@ -122,23 +124,18 @@ export default function ChallengesRanking({ challenge, ranking }: ChallengeRanki
                                 <h1 className="text-2xl font-black tracking-tight sm:text-3xl">{challenge.title}</h1>
                             </div>
 
-                            <div className="flex flex-wrap items-center gap-2">
-                                <a href={challenge.pdf_url} className="nb-btn nb-btn-primary text-xs">
-                                    <FileDown className="size-4" />
-                                    Exportar PDF
-                                </a>
-
+                            <div className="flex shrink-0 flex-wrap items-center gap-2">
                                 {challenge.csv_url && (
-                                    <a href={challenge.csv_url} className="nb-btn nb-btn-info text-xs">
-                                        <FileSpreadsheet className="size-4" />
+                                    <a href={challenge.csv_url} className="nb-btn nb-btn-secondary text-xs">
+                                        <FileSpreadsheet className="size-3.5" />
                                         Exportar CSV
                                     </a>
                                 )}
 
-                                <Link href={`/challenges/${challenge.slug}`} className="nb-btn nb-btn-secondary shrink-0 text-xs">
-                                    <ArrowLeft className="size-4" />
-                                    Voltar ao desafio
-                                </Link>
+                                <a href={challenge.pdf_url} className="nb-btn nb-btn-primary text-xs">
+                                    <FileDown className="size-3.5" />
+                                    Exportar PDF
+                                </a>
                             </div>
                         </div>
 
@@ -160,7 +157,7 @@ export default function ChallengesRanking({ challenge, ranking }: ChallengeRanki
 
                 {/* Alerta de divergência para o administrador */}
                 {challenge.show_divergence && divergenceCount > 0 && (
-                    <div className="nb-card flex items-start gap-3 bg-orange-200 p-4 text-neutral-950">
+                    <div className="nb-card flex items-start gap-3 bg-amber-200 p-4 text-neutral-950">
                         <AlertTriangle className="mt-0.5 size-5 shrink-0" />
                         <div className="space-y-0.5 text-sm">
                             <p className="font-black uppercase">
@@ -168,8 +165,8 @@ export default function ChallengesRanking({ challenge, ranking }: ChallengeRanki
                             </p>
                             <p className="text-xs font-semibold">
                                 Há entregas com diferença igual ou superior a <strong>{formatScore(challenge.divergence_threshold)}</strong> pontos
-                                entre a maior e a menor nota lançada pelos avaliadores - revise os pareceres individuais antes do encerramento
-                                definitivo
+                                entre a maior e a menor nota lançada pelos avaliadores. Revise os pareceres individuais antes do encerramento
+                                definitivo.
                             </p>
                         </div>
                     </div>
@@ -177,52 +174,27 @@ export default function ChallengesRanking({ challenge, ranking }: ChallengeRanki
 
                 {/* Resumo */}
                 <div className={`grid gap-4 sm:grid-cols-2 ${hasPassingScore ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
-                    <div className="nb-card overflow-hidden p-0">
-                        <div className="border-b-2 border-black bg-amber-300 px-4 py-2 text-neutral-950">
-                            <p className="text-[11px] font-black tracking-wider uppercase">Submissões</p>
-                        </div>
-                        <div className="flex items-baseline justify-between px-4 py-3">
-                            <p className="font-mono text-3xl font-black">{ranking.length}</p>
-                            <span className="text-xs font-semibold opacity-65">elegíveis</span>
-                        </div>
-                    </div>
-
-                    <div className="nb-card overflow-hidden p-0">
-                        <div className="border-b-2 border-black bg-lime-300 px-4 py-2 text-neutral-950">
-                            <p className="text-[11px] font-black tracking-wider uppercase">Ranqueadas</p>
-                        </div>
-                        <div className="flex items-baseline justify-between px-4 py-3">
-                            <p className="font-mono text-3xl font-black">{rankedRows.length}</p>
-                            <span className="text-xs font-semibold opacity-65">com nota fechada</span>
-                        </div>
-                    </div>
-
-                    <div className="nb-card overflow-hidden p-0">
-                        <div className="border-b-2 border-black bg-sky-300 px-4 py-2 text-neutral-950">
-                            <p className="text-[11px] font-black tracking-wider uppercase">Maior nota</p>
-                        </div>
-                        <div className="flex items-baseline justify-between px-4 py-3">
-                            <p className="font-mono text-3xl font-black">{formatScore(topScore)}</p>
-                            <span className="text-xs font-semibold opacity-65">líder atual</span>
-                        </div>
-                    </div>
-
+                    <MetricCard label="Submissões" value={ranking.length} hint="elegíveis" tone="neutral" />
+                    <MetricCard
+                        label="Ranqueadas"
+                        value={rankedRows.length}
+                        hint="com nota fechada"
+                        tone={rankedRows.length > 0 ? 'info' : 'neutral'}
+                    />
+                    <MetricCard label="Maior nota" value={formatScore(topScore)} hint="líder atual" tone="neutral" />
                     {hasPassingScore && (
-                        <div className="nb-card overflow-hidden p-0">
-                            <div className="border-b-2 border-black bg-emerald-300 px-4 py-2 text-neutral-950">
-                                <p className="text-[11px] font-black tracking-wider uppercase">Aprovadas</p>
-                            </div>
-                            <div className="flex items-baseline justify-between px-4 py-3">
-                                <p className="font-mono text-3xl font-black">{approvedCount}</p>
-                                <span className="text-xs font-semibold opacity-65">≥ {formatScore(challenge.passing_score)}</span>
-                            </div>
-                        </div>
+                        <MetricCard
+                            label="Aprovadas"
+                            value={approvedCount}
+                            hint={`≥ ${formatScore(challenge.passing_score)}`}
+                            tone={approvedCount > 0 ? 'success' : 'neutral'}
+                        />
                     )}
                 </div>
 
                 {ranking.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center gap-3 rounded-md border-2 border-dashed border-black/35 bg-[#fbf8f2] px-6 py-12 text-center dark:border-neutral-600 dark:bg-neutral-900/50">
-                        <div className="flex size-12 items-center justify-center rounded-md border-2 border-black bg-amber-300 text-neutral-950 shadow-[2px_2px_0_0_#000]">
+                    <div className="flex flex-col items-center justify-center gap-3 rounded-md border-2 border-dashed border-black/35 bg-[#faf7f0] px-6 py-12 text-center dark:border-neutral-600 dark:bg-neutral-900/50">
+                        <div className="flex size-12 items-center justify-center rounded-md border-2 border-black bg-[#faf7f0] text-neutral-950 shadow-[2px_2px_0_0_#000]">
                             <Medal className="size-6" />
                         </div>
                         <div className="space-y-1">
@@ -234,10 +206,10 @@ export default function ChallengesRanking({ challenge, ranking }: ChallengeRanki
                     </div>
                 ) : (
                     <div className="nb-card overflow-hidden p-0">
-                        <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-black bg-[#fbf8f2] px-5 py-2.5 dark:border-neutral-700 dark:bg-neutral-900">
+                        <div className="nb-topbar">
                             <div className="flex items-center gap-2">
                                 <Trophy className="size-4" />
-                                <h2 className="text-sm font-black uppercase">Tabela de classificação</h2>
+                                <h2 className="text-xs font-black tracking-wider uppercase">Tabela de classificação</h2>
                             </div>
                             <span className="font-mono text-[11px] font-bold opacity-65">
                                 {rankedRows.length} de {ranking.length} avaliada(s)
@@ -272,9 +244,9 @@ export default function ChallengesRanking({ challenge, ranking }: ChallengeRanki
                                                 key={row.submission_id}
                                                 className={`border-b border-current/15 last:border-b-0 ${
                                                     row.has_divergence
-                                                        ? 'bg-orange-100/80 dark:bg-orange-950/30'
+                                                        ? 'bg-amber-100/80 dark:bg-amber-950/30'
                                                         : row.position === 1
-                                                          ? 'bg-amber-50/70 dark:bg-amber-950/20'
+                                                          ? 'bg-[#faf7f0] dark:bg-neutral-900/50'
                                                           : ''
                                                 }`}
                                             >
@@ -322,12 +294,12 @@ export default function ChallengesRanking({ challenge, ranking }: ChallengeRanki
                                                 {hasPassingScore && (
                                                     <td className="px-3 py-3.5 text-center">
                                                         {row.passed === true ? (
-                                                            <span className="nb-badge bg-emerald-300 text-neutral-950">
+                                                            <span className="nb-badge bg-emerald-200">
                                                                 <CheckCircle2 className="size-3" />
                                                                 Aprovado
                                                             </span>
                                                         ) : row.passed === false ? (
-                                                            <span className="nb-badge bg-rose-300 text-neutral-950">
+                                                            <span className="nb-badge bg-rose-200">
                                                                 <XCircle className="size-3" />
                                                                 Não classificado
                                                             </span>
@@ -341,7 +313,7 @@ export default function ChallengesRanking({ challenge, ranking }: ChallengeRanki
                                                     <td className="px-3 py-3.5 text-right">
                                                         {row.has_divergence ? (
                                                             <span
-                                                                className="nb-badge bg-orange-300 text-neutral-950"
+                                                                className="nb-badge bg-amber-200"
                                                                 title={`Amplitude de ${formatScore(row.score_spread ?? 0)} pontos entre avaliadores`}
                                                             >
                                                                 <AlertTriangle className="size-3" />Δ {formatScore(row.score_spread ?? 0)}

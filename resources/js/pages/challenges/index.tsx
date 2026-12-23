@@ -20,13 +20,6 @@ const breadcrumbs: BreadcrumbItem[] = [
     },
 ];
 
-const STATUS_STRIP_CLASS: Record<ChallengeStatus, string> = {
-    draft: 'bg-zinc-200 text-neutral-950',
-    open: 'bg-lime-300 text-neutral-950',
-    evaluating: 'bg-sky-300 text-neutral-950',
-    closed: 'bg-rose-300 text-neutral-950',
-};
-
 const STATUS_FILTER_OPTIONS: Array<{ value: 'all' | ChallengeStatus; label: string }> = [
     { value: 'all', label: 'Todos' },
     { value: 'open', label: 'Abertos' },
@@ -62,7 +55,7 @@ export default function ChallengesIndex({ challenges, pendingInvitations = [], c
             <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 md:p-6">
                 {/* Cabeçalho editorial */}
                 <div className="nb-card overflow-hidden p-0">
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-black bg-[#fbf8f2] px-5 py-2 dark:border-neutral-700 dark:bg-neutral-900">
+                    <div className="nb-topbar">
                         <span className="font-mono text-[11px] font-black tracking-widest uppercase opacity-75">SCOREBENCH // DESAFIOS</span>
                         <span className="font-mono text-[11px] font-bold opacity-60">{pluralize(challenges.length, 'desafio', 'desafios')}</span>
                     </div>
@@ -74,7 +67,7 @@ export default function ChallengesIndex({ challenges, pendingInvitations = [], c
                         </div>
 
                         {canCreate && (
-                            <Link href="/challenges/create" className="nb-btn nb-btn-primary shrink-0">
+                            <Link href="/challenges/create" className="nb-btn nb-btn-primary shrink-0 whitespace-nowrap">
                                 <Plus className="size-4" />
                                 Novo desafio
                             </Link>
@@ -93,11 +86,7 @@ export default function ChallengesIndex({ challenges, pendingInvitations = [], c
                                 key={tab.value}
                                 type="button"
                                 onClick={() => setStatusFilter(tab.value)}
-                                className={`cursor-pointer rounded-md border-2 px-3 py-1.5 text-xs font-extrabold transition-all ${
-                                    statusFilter === tab.value
-                                        ? 'border-black bg-amber-300 text-neutral-950 shadow-[2px_2px_0_0_#000]'
-                                        : 'border-black/25 bg-[#fbf8f2] hover:border-black dark:border-neutral-700 dark:bg-neutral-900'
-                                }`}
+                                className={`nb-tab ${statusFilter === tab.value ? 'nb-tab-active' : ''}`}
                             >
                                 {tab.label}
                             </button>
@@ -106,8 +95,8 @@ export default function ChallengesIndex({ challenges, pendingInvitations = [], c
                 )}
 
                 {challenges.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center gap-3 rounded-md border-2 border-dashed border-black/35 bg-[#fbf8f2] px-6 py-12 text-center dark:border-neutral-600 dark:bg-neutral-900/50">
-                        <div className="flex size-12 items-center justify-center rounded-md border-2 border-black bg-amber-300 text-neutral-950 shadow-[2px_2px_0_0_#000]">
+                    <div className="flex flex-col items-center justify-center gap-3 rounded-md border-2 border-dashed border-black/35 bg-[#faf7f0] px-6 py-12 text-center dark:border-neutral-600 dark:bg-neutral-900/50">
+                        <div className="flex size-12 items-center justify-center rounded-md border-2 border-black bg-[#faf7f0] text-neutral-950 shadow-[2px_2px_0_0_#000]">
                             <Trophy className="size-6" />
                         </div>
                         <div className="space-y-1">
@@ -126,7 +115,7 @@ export default function ChallengesIndex({ challenges, pendingInvitations = [], c
                         )}
                     </div>
                 ) : filteredChallenges.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed border-black/35 bg-[#fbf8f2] px-6 py-10 text-center dark:border-neutral-600 dark:bg-neutral-900/50">
+                    <div className="flex flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed border-black/35 bg-[#faf7f0] px-6 py-10 text-center dark:border-neutral-600 dark:bg-neutral-900/50">
                         <p className="text-sm font-extrabold">Nenhum desafio neste status</p>
                         <button type="button" onClick={() => setStatusFilter('all')} className="text-xs font-extrabold uppercase underline">
                             Ver todos os desafios
@@ -140,10 +129,10 @@ export default function ChallengesIndex({ challenges, pendingInvitations = [], c
                                 href={`/challenges/${challenge.slug}`}
                                 className="nb-card-interactive flex flex-col justify-between overflow-hidden p-0"
                             >
-                                <div
-                                    className={`flex items-center justify-between gap-2 border-b-2 border-black px-5 py-2 ${STATUS_STRIP_CLASS[challenge.status]}`}
-                                >
-                                    <span className="truncate font-mono text-[11px] font-black tracking-wider uppercase">/{challenge.slug}</span>
+                                <div className="nb-topbar flex-nowrap gap-3">
+                                    <span className="min-w-0 flex-1 truncate font-mono text-[11px] font-black tracking-wider uppercase opacity-70">
+                                        /{challenge.slug}
+                                    </span>
                                     <ChallengeStatusBadge status={challenge.status} label={challenge.status_label} />
                                 </div>
 
@@ -152,17 +141,17 @@ export default function ChallengesIndex({ challenges, pendingInvitations = [], c
                                         {(challenge.track || challenge.difficulty_label || challenge.has_briefing) && (
                                             <div className="flex flex-wrap items-center gap-1.5">
                                                 {challenge.track && (
-                                                    <span className="rounded-sm border border-black bg-sky-200 px-1.5 py-0.5 text-[10px] font-black text-neutral-950 uppercase">
+                                                    <span className="rounded-sm border border-black/50 bg-[#faf7f0] px-1.5 py-0.5 text-[10px] font-black text-neutral-950 uppercase dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-100">
                                                         {challenge.track}
                                                     </span>
                                                 )}
                                                 {challenge.difficulty_label && (
-                                                    <span className="rounded-sm border border-black bg-violet-200 px-1.5 py-0.5 text-[10px] font-black text-neutral-950 uppercase">
+                                                    <span className="rounded-sm border border-black/50 bg-[#faf7f0] px-1.5 py-0.5 text-[10px] font-black text-neutral-950 uppercase dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-100">
                                                         {challenge.difficulty_label}
                                                     </span>
                                                 )}
                                                 {challenge.has_briefing && (
-                                                    <span className="inline-flex items-center gap-1 rounded-sm border border-black bg-amber-200 px-1.5 py-0.5 text-[10px] font-black text-neutral-950 uppercase">
+                                                    <span className="inline-flex items-center gap-1 rounded-sm border border-black/50 bg-[#faf7f0] px-1.5 py-0.5 text-[10px] font-black text-neutral-950 uppercase dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-100">
                                                         <Paperclip className="size-2.5" />
                                                         Edital
                                                     </span>
@@ -179,7 +168,7 @@ export default function ChallengesIndex({ challenges, pendingInvitations = [], c
                                                 {challenge.allowed_languages.slice(0, 4).map((lang) => (
                                                     <span
                                                         key={lang}
-                                                        className="rounded-sm border border-black/30 bg-[#fbf8f2] px-1.5 py-0.5 font-mono text-[11px] font-bold text-neutral-950 dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-100"
+                                                        className="rounded-sm border border-black/30 bg-[#faf7f0] px-1.5 py-0.5 font-mono text-[11px] font-bold text-neutral-950 dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-100"
                                                     >
                                                         {lang}
                                                     </span>
