@@ -50,8 +50,8 @@ class UpdateChallengeRequest extends FormRequest
             'allowed_languages' => ['nullable', 'array', 'max:15'],
             'allowed_languages.*' => ['string', 'max:40'],
             'submission_format' => ['required', Rule::enum(SubmissionFormat::class)],
-            'submission_deadline' => ['nullable', 'date'],
-            'invitation_deadline' => ['nullable', 'date'],
+            'submission_deadline' => ['nullable', 'date', 'after_or_equal:2020-01-01 00:00:00', 'before_or_equal:2099-12-31 23:59:59'],
+            'invitation_deadline' => ['nullable', 'date', 'after_or_equal:2020-01-01 00:00:00', 'before_or_equal:2099-12-31 23:59:59'],
             'starter_url' => ['nullable', 'url:http,https', 'max:2048'],
             'briefing' => [
                 'nullable',
@@ -72,8 +72,8 @@ class UpdateChallengeRequest extends FormRequest
             $rules['criteria'] = ['required', 'array', 'min:1'];
             $rules['criteria.*.name'] = ['required', 'string', 'max:120'];
             $rules['criteria.*.key'] = ['required', 'string', 'max:64', 'regex:/^[a-zA-Z_][a-zA-Z0-9_]*$/'];
-            $rules['criteria.*.min_score'] = ['required', 'numeric'];
-            $rules['criteria.*.max_score'] = ['required', 'numeric'];
+            $rules['criteria.*.min_score'] = ['required', 'numeric', 'min:0', 'max:1000'];
+            $rules['criteria.*.max_score'] = ['required', 'numeric', 'min:0', 'max:1000'];
             $rules['criteria.*.sort_order'] = ['nullable', 'integer', 'min:0'];
         }
 

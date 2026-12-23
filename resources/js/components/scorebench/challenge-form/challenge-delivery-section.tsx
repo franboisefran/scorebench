@@ -25,6 +25,24 @@ interface ChallengeDeliverySectionProps {
     onEvaluatorsPerSubmissionChange: (value: number) => void;
 }
 
+const MIN_DEADLINE = '2020-01-01T00:00';
+const MAX_DEADLINE = '2099-12-31T23:59';
+
+function sanitizeDeadlineInput(value: string): string {
+    if (value === '') {
+        return '';
+    }
+
+    const match = /^(\d{4,})-(\d{2}-\d{2}T\d{2}:\d{2})$/.exec(value);
+    if (!match) {
+        return value;
+    }
+
+    const year = Math.min(2099, Number(match[1].slice(0, 4)));
+
+    return `${String(year).padStart(4, '0')}-${match[2]}`;
+}
+
 export function ChallengeDeliverySection({
     submissionFormat,
     submissionDeadline,
@@ -61,6 +79,20 @@ export function ChallengeDeliverySection({
         if (file !== null && onRemoveBriefingChange) {
             onRemoveBriefingChange(false);
         }
+    }
+
+    function handleEvaluatorsPerSubmissionChange(raw: string): void {
+        if (raw === '') {
+            onEvaluatorsPerSubmissionChange(1);
+            return;
+        }
+
+        const parsed = Number.parseInt(raw, 10);
+        if (Number.isNaN(parsed)) {
+            return;
+        }
+
+        onEvaluatorsPerSubmissionChange(Math.max(1, Math.min(20, parsed)));
     }
 
     return (
@@ -107,9 +139,10 @@ export function ChallengeDeliverySection({
                                 e.preventDefault();
                             }
                         }}
-                        onChange={(e) => onEvaluatorsPerSubmissionChange(Number(e.target.value))}
+                        onChange={(e) => handleEvaluatorsPerSubmissionChange(e.target.value)}
                         required
                     />
+                    <p className="text-[11px] opacity-65">Quantidade de avaliadores distintos por entrega (entre 1 e 20)</p>
                     {errors.evaluators_per_submission && <p className="text-xs font-bold text-rose-600">{errors.evaluators_per_submission}</p>}
                 </div>
             </div>
@@ -122,12 +155,14 @@ export function ChallengeDeliverySection({
                     <input
                         id="invitation_deadline"
                         type="datetime-local"
+                        min={MIN_DEADLINE}
+                        max={MAX_DEADLINE}
                         className="nb-input"
                         value={invitationDeadline}
-                        onChange={(e) => onInvitationDeadlineChange(e.target.value)}
+                        onChange={(e) => onInvitationDeadlineChange(sanitizeDeadlineInput(e.target.value))}
                     />
                     <p className="text-[11px] opacity-65">
-                        Define a validade padrão dos convites de avaliadores (se vazio, cada convite vale por 7 dias)
+                        Define a validade automática de todos os convites enviados (se vazio, você escolhe em dias por convite)
                     </p>
                     {errors.invitation_deadline && <p className="text-xs font-bold text-rose-600">{errors.invitation_deadline}</p>}
                 </div>
@@ -139,9 +174,11 @@ export function ChallengeDeliverySection({
                     <input
                         id="submission_deadline"
                         type="datetime-local"
+                        min={MIN_DEADLINE}
+                        max={MAX_DEADLINE}
                         className="nb-input"
                         value={submissionDeadline}
-                        onChange={(e) => onSubmissionDeadlineChange(e.target.value)}
+                        onChange={(e) => onSubmissionDeadlineChange(sanitizeDeadlineInput(e.target.value))}
                     />
                     <p className="text-[11px] opacity-65">Data limite para os candidatos enviarem as entregas após a abertura</p>
                     {errors.submission_deadline && <p className="text-xs font-bold text-rose-600">{errors.submission_deadline}</p>}
@@ -150,7 +187,7 @@ export function ChallengeDeliverySection({
 
             <div className="flex flex-col gap-1.5">
                 <label htmlFor="starter_url" className="text-xs font-extrabold uppercase">
-                    Repositório base/Material externo <span className="font-semibold normal-case opacity-60">(opcional)</span>
+                    Repositório base / Material externo <span className="font-semibold normal-case opacity-60">(opcional)</span>
                 </label>
                 <input
                     id="starter_url"
@@ -221,7 +258,7 @@ export function ChallengeDeliverySection({
                     <div className="flex flex-col gap-2">
                         <label
                             htmlFor="briefing"
-                            className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-md border-2 border-dashed border-black/35 bg-[#fbf8f2] px-4 py-5 text-center transition-colors hover:border-black dark:border-neutral-600 dark:bg-neutral-900/50"
+                            className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-md border-2 border-dashed border-black/35 bg-[#faf7f0] px-4 py-5 text-center transition-colors hover:border-black dark:border-neutral-600 dark:bg-neutral-900/50"
                         >
                             <Upload className="size-5 opacity-75" />
                             <span className="text-xs font-extrabold">Clique para anexar o PDF ou Markdown com os requisitos completos</span>
@@ -258,11 +295,11 @@ export function ChallengeDeliverySection({
             </div>
 
             {isCreateMode && (
-                <div className="flex items-start gap-2.5 rounded-md border-2 border-black bg-sky-100 p-3 text-xs text-neutral-950 dark:bg-sky-950/50 dark:text-sky-100">
+                <div className="flex items-start gap-2.5 rounded-md border-2 border-black bg-[#faf7f0] p-3 text-xs text-neutral-950 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100">
                     <Info className="mt-0.5 size-4 shrink-0" />
                     <p className="font-semibold">
-                        Todo desafio é criado em <strong>Rascunho</strong> para formação da banca (os avaliadores selecionados receberão um convite
-                        para aceitar ou recusar, e o desafio poderá ser aberto assim que a banca mínima estiver confirmada)
+                        O desafio nasce em <strong>Rascunho</strong> - assim que salvar, você será levado para a página do desafio para convidar os
+                        avaliadores na aba <strong>Banca e convites</strong> e publicar quando a banca mínima estiver confirmada
                     </p>
                 </div>
             )}
