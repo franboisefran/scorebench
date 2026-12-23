@@ -3,7 +3,7 @@ import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { type AssignmentListItem, type AssignmentStatus } from '@/types/scorebench';
 import { Head, Link } from '@inertiajs/react';
-import { ArrowRight, CheckCircle2, ClipboardCheck, Clock, User } from 'lucide-react';
+import { ArrowRight, CheckCircle2, ClipboardCheck, Clock, EyeOff, User } from 'lucide-react';
 import { useState } from 'react';
 
 interface EvaluationsIndexProps {
@@ -119,7 +119,15 @@ export default function EvaluationsIndex({ assignments }: EvaluationsIndexProps)
                             >
                                 <div className="flex flex-col gap-3">
                                     <div className="flex flex-wrap items-center justify-between gap-2">
-                                        <AssignmentStatusBadge status={assignment.status} label={assignment.status_label} />
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <AssignmentStatusBadge status={assignment.status} label={assignment.status_label} />
+                                            {assignment.is_blind && (
+                                                <span className="nb-badge bg-violet-200 text-neutral-950">
+                                                    <EyeOff className="size-3" />
+                                                    Cega
+                                                </span>
+                                            )}
+                                        </div>
                                         <ChallengeStatusBadge status={assignment.challenge.status} label={assignment.challenge.status_label} />
                                     </div>
 
@@ -130,7 +138,7 @@ export default function EvaluationsIndex({ assignments }: EvaluationsIndexProps)
 
                                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-semibold opacity-80">
                                         <span className="inline-flex items-center gap-1">
-                                            <User className="size-3.5" />
+                                            {assignment.is_blind ? <EyeOff className="size-3.5" /> : <User className="size-3.5" />}
                                             Candidato: {assignment.submission.candidate_name}
                                         </span>
                                         <span>Avaliador: {assignment.evaluator.name}</span>

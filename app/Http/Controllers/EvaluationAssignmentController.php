@@ -27,7 +27,7 @@ class EvaluationAssignmentController extends Controller
 
         $query = EvaluationAssignment::query()
             ->with([
-                'challenge:id,title,slug,status',
+                'challenge:id,title,slug,status,blind_review',
                 'submission:id,title,candidate_id,submitted_at',
                 'submission.candidate:id,name',
                 'evaluator:id,name',
@@ -39,30 +39,37 @@ class EvaluationAssignmentController extends Controller
             $query->where('evaluator_id', $user->id);
         }
 
-        $assignments = $query->get()->map(static fn (EvaluationAssignment $assignment): array => [
-            'id' => $assignment->id,
-            'status' => $assignment->status->value,
-            'status_label' => $assignment->status->label(),
-            'computed_score' => $assignment->computed_score,
-            'completed_at' => $assignment->completed_at?->toIso8601String(),
-            'challenge' => [
-                'id' => $assignment->challenge->id,
-                'title' => $assignment->challenge->title,
-                'slug' => $assignment->challenge->slug,
-                'status' => $assignment->challenge->status->value,
-                'status_label' => $assignment->challenge->status->label(),
-            ],
-            'submission' => [
-                'id' => $assignment->submission->id,
-                'title' => $assignment->submission->title,
-                'candidate_name' => $assignment->submission->candidate->name,
-                'submitted_at' => $assignment->submission->submitted_at->toIso8601String(),
-            ],
-            'evaluator' => [
-                'id' => $assignment->evaluator->id,
-                'name' => $assignment->evaluator->name,
-            ],
-        ]);
+        $assignments = $query->get()->map(static function (EvaluationAssignment $assignment) use ($user): array {
+            $isBlind = $assignment->challenge->isBlindFor($user);
+
+            return [
+                'id' => $assignment->id,
+                'status' => $assignment->status->value,
+                'status_label' => $assignment->status->label(),
+                'computed_score' => $assignment->computed_score,
+                'completed_at' => $assignment->completed_at?->toIso8601String(),
+                'is_blind' => $isBlind,
+                'challenge' => [
+                    'id' => $assignment->challenge->id,
+                    'title' => $assignment->challenge->title,
+                    'slug' => $assignment->challenge->slug,
+                    'status' => $assignment->challenge->status->value,
+                    'status_label' => $assignment->challenge->status->label(),
+                ],
+                'submission' => [
+                    'id' => $assignment->submission->id,
+                    'title' => $assignment->submission->title,
+                    'candidate_name' => $isBlind
+                        ? $assignment->submission->maskedCandidateLabel()
+                        : $assignment->submission->candidate->name,
+                    'submitted_at' => $assignment->submission->submitted_at->toIso8601String(),
+                ],
+                'evaluator' => [
+                    'id' => $assignment->evaluator->id,
+                    'name' => $assignment->evaluator->name,
+                ],
+            ];
+        });
 
         return Inertia::render('evaluations/index', [
             'assignments' => $assignments,
@@ -79,6 +86,9 @@ class EvaluationAssignmentController extends Controller
             'evaluator:id,name',
             'scores.criterion:id,key,name',
         ]);
+
+        $user = $request->user();
+        $isBlind = $assignment->challenge->isBlindFor($user);
 
         return Inertia::render('evaluations/show', [
             'assignment' => [
@@ -105,6 +115,8 @@ class EvaluationAssignmentController extends Controller
                 'title' => $assignment->challenge->title,
                 'slug' => $assignment->challenge->slug,
                 'formula' => $assignment->challenge->formula,
+                'blind_review' => $assignment->challenge->blind_review,
+                'is_blind' => $isBlind,
                 'status' => $assignment->challenge->status->value,
                 'status_label' => $assignment->challenge->status->label(),
                 'briefing' => $assignment->challenge->hasBriefing() ? [
@@ -134,9 +146,12 @@ class EvaluationAssignmentController extends Controller
                 ] : null,
                 'notes' => $assignment->submission->notes,
                 'submitted_at' => $assignment->submission->submitted_at->toIso8601String(),
-                'candidate_name' => $assignment->submission->candidate->name,
+                'candidate_name' => $isBlind
+                    ? $assignment->submission->maskedCandidateLabel()
+                    : $assignment->submission->candidate->name,
+                'is_blind' => $isBlind,
             ],
-            'canEvaluate' => $request->user()->can('evaluate', $assignment),
+            'canEvaluate' => $user->can('evaluate', $assignment),
         ]);
     }
 

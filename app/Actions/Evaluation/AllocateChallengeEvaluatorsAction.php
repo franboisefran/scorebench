@@ -9,6 +9,7 @@ use App\Domain\Evaluation\Exceptions\EvaluationWorkflowException;
 use App\Domain\Evaluation\Services\EvaluatorAllocator;
 use App\Enums\AssignmentStatus;
 use App\Enums\ChallengeStatus;
+use App\Enums\HomologationStatus;
 use App\Enums\UserRole;
 use App\Models\Challenge;
 use App\Models\EvaluationAssignment;
@@ -30,6 +31,14 @@ final readonly class AllocateChallengeEvaluatorsAction
             throw EvaluationWorkflowException::challengeNotReadyForAllocation($challenge->status);
         }
 
+        $pendingHomologationCount = $challenge->submissions()
+            ->where('homologation_status', HomologationStatus::PENDING->value)
+            ->count();
+
+        if ($pendingHomologationCount > 0) {
+            throw EvaluationWorkflowException::pendingHomologationExists($pendingHomologationCount);
+        }
+
         $evaluatorIds = $challenge->evaluators()
             ->where('users.role', UserRole::EVALUATOR->value)
             ->pluck('users.id')
@@ -38,6 +47,7 @@ final readonly class AllocateChallengeEvaluatorsAction
             ->all();
 
         $submissions = $challenge->submissions()
+            ->where('homologation_status', HomologationStatus::APPROVED->value)
             ->with('assignments:id,submission_id,evaluator_id')
             ->orderBy('id')
             ->get();

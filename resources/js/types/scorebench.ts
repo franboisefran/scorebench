@@ -10,6 +10,8 @@ export type AssignmentStatus = 'pending' | 'completed';
 
 export type InvitationStatus = 'pending' | 'accepted' | 'declined' | 'revoked' | 'expired';
 
+export type HomologationStatus = 'pending' | 'approved' | 'rejected';
+
 export interface StatusOption {
     value: ChallengeStatus;
     label: string;
@@ -59,6 +61,30 @@ export interface EvaluatorPendingInvitation {
     };
 }
 
+export interface AdminSubmissionItem {
+    id: number;
+    title: string;
+    candidate_name: string;
+    candidate_email: string;
+    repository_url: string | null;
+    has_archive: boolean;
+    submitted_at: string;
+    homologation_status: HomologationStatus;
+    homologation_status_label: string;
+    homologation_notes: string | null;
+    homologated_at: string | null;
+    homologator_name: string | null;
+    assignments_count: number;
+    has_completed_evaluations: boolean;
+}
+
+export interface HomologationCounts {
+    total: number;
+    pending: number;
+    approved: number;
+    rejected: number;
+}
+
 export interface CriterionItem {
     id: number;
     name: string;
@@ -81,6 +107,8 @@ export interface ChallengeListItem {
     submission_deadline: string | null;
     invitation_deadline: string | null;
     has_briefing: boolean;
+    blind_review?: boolean;
+    passing_score?: number | null;
     status: ChallengeStatus;
     status_label: string;
     evaluators_per_submission: number;
@@ -109,6 +137,9 @@ export interface ChallengeDetail {
     starter_url: string | null;
     briefing: FileAttachment | null;
     formula: string;
+    passing_score: number | null;
+    blind_review: boolean;
+    divergence_threshold: number | null;
     status: ChallengeStatus;
     status_label: string;
     evaluators_per_submission: number;
@@ -126,6 +157,7 @@ export interface ChallengeDetail {
 
 export interface ChallengePermissions {
     canUpdate: boolean;
+    canClone: boolean;
     canAllocate: boolean;
     canSubmit: boolean;
     canViewRanking: boolean;
@@ -140,13 +172,18 @@ export interface SubmissionSummary {
     archive: FileAttachment | null;
     notes: string | null;
     submitted_at: string;
+    homologation_status?: HomologationStatus;
+    homologation_status_label?: string;
+    homologation_notes?: string | null;
 }
 
 export interface SubmissionDetail extends SubmissionSummary {
+    homologated_at?: string | null;
+    is_blind?: boolean;
     candidate: {
-        id: number;
+        id: number | null;
         name: string;
-        email: string;
+        email: string | null;
     };
     challenge: {
         id: number;
@@ -163,6 +200,7 @@ export interface AssignmentListItem {
     status_label: string;
     computed_score: number | null;
     completed_at: string | null;
+    is_blind?: boolean;
     challenge: {
         id: number;
         title: string;
@@ -214,5 +252,8 @@ export interface RankingRow {
     completed_evaluations_count: number;
     criterion_averages: Record<string, number>;
     submitted_at: string;
+    passed?: boolean | null;
+    score_spread?: number | null;
+    has_divergence?: boolean;
     certificate_url?: string | null;
 }

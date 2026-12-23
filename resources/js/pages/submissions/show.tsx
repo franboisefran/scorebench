@@ -2,13 +2,19 @@ import { ChallengeStatusBadge } from '@/components/scorebench/status-badge';
 import AppLayout from '@/layouts/app-layout';
 import { formatDateTime, formatFileSize } from '@/lib/scorebench';
 import { type BreadcrumbItem } from '@/types';
-import { type SubmissionDetail } from '@/types/scorebench';
+import { type HomologationStatus, type SubmissionDetail } from '@/types/scorebench';
 import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft, Calendar, Code2, Download, ExternalLink, FileArchive, FileText, Globe, Trophy, User } from 'lucide-react';
+import { ArrowLeft, Calendar, Code2, Download, ExternalLink, EyeOff, FileArchive, FileText, Globe, Trophy, User } from 'lucide-react';
 
 interface SubmissionShowProps {
     submission: SubmissionDetail;
 }
+
+const HOMOLOGATION_BADGE: Record<HomologationStatus, string> = {
+    pending: 'bg-amber-300 text-neutral-950',
+    approved: 'bg-emerald-300 text-neutral-950',
+    rejected: 'bg-rose-300 text-neutral-950',
+};
 
 export default function SubmissionsShow({ submission }: SubmissionShowProps) {
     const breadcrumbs: BreadcrumbItem[] = [
@@ -18,6 +24,7 @@ export default function SubmissionsShow({ submission }: SubmissionShowProps) {
     ];
 
     const archiveSize = formatFileSize(submission.archive?.size ?? null);
+    const homologationStatus = submission.homologation_status;
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -39,6 +46,17 @@ export default function SubmissionsShow({ submission }: SubmissionShowProps) {
                                 <div className="flex flex-wrap items-center gap-2">
                                     <span className="nb-badge bg-sky-300 text-neutral-950">Submissão #{submission.id}</span>
                                     <ChallengeStatusBadge status={submission.challenge.status} label={submission.challenge.status_label} />
+                                    {homologationStatus && (
+                                        <span className={`nb-badge ${HOMOLOGATION_BADGE[homologationStatus]}`}>
+                                            {submission.homologation_status_label ?? homologationStatus}
+                                        </span>
+                                    )}
+                                    {submission.is_blind && (
+                                        <span className="nb-badge bg-violet-200 text-neutral-950">
+                                            <EyeOff className="size-3" />
+                                            Avaliação cega
+                                        </span>
+                                    )}
                                 </div>
                                 <h1 className="text-2xl font-black tracking-tight sm:text-3xl">{submission.title}</h1>
                             </div>
@@ -48,6 +66,12 @@ export default function SubmissionsShow({ submission }: SubmissionShowProps) {
                                 Voltar ao desafio
                             </Link>
                         </div>
+
+                        {homologationStatus === 'rejected' && submission.homologation_notes && (
+                            <div className="nb-card-muted bg-rose-100 p-3.5 text-sm font-semibold text-neutral-950">
+                                <strong>Motivo do indeferimento:</strong> {submission.homologation_notes}
+                            </div>
+                        )}
 
                         <div className="grid gap-3 border-t border-black/15 pt-4 sm:grid-cols-3 dark:border-white/15">
                             <div className="nb-card-muted flex items-center gap-2.5 p-3">
@@ -59,11 +83,13 @@ export default function SubmissionsShow({ submission }: SubmissionShowProps) {
                             </div>
 
                             <div className="nb-card-muted flex items-center gap-2.5 p-3">
-                                <User className="size-4 shrink-0" />
+                                {submission.is_blind ? <EyeOff className="size-4 shrink-0" /> : <User className="size-4 shrink-0" />}
                                 <div className="min-w-0">
-                                    <p className="text-[11px] font-extrabold uppercase opacity-70">Candidato</p>
+                                    <p className="text-[11px] font-extrabold uppercase opacity-70">
+                                        {submission.is_blind ? 'Identidade oculta' : 'Candidato'}
+                                    </p>
                                     <p className="truncate text-sm font-bold">{submission.candidate.name}</p>
-                                    <p className="truncate text-xs opacity-75">{submission.candidate.email}</p>
+                                    {submission.candidate.email && <p className="truncate text-xs opacity-75">{submission.candidate.email}</p>}
                                 </div>
                             </div>
 
@@ -116,7 +142,7 @@ export default function SubmissionsShow({ submission }: SubmissionShowProps) {
                         </div>
 
                         <div className="flex flex-col gap-1.5">
-                            <p className="text-xs font-extrabold uppercase opacity-70">Demonstração / Swagger</p>
+                            <p className="text-xs font-extrabold uppercase opacity-70">Demonstração/Swagger</p>
                             {submission.demo_url ? (
                                 <a
                                     href={submission.demo_url}

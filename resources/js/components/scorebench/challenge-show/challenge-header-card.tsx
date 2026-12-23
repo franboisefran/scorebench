@@ -2,8 +2,23 @@ import { FormulaPill } from '@/components/scorebench/formula-pill';
 import { ChallengeStatusBadge } from '@/components/scorebench/status-badge';
 import { formatDateTime, formatFileSize } from '@/lib/scorebench';
 import { type ChallengeDetail, type ChallengePermissions } from '@/types/scorebench';
-import { Link } from '@inertiajs/react';
-import { ArrowLeft, CalendarClock, Download, ExternalLink, GitBranch, Paperclip, Pencil, Send, Trophy } from 'lucide-react';
+import { Link, router } from '@inertiajs/react';
+import {
+    AlertTriangle,
+    ArrowLeft,
+    CalendarClock,
+    Copy,
+    Download,
+    ExternalLink,
+    EyeOff,
+    GitBranch,
+    Paperclip,
+    Pencil,
+    Scale,
+    Send,
+    Trophy,
+} from 'lucide-react';
+import { useState } from 'react';
 
 interface ChallengeHeaderCardProps {
     challenge: ChallengeDetail;
@@ -11,7 +26,19 @@ interface ChallengeHeaderCardProps {
 }
 
 export function ChallengeHeaderCard({ challenge, permissions }: ChallengeHeaderCardProps) {
+    const [cloning, setCloning] = useState(false);
     const briefingSize = formatFileSize(challenge.briefing?.size ?? null);
+
+    function handleClone(): void {
+        router.post(
+            `/challenges/${challenge.slug}/clone`,
+            {},
+            {
+                onStart: () => setCloning(true),
+                onFinish: () => setCloning(false),
+            },
+        );
+    }
 
     return (
         <div className="nb-card overflow-hidden p-0">
@@ -27,6 +54,24 @@ export function ChallengeHeaderCard({ challenge, permissions }: ChallengeHeaderC
                             <ChallengeStatusBadge status={challenge.status} label={challenge.status_label} />
                             {challenge.track && <span className="nb-badge bg-amber-200">{challenge.track}</span>}
                             {challenge.difficulty_label && <span className="nb-badge bg-sky-200">{challenge.difficulty_label}</span>}
+                            {challenge.blind_review && (
+                                <span className="nb-badge bg-violet-200">
+                                    <EyeOff className="size-3" />
+                                    Avaliação cega
+                                </span>
+                            )}
+                            {challenge.passing_score !== null && (
+                                <span className="nb-badge bg-emerald-200">
+                                    <Scale className="size-3" />
+                                    Corte: {challenge.passing_score.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                                </span>
+                            )}
+                            {permissions.canUpdate && challenge.divergence_threshold !== null && (
+                                <span className="nb-badge bg-orange-200">
+                                    <AlertTriangle className="size-3" />
+                                    Divergência ≥ {challenge.divergence_threshold.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                                </span>
+                            )}
                             {challenge.creator && <span className="text-xs font-bold opacity-70">Criado por {challenge.creator.name}</span>}
                         </div>
                         <h1 className="text-2xl font-black tracking-tight sm:text-3xl">{challenge.title}</h1>
@@ -37,6 +82,13 @@ export function ChallengeHeaderCard({ challenge, permissions }: ChallengeHeaderC
                             <ArrowLeft className="size-4" />
                             Voltar
                         </Link>
+
+                        {permissions.canClone && (
+                            <button type="button" disabled={cloning} onClick={handleClone} className="nb-btn nb-btn-secondary">
+                                <Copy className="size-4" />
+                                {cloning ? 'Clonando...' : 'Clonar'}
+                            </button>
+                        )}
 
                         {permissions.canUpdate && challenge.status !== 'closed' && (
                             <Link href={`/challenges/${challenge.slug}/edit`} className="nb-btn nb-btn-secondary">

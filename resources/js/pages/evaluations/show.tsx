@@ -8,7 +8,7 @@ import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { type AssignmentDetail } from '@/types/scorebench';
 import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, EyeOff } from 'lucide-react';
 
 interface EvaluationShowProps {
     assignment: AssignmentDetail;
@@ -40,6 +40,12 @@ export default function EvaluationsShow({ assignment, challenge, submission, can
                                 <div className="flex flex-wrap items-center gap-2">
                                     <AssignmentStatusBadge status={assignment.status} label={assignment.status_label} />
                                     <ChallengeStatusBadge status={challenge.status} label={challenge.status_label} />
+                                    {challenge.is_blind && (
+                                        <span className="nb-badge bg-violet-200 text-neutral-950">
+                                            <EyeOff className="size-3" />
+                                            Avaliação cega
+                                        </span>
+                                    )}
                                     <span className="text-xs font-bold opacity-75">Avaliador: {assignment.evaluator.name}</span>
                                 </div>
                                 <h1 className="text-2xl font-black tracking-tight sm:text-3xl">{submission.title}</h1>

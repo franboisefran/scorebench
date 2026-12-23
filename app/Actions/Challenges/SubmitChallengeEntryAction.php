@@ -6,6 +6,7 @@ namespace App\Actions\Challenges;
 
 use App\Domain\Evaluation\Exceptions\ChallengeException;
 use App\Enums\ChallengeStatus;
+use App\Enums\HomologationStatus;
 use App\Models\Challenge;
 use App\Models\Submission;
 use App\Models\User;
@@ -56,6 +57,7 @@ final readonly class SubmitChallengeEntryAction
             'archive_size' => $archiveSize,
             'notes' => $notes,
             'submitted_at' => now(),
+            'homologation_status' => HomologationStatus::PENDING,
         ]);
     }
 }

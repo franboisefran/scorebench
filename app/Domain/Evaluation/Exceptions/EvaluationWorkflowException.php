@@ -38,4 +38,26 @@ final class EvaluationWorkflowException extends DomainException
     {
         return new self("A nota do critério '{$criterionKey}' deve estar entre {$min} e {$max}");
     }
+
+    public static function pendingHomologationExists(int $count): self
+    {
+        return new self(
+            "Ainda há {$count} submissão(ões) aguardando homologação. Homologue ou indefira todas antes de alocar avaliadores"
+        );
+    }
+
+    public static function challengeNotAcceptingHomologation(ChallengeStatus $status): self
+    {
+        return new self("Não é possível alterar a homologação em um desafio com status '{$status->label()}'");
+    }
+
+    public static function cannotHomologateEvaluatedSubmission(): self
+    {
+        return new self('Esta submissão já possui avaliação concluída e não pode mais ter a homologação alterada');
+    }
+
+    public static function homologationRejectionRequiresNotes(): self
+    {
+        return new self('Informe a justificativa ao indeferir uma submissão');
+    }
 }

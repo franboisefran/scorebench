@@ -11,8 +11,10 @@ use App\Domain\Evaluation\Exceptions\ChallengeException;
 use App\Domain\Evaluation\Exceptions\InvalidAllocationException;
 use App\Domain\Evaluation\Exceptions\InvalidFormulaException;
 use App\Domain\Evaluation\Exceptions\InvitationException;
+use App\Enums\AssignmentStatus;
 use App\Enums\ChallengeDifficulty;
 use App\Enums\ChallengeStatus;
+use App\Enums\HomologationStatus;
 use App\Enums\InvitationStatus;
 use App\Enums\SubmissionFormat;
 use App\Enums\UserRole;
@@ -64,6 +66,8 @@ class ChallengeController extends Controller
             'submission_deadline' => $challenge->submission_deadline?->toIso8601String(),
             'invitation_deadline' => $challenge->invitation_deadline?->toIso8601String(),
             'has_briefing' => $challenge->hasBriefing(),
+            'blind_review' => $challenge->blind_review,
+            'passing_score' => $challenge->passing_score,
             'status' => $challenge->status->value,
             'status_label' => $challenge->status->label(),
             'evaluators_per_submission' => $challenge->evaluators_per_submission,
@@ -176,6 +180,14 @@ class ChallengeController extends Controller
             ? Carbon::parse((string) $validated['invitation_deadline'])
             : null;
 
+        $passingScore = isset($validated['passing_score']) && $validated['passing_score'] !== ''
+            ? (float) $validated['passing_score']
+            : null;
+        $blindReview = $request->boolean('blind_review');
+        $divergenceThreshold = isset($validated['divergence_threshold']) && $validated['divergence_threshold'] !== ''
+            ? (float) $validated['divergence_threshold']
+            : null;
+
         $briefingPath = null;
         $briefingOriginalName = null;
         $briefingSize = null;
@@ -207,6 +219,9 @@ class ChallengeController extends Controller
                 briefingPath: $briefingPath,
                 briefingOriginalName: $briefingOriginalName,
                 briefingSize: $briefingSize,
+                passingScore: $passingScore,
+                blindReview: $blindReview,
+                divergenceThreshold: $divergenceThreshold,
             );
         } catch (InvalidFormulaException $exception) {
             if ($briefingPath !== null) {
@@ -259,6 +274,9 @@ class ChallengeController extends Controller
                     'archive_size',
                     'notes',
                     'submitted_at',
+                    'homologation_status',
+                    'homologation_notes',
+                    'homologated_at',
                 ])
             : null;
 
@@ -266,6 +284,13 @@ class ChallengeController extends Controller
         $pendingInvitationsCount = $user->isAdmin() ? $challenge->activePendingInvitationsCount() : 0;
 
         $availableEvaluators = [];
+        $adminSubmissions = [];
+        $homologationCounts = [
+            'total' => 0,
+            'pending' => 0,
+            'approved' => 0,
+            'rejected' => 0,
+        ];
 
         if ($user->isAdmin()) {
             $confirmedIds = $challenge->evaluators()->pluck('users.id')->all();
@@ -286,6 +311,45 @@ class ChallengeController extends Controller
                 ->orderBy('name')
                 ->get(['id', 'name', 'email'])
                 ->reject(static fn (User $evaluator): bool => isset($pendingEmailSet[Str::lower($evaluator->email)]))
+                ->values()
+                ->all();
+
+            $submissionsCollection = $challenge->submissions()
+                ->with(['candidate:id,name,email', 'homologator:id,name'])
+                ->withCount([
+                    'assignments',
+                    'assignments as completed_assignments_count' => static fn ($q) => $q->where(
+                        'status',
+                        AssignmentStatus::COMPLETED->value,
+                    ),
+                ])
+                ->oldest('submitted_at')
+                ->get();
+
+            $homologationCounts = [
+                'total' => $submissionsCollection->count(),
+                'pending' => $submissionsCollection->where('homologation_status', HomologationStatus::PENDING)->count(),
+                'approved' => $submissionsCollection->where('homologation_status', HomologationStatus::APPROVED)->count(),
+                'rejected' => $submissionsCollection->where('homologation_status', HomologationStatus::REJECTED)->count(),
+            ];
+
+            $adminSubmissions = $submissionsCollection
+                ->map(static fn (Submission $submission): array => [
+                    'id' => $submission->id,
+                    'title' => $submission->title,
+                    'candidate_name' => $submission->candidate->name,
+                    'candidate_email' => $submission->candidate->email,
+                    'repository_url' => $submission->repository_url,
+                    'has_archive' => $submission->hasArchive(),
+                    'submitted_at' => $submission->submitted_at->toIso8601String(),
+                    'homologation_status' => $submission->homologation_status->value,
+                    'homologation_status_label' => $submission->homologation_status->label(),
+                    'homologation_notes' => $submission->homologation_notes,
+                    'homologated_at' => $submission->homologated_at?->toIso8601String(),
+                    'homologator_name' => $submission->homologator?->name,
+                    'assignments_count' => $submission->assignments_count,
+                    'has_completed_evaluations' => $submission->completed_assignments_count > 0,
+                ])
                 ->values()
                 ->all();
         }
@@ -314,6 +378,9 @@ class ChallengeController extends Controller
                     'download_url' => route('challenges.briefing', $challenge),
                 ] : null,
                 'formula' => $challenge->formula,
+                'passing_score' => $challenge->passing_score,
+                'blind_review' => $challenge->blind_review,
+                'divergence_threshold' => $challenge->divergence_threshold,
                 'status' => $challenge->status->value,
                 'status_label' => $challenge->status->label(),
                 'evaluators_per_submission' => $challenge->evaluators_per_submission,
@@ -358,6 +425,8 @@ class ChallengeController extends Controller
                     : [],
             ],
             'availableEvaluators' => $availableEvaluators,
+            'submissions' => $adminSubmissions,
+            'homologationCounts' => $homologationCounts,
             'mySubmission' => $mySubmission ? [
                 'id' => $mySubmission->id,
                 'title' => $mySubmission->title,
@@ -371,9 +440,13 @@ class ChallengeController extends Controller
                 ] : null,
                 'notes' => $mySubmission->notes,
                 'submitted_at' => $mySubmission->submitted_at->toIso8601String(),
+                'homologation_status' => $mySubmission->homologation_status->value,
+                'homologation_status_label' => $mySubmission->homologation_status->label(),
+                'homologation_notes' => $mySubmission->homologation_notes,
             ] : null,
             'permissions' => [
                 'canUpdate' => $user->can('update', $challenge),
+                'canClone' => $user->can('create', Challenge::class),
                 'canAllocate' => $user->can('allocate', $challenge),
                 'canSubmit' => $user->can('create', [Submission::class, $challenge]),
                 'canViewRanking' => $user->can('viewRanking', $challenge),
@@ -414,6 +487,9 @@ class ChallengeController extends Controller
                     'download_url' => route('challenges.briefing', $challenge),
                 ] : null,
                 'formula' => $challenge->formula,
+                'passing_score' => $challenge->passing_score,
+                'blind_review' => $challenge->blind_review,
+                'divergence_threshold' => $challenge->divergence_threshold,
                 'evaluators_per_submission' => $challenge->evaluators_per_submission,
                 'confirmed_evaluators_count' => $challenge->evaluators_count,
                 'status' => $challenge->status->value,
@@ -478,6 +554,20 @@ class ChallengeController extends Controller
             : null;
         $removeBriefing = $request->boolean('remove_briefing');
 
+        $updatePassingScore = $isDraft && $request->has('passing_score');
+        $passingScore = $updatePassingScore && $validated['passing_score'] !== null && $validated['passing_score'] !== ''
+            ? (float) $validated['passing_score']
+            : null;
+
+        $blindReview = $isDraft && $request->has('blind_review')
+            ? $request->boolean('blind_review')
+            : null;
+
+        $updateDivergenceThreshold = $request->has('divergence_threshold');
+        $divergenceThreshold = $updateDivergenceThreshold && $validated['divergence_threshold'] !== null && $validated['divergence_threshold'] !== ''
+            ? (float) $validated['divergence_threshold']
+            : null;
+
         $previousBriefingPath = $challenge->briefing_path;
         $newBriefingPath = null;
         $newBriefingOriginalName = null;
@@ -510,6 +600,11 @@ class ChallengeController extends Controller
                 briefingOriginalName: $newBriefingOriginalName,
                 briefingSize: $newBriefingSize,
                 removeBriefing: $removeBriefing,
+                passingScore: $passingScore,
+                blindReview: $blindReview,
+                divergenceThreshold: $divergenceThreshold,
+                updatePassingScore: $updatePassingScore,
+                updateDivergenceThreshold: $updateDivergenceThreshold,
             );
         } catch (InvalidFormulaException $exception) {
             if ($newBriefingPath !== null) {

@@ -1,22 +1,46 @@
 import { ChallengeAdminControls } from '@/components/scorebench/challenge-show/challenge-admin-controls';
 import { ChallengeHeaderCard } from '@/components/scorebench/challenge-show/challenge-header-card';
+import { ChallengeHomologationPanel } from '@/components/scorebench/challenge-show/challenge-homologation-panel';
 import { ChallengeInvitationsPanel } from '@/components/scorebench/challenge-show/challenge-invitations-panel';
 import { ChallengeMetricsGrid } from '@/components/scorebench/challenge-show/challenge-metrics-grid';
 import { ChallengeSubmissionPanel } from '@/components/scorebench/challenge-show/challenge-submission-panel';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
-import { type ChallengeDetail, type ChallengePermissions, type EvaluatorSummary, type SubmissionSummary } from '@/types/scorebench';
+import {
+    type AdminSubmissionItem,
+    type ChallengeDetail,
+    type ChallengePermissions,
+    type EvaluatorSummary,
+    type HomologationCounts,
+    type SubmissionSummary,
+} from '@/types/scorebench';
 import { Head } from '@inertiajs/react';
 import { ListOrdered, Users } from 'lucide-react';
 
 interface ChallengeShowProps {
     challenge: ChallengeDetail;
     availableEvaluators: EvaluatorSummary[];
+    submissions?: AdminSubmissionItem[];
+    homologationCounts?: HomologationCounts;
     mySubmission: SubmissionSummary | null;
     permissions: ChallengePermissions;
 }
 
-export default function ChallengesShow({ challenge, availableEvaluators, mySubmission, permissions }: ChallengeShowProps) {
+const EMPTY_HOMOLOGATION_COUNTS: HomologationCounts = {
+    total: 0,
+    pending: 0,
+    approved: 0,
+    rejected: 0,
+};
+
+export default function ChallengesShow({
+    challenge,
+    availableEvaluators,
+    submissions = [],
+    homologationCounts = EMPTY_HOMOLOGATION_COUNTS,
+    mySubmission,
+    permissions,
+}: ChallengeShowProps) {
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Desafios', href: '/challenges' },
         { title: challenge.title, href: `/challenges/${challenge.slug}` },
@@ -125,6 +149,15 @@ export default function ChallengesShow({ challenge, availableEvaluators, mySubmi
                         <ChallengeSubmissionPanel challenge={challenge} mySubmission={mySubmission} permissions={permissions} />
                     </div>
                 </div>
+
+                {permissions.canUpdate && challenge.status !== 'draft' && (
+                    <ChallengeHomologationPanel
+                        challengeSlug={challenge.slug}
+                        challengeStatus={challenge.status}
+                        submissions={submissions}
+                        counts={homologationCounts}
+                    />
+                )}
 
                 {permissions.canUpdate && (
                     <ChallengeInvitationsPanel
