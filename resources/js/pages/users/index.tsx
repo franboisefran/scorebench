@@ -58,12 +58,17 @@ export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
         email: string;
         role: UserRole;
         password: string;
+        password_confirmation: string;
     }>({
         name: '',
         email: '',
         role: 'evaluator',
         password: '',
+        password_confirmation: '',
     });
+
+    const hasConfirmation = data.password_confirmation.length > 0;
+    const passwordsMatch = data.password !== '' && data.password === data.password_confirmation;
 
     useEffect(() => {
         if (!createModalOpen) {
@@ -99,7 +104,7 @@ export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
         post('/users', {
             preserveScroll: true,
             onSuccess: () => {
-                reset('name', 'email', 'password');
+                reset('name', 'email', 'password', 'password_confirmation');
                 setCopiedPassword(false);
                 setCreateModalOpen(false);
             },
@@ -107,7 +112,12 @@ export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
     }
 
     function handleGeneratePassword(): void {
-        setData('password', generateStrongPassword(12));
+        const generated = generateStrongPassword(12);
+        setData((prev) => ({
+            ...prev,
+            password: generated,
+            password_confirmation: generated,
+        }));
         setCopiedPassword(false);
     }
 
@@ -374,7 +384,7 @@ export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
                         }
                     }}
                 >
-                    <div className="nb-card w-full max-w-lg overflow-hidden p-0">
+                    <div className="nb-card max-h-[90vh] w-full max-w-lg overflow-y-auto p-0">
                         <div className="nb-topbar">
                             <span className="font-mono text-[11px] font-black tracking-widest uppercase opacity-75">SCOREBENCH // NOVO USUÁRIO</span>
                             <button
@@ -459,7 +469,8 @@ export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
                                         <button
                                             type="button"
                                             onClick={handleGeneratePassword}
-                                            className="inline-flex cursor-pointer items-center gap-1 rounded-sm border-2 border-black bg-[#faf7f0] px-2 py-0.5 text-[11px] font-extrabold text-neutral-950 shadow-[1px_1px_0_0_#000] transition-transform hover:-translate-x-0.5 hover:-translate-y-0.5"
+                                            disabled={processing}
+                                            className="inline-flex cursor-pointer items-center gap-1 rounded-sm border-2 border-black bg-sky-200 px-2 py-0.5 text-[11px] font-extrabold text-neutral-950 shadow-[1px_1px_0_0_#000] transition-transform hover:-translate-x-0.5 hover:-translate-y-0.5 disabled:opacity-40"
                                         >
                                             <KeyRound className="size-3" />
                                             Gerar
@@ -467,8 +478,8 @@ export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
                                         <button
                                             type="button"
                                             onClick={handleCopyPassword}
-                                            disabled={data.password === ''}
-                                            className="inline-flex cursor-pointer items-center gap-1 rounded-sm border-2 border-black bg-white px-2 py-0.5 text-[11px] font-extrabold text-neutral-950 shadow-[1px_1px_0_0_#000] transition-transform hover:-translate-x-0.5 hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40"
+                                            disabled={data.password === '' || processing}
+                                            className="inline-flex cursor-pointer items-center gap-1 rounded-sm border-2 border-black bg-[#fbf8f2] px-2 py-0.5 text-[11px] font-extrabold text-neutral-950 shadow-[1px_1px_0_0_#000] transition-transform hover:-translate-x-0.5 hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40"
                                         >
                                             {copiedPassword ? (
                                                 <>
@@ -492,6 +503,7 @@ export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
                                         setData('password', e.target.value);
                                         setCopiedPassword(false);
                                     }}
+                                    disabled={processing}
                                     placeholder="Mínimo 8 caracteres"
                                     autoComplete="new-password"
                                     required
@@ -500,11 +512,54 @@ export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
                                 <InputError message={errors.password} />
                             </div>
 
+                            <div className="flex flex-col gap-1.5">
+                                <label htmlFor="password_confirmation" className="text-xs font-extrabold uppercase">
+                                    Confirmar senha <span className="text-rose-600">*</span>
+                                </label>
+                                <PasswordInput
+                                    id="password_confirmation"
+                                    value={data.password_confirmation}
+                                    onChange={(e) => setData('password_confirmation', e.target.value)}
+                                    disabled={processing}
+                                    placeholder="Repita a senha"
+                                    autoComplete="new-password"
+                                    required
+                                />
+
+                                {hasConfirmation && (
+                                    <div
+                                        className={`flex items-center gap-1.5 rounded-sm border px-2 py-1 text-[11px] font-bold transition-colors ${
+                                            passwordsMatch
+                                                ? 'border-black bg-lime-200 text-neutral-950 dark:border-lime-400 dark:bg-lime-950/60 dark:text-lime-200'
+                                                : 'border-rose-600 bg-rose-100 text-rose-800 dark:border-rose-500 dark:bg-rose-950/60 dark:text-rose-200'
+                                        }`}
+                                    >
+                                        {passwordsMatch ? (
+                                            <>
+                                                <Check className="size-3.5 shrink-0 stroke-3" />
+                                                <span>As senhas coincidem</span>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <X className="size-3.5 shrink-0 stroke-3" />
+                                                <span>As senhas não coincidem</span>
+                                            </>
+                                        )}
+                                    </div>
+                                )}
+
+                                <InputError message={errors.password_confirmation} />
+                            </div>
+
                             <div className="flex items-center justify-end gap-2 border-t border-black/15 pt-3 dark:border-white/15">
                                 <button type="button" onClick={closeCreateModal} disabled={processing} className="nb-btn nb-btn-secondary text-xs">
                                     Cancelar
                                 </button>
-                                <button type="submit" disabled={processing} className="nb-btn nb-btn-primary text-xs">
+                                <button
+                                    type="submit"
+                                    disabled={processing || (hasConfirmation && !passwordsMatch)}
+                                    className="nb-btn nb-btn-primary text-xs disabled:opacity-50"
+                                >
                                     {processing ? <LoaderCircle className="size-3.5 animate-spin" /> : <UserPlus className="size-3.5" />}
                                     Cadastrar usuário
                                 </button>

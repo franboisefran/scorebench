@@ -41,6 +41,7 @@ it('allows admin to create a verified user with a strong password', function ():
             'email' => 'avaliador@scorebench.test',
             'role' => UserRole::EVALUATOR->value,
             'password' => 'ScoreBench1!',
+            'password_confirmation' => 'ScoreBench1!',
         ])
         ->assertSessionHasNoErrors()
         ->assertRedirect(route('users.index'));
@@ -62,6 +63,7 @@ it('rejects weak passwords when creating a user', function (): void {
             'email' => 'fraca@scorebench.test',
             'role' => UserRole::CANDIDATE->value,
             'password' => 'password',
+            'password_confirmation' => 'password',
         ])
         ->assertSessionHasErrors('password');
 
@@ -100,6 +102,7 @@ it('forbids non-admin users from creating users or updating roles', function ():
             'email' => 'negado@scorebench.test',
             'role' => UserRole::CANDIDATE->value,
             'password' => 'ScoreBench1!',
+            'password_confirmation' => 'ScoreBench1!',
         ])
         ->assertForbidden();
 
