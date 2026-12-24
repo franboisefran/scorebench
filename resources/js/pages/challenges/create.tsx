@@ -67,6 +67,7 @@ export default function ChallengesCreate({ difficultyOptions, submissionFormatOp
 
     function handleSubmit(event: SubmitEvent<HTMLFormElement>): void {
         event.preventDefault();
+        window.sessionStorage.setItem('scorebench:focus-board', '1');
         transform((formData) => ({
             ...formData,
             submission_deadline: localDateTimeToIso(formData.submission_deadline),
@@ -79,7 +80,9 @@ export default function ChallengesCreate({ difficultyOptions, submissionFormatOp
                 max_score: item.max_score === '' ? 0 : Number(item.max_score),
             })),
         }));
-        post('/challenges');
+        post('/challenges', {
+            onError: () => window.sessionStorage.removeItem('scorebench:focus-board'),
+        });
     }
 
     return (

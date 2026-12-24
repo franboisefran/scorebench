@@ -221,7 +221,7 @@ export function ChallengeCriteriaSection({ criteria, errors, onChange }: Challen
             </div>
 
             <div className="flex justify-end pt-1">
-                <button type="button" onClick={addCriterion} className="nb-btn nb-btn-secondary text-xs">
+                <button type="button" onClick={addCriterion} className="nb-btn nb-btn-info text-xs">
                     <Plus className="size-4" />
                     Adicionar critério
                 </button>
