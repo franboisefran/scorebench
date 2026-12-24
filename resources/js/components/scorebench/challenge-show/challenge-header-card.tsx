@@ -26,7 +26,10 @@ export function ChallengeHeaderCard({ challenge, permissions }: ChallengeHeaderC
         );
     }
 
-    const hasMetadata = Boolean(challenge.track || challenge.difficulty_label || challenge.passing_score !== null);
+    const showDivergenceTag = permissions.canUpdate && challenge.divergence_threshold !== null;
+    const hasTagsRow = Boolean(
+        challenge.track || challenge.difficulty_label || challenge.passing_score !== null || challenge.blind_review || showDivergenceTag,
+    );
 
     return (
         <div className="nb-card overflow-hidden p-0">
@@ -37,23 +40,9 @@ export function ChallengeHeaderCard({ challenge, permissions }: ChallengeHeaderC
 
             <div className="flex flex-col gap-4 p-5">
                 <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div className="flex flex-col gap-2">
+                    <div className="flex min-w-0 flex-1 flex-col gap-2">
                         <div className="flex flex-wrap items-center gap-2">
                             <ChallengeStatusBadge status={challenge.status} label={challenge.status_label} />
-
-                            {challenge.blind_review && (
-                                <span className="nb-badge bg-sky-200">
-                                    <EyeOff className="size-3" />
-                                    Avaliação cega
-                                </span>
-                            )}
-
-                            {permissions.canUpdate && challenge.divergence_threshold !== null && (
-                                <span className="nb-badge bg-amber-200">
-                                    <AlertTriangle className="size-3" />
-                                    Divergência ≥ {challenge.divergence_threshold.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                                </span>
-                            )}
 
                             {challenge.creator && <span className="text-xs font-semibold opacity-65">por {challenge.creator.name}</span>}
 
@@ -64,7 +53,7 @@ export function ChallengeHeaderCard({ challenge, permissions }: ChallengeHeaderC
 
                         <h1 className="text-2xl font-black tracking-tight sm:text-3xl">{challenge.title}</h1>
 
-                        {hasMetadata && (
+                        {hasTagsRow && (
                             <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                                 {challenge.track && (
                                     <span className="rounded-sm border border-black/35 bg-[#faf7f0] px-2 py-0.5 text-[11px] font-bold text-neutral-950 uppercase dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-100">
@@ -82,11 +71,23 @@ export function ChallengeHeaderCard({ challenge, permissions }: ChallengeHeaderC
                                         Corte: {challenge.passing_score.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                                     </span>
                                 )}
+                                {challenge.blind_review && (
+                                    <span className="inline-flex items-center gap-1 rounded-sm border border-black/45 bg-sky-100 px-2 py-0.5 text-[11px] font-bold text-neutral-950 uppercase">
+                                        <EyeOff className="size-3" />
+                                        Avaliação cega
+                                    </span>
+                                )}
+                                {showDivergenceTag && challenge.divergence_threshold !== null && (
+                                    <span className="inline-flex items-center gap-1 rounded-sm border border-black/45 bg-amber-100 px-2 py-0.5 font-mono text-[11px] font-bold text-neutral-950">
+                                        <AlertTriangle className="size-3" />
+                                        Divergência ≥ {challenge.divergence_threshold.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                                    </span>
+                                )}
                             </div>
                         )}
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-2">
                         {permissions.canClone && (
                             <button type="button" disabled={cloning} onClick={handleClone} className="nb-btn nb-btn-secondary text-xs">
                                 <Copy className="size-3.5" />
@@ -102,10 +103,7 @@ export function ChallengeHeaderCard({ challenge, permissions }: ChallengeHeaderC
                         )}
 
                         {permissions.canViewRanking && (
-                            <Link
-                                href={`/challenges/${challenge.slug}/ranking`}
-                                className={`nb-btn text-xs ${challenge.status === 'closed' ? 'nb-btn-primary' : 'nb-btn-secondary'}`}
-                            >
+                            <Link href={`/challenges/${challenge.slug}/ranking`} className="nb-btn nb-btn-primary text-xs">
                                 <Trophy className="size-3.5" />
                                 Ver ranking
                             </Link>

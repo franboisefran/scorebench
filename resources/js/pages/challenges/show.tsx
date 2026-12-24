@@ -16,7 +16,7 @@ import {
 } from '@/types/scorebench';
 import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, ListOrdered, ShieldCheck, Users } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 interface ChallengeShowProps {
     challenge: ChallengeDetail;
@@ -48,6 +48,18 @@ export default function ChallengesShow({
         challenge.status === 'draft' ? 'board' : challenge.status === 'open' || challenge.status === 'evaluating' ? 'submissions' : 'overview';
 
     const [activeTab, setActiveTab] = useState<AdminTab>(initialTab);
+
+    const tabsSectionRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        if (window.sessionStorage.getItem('scorebench:focus-board') === '1') {
+            window.sessionStorage.removeItem('scorebench:focus-board');
+            setActiveTab('board');
+            window.requestAnimationFrame(() => {
+                tabsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+        }
+    }, []);
 
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Desafios', href: '/challenges' },
@@ -128,12 +140,17 @@ export default function ChallengesShow({
                     canDeleteNow={challenge.can_delete_now}
                     deleteCooldownDays={challenge.delete_cooldown_days}
                     permissions={permissions}
-                    onOpenBoardTab={() => setActiveTab('board')}
+                    onOpenBoardTab={() => {
+                        setActiveTab('board');
+                        window.requestAnimationFrame(() => {
+                            tabsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        });
+                    }}
                     isBoardTabActive={activeTab === 'board'}
                 />
 
                 {permissions.canUpdate ? (
-                    <div className="flex flex-col gap-5">
+                    <div ref={tabsSectionRef} className="flex scroll-mt-4 flex-col gap-5">
                         {/* Barra de abas do administrador */}
                         <div className="flex flex-wrap items-center gap-2 border-b-2 border-black/15 pb-3 dark:border-white/15">
                             <button
@@ -231,6 +248,7 @@ export default function ChallengesShow({
 
                                 <div className="lg:col-span-8">
                                     <ChallengeInvitationsPanel
+                                        challengeTitle={challenge.title}
                                         challengeSlug={challenge.slug}
                                         challengeStatus={challenge.status}
                                         invitationDeadline={challenge.invitation_deadline}
