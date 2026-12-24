@@ -136,6 +136,8 @@ export default function ChallengesShow({
                     evaluatorsCount={challenge.evaluators_count}
                     evaluatorsPerSubmission={challenge.evaluators_per_submission}
                     pendingInvitationsCount={challenge.pending_invitations_count}
+                    approvedSubmissionsCount={homologationCounts.approved}
+                    pendingHomologationCount={homologationCounts.pending}
                     deletableAfter={challenge.deletable_after}
                     canDeleteNow={challenge.can_delete_now}
                     deleteCooldownDays={challenge.delete_cooldown_days}

@@ -60,4 +60,14 @@ final class EvaluationWorkflowException extends DomainException
     {
         return new self('Informe a justificativa ao indeferir uma submissão');
     }
+
+    public static function noSubmissionsToAllocate(): self
+    {
+        return new self('Ainda não há submissões recebidas neste desafio para alocar avaliadores');
+    }
+
+    public static function noApprovedSubmissionsToAllocate(): self
+    {
+        return new self('Não há submissões homologadas disponíveis para alocar avaliadores');
+    }
 }

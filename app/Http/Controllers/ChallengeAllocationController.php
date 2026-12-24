@@ -21,9 +21,15 @@ class ChallengeAllocationController extends Controller
         Gate::authorize('allocate', $challenge);
 
         try {
-            $allocateEvaluators->execute($challenge);
+            $created = $allocateEvaluators->execute($challenge);
         } catch (EvaluationWorkflowException|InvalidAllocationException $exception) {
             throw ValidationException::withMessages(['allocation' => $exception->getMessage()]);
+        }
+
+        if ($created->isEmpty()) {
+            throw ValidationException::withMessages([
+                'allocation' => 'Todas as submissões homologadas já possuem a quantidade mínima de avaliadores alocados',
+            ]);
         }
 
         return to_route('challenges.show', $challenge);

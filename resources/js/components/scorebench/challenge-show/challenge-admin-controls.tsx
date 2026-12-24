@@ -17,6 +17,8 @@ interface ChallengeAdminControlsProps {
     permissions: ChallengePermissions;
     onOpenBoardTab?: () => void;
     isBoardTabActive?: boolean;
+    approvedSubmissionsCount?: number;
+    pendingHomologationCount?: number;
 }
 
 type PendingAction = { type: 'allocate' } | { type: 'status'; targetStatus: ChallengeStatus } | { type: 'delete-draft' };
@@ -133,6 +135,8 @@ export function ChallengeAdminControls({
     permissions,
     onOpenBoardTab,
     isBoardTabActive = false,
+    approvedSubmissionsCount = 0,
+    pendingHomologationCount = 0,
 }: ChallengeAdminControlsProps) {
     const pageErrors = usePage<{ errors: Record<string, string> }>().props.errors ?? {};
     const [transitioning, setTransitioning] = useState(false);
@@ -278,7 +282,7 @@ export function ChallengeAdminControls({
     }
 
     function handleAllocateClick(): void {
-        if (status === 'open') {
+        if (status === 'open' && approvedSubmissionsCount > 0 && pendingHomologationCount === 0) {
             setPendingAction({ type: 'allocate' });
             return;
         }
