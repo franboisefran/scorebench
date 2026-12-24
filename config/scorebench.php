@@ -8,4 +8,6 @@ return [
         'email' => env('SCOREBENCH_ADMIN_EMAIL'),
         'password' => env('SCOREBENCH_ADMIN_PASSWORD'),
     ],
+
+    'closed_challenge_delete_after_days' => max(0, (int) env('SCOREBENCH_CLOSED_DELETE_AFTER_DAYS', 30)),
 ];

@@ -10,6 +10,7 @@ use App\Enums\ChallengeStatus;
 use App\Http\Requests\Challenges\TransitionChallengeStatusRequest;
 use App\Models\Challenge;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 class ChallengeStatusController extends Controller
@@ -19,11 +20,34 @@ class ChallengeStatusController extends Controller
         Challenge $challenge,
         TransitionChallengeStatusAction $transitionStatus,
     ): RedirectResponse {
+        $validated = $request->validated();
         $targetStatus = $request->enum('status', ChallengeStatus::class);
 
+        $closureDocumentPath = null;
+        $closureDocumentOriginalName = null;
+        $closureDocumentSize = null;
+
+        if ($request->hasFile('closure_document')) {
+            $file = $request->file('closure_document');
+            $closureDocumentPath = $file->store('challenges/closures');
+            $closureDocumentOriginalName = $file->getClientOriginalName();
+            $closureDocumentSize = $file->getSize() ?: null;
+        }
+
         try {
-            $transitionStatus->execute($challenge, $targetStatus);
+            $transitionStatus->execute(
+                challenge: $challenge,
+                targetStatus: $targetStatus,
+                closureReason: isset($validated['closure_reason']) ? (string) $validated['closure_reason'] : null,
+                closureDocumentPath: $closureDocumentPath,
+                closureDocumentOriginalName: $closureDocumentOriginalName,
+                closureDocumentSize: $closureDocumentSize,
+            );
         } catch (ChallengeException $exception) {
+            if ($closureDocumentPath !== null) {
+                Storage::delete($closureDocumentPath);
+            }
+
             throw ValidationException::withMessages(['status' => $exception->getMessage()]);
         }
 

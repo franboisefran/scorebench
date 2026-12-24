@@ -124,6 +124,9 @@ export default function ChallengesShow({
                     evaluatorsCount={challenge.evaluators_count}
                     evaluatorsPerSubmission={challenge.evaluators_per_submission}
                     pendingInvitationsCount={challenge.pending_invitations_count}
+                    deletableAfter={challenge.deletable_after}
+                    canDeleteNow={challenge.can_delete_now}
+                    deleteCooldownDays={challenge.delete_cooldown_days}
                     permissions={permissions}
                     onOpenBoardTab={() => setActiveTab('board')}
                     isBoardTabActive={activeTab === 'board'}

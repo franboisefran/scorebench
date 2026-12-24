@@ -177,7 +177,10 @@ it('transitions challenge status along valid steps and enforces board readiness 
     expect($challenge->fresh()->status)->toBe(ChallengeStatus::OPEN);
 
     $this->actingAs($admin)
-        ->patch(route('challenges.status.update', $challenge), ['status' => ChallengeStatus::CLOSED->value])
+        ->patch(route('challenges.status.update', $challenge), [
+            'status' => ChallengeStatus::CLOSED->value,
+            'confirmation_slug' => $challenge->slug,
+        ])
         ->assertRedirect(route('challenges.show', $challenge));
 
     expect($challenge->fresh()->status)->toBe(ChallengeStatus::CLOSED);

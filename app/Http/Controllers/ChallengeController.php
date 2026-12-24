@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Actions\Challenges\CreateChallengeAction;
+use App\Actions\Challenges\DeleteChallengeAction;
 use App\Actions\Challenges\UpdateChallengeAction;
 use App\Domain\Evaluation\Data\CriterionInput;
 use App\Domain\Evaluation\Exceptions\ChallengeException;
@@ -18,6 +19,7 @@ use App\Enums\HomologationStatus;
 use App\Enums\InvitationStatus;
 use App\Enums\SubmissionFormat;
 use App\Enums\UserRole;
+use App\Http\Requests\Challenges\DeleteChallengeRequest;
 use App\Http\Requests\Challenges\StoreChallengeRequest;
 use App\Http\Requests\Challenges\UpdateChallengeRequest;
 use App\Models\Challenge;
@@ -71,6 +73,7 @@ class ChallengeController extends Controller
             'passing_score' => $challenge->passing_score,
             'status' => $challenge->status->value,
             'status_label' => $challenge->status->label(),
+            'closed_at' => $challenge->closed_at?->toIso8601String(),
             'evaluators_per_submission' => $challenge->evaluators_per_submission,
             'criteria_count' => $challenge->criteria_count,
             'submissions_count' => $challenge->submissions_count,
@@ -401,6 +404,16 @@ class ChallengeController extends Controller
                 'divergence_threshold' => $challenge->divergence_threshold,
                 'status' => $challenge->status->value,
                 'status_label' => $challenge->status->label(),
+                'closed_at' => $challenge->closed_at?->toIso8601String(),
+                'closure_reason' => $challenge->closure_reason,
+                'closure_document' => $challenge->hasClosureDocument() ? [
+                    'name' => $challenge->closure_document_original_name ?? basename((string) $challenge->closure_document_path),
+                    'size' => $challenge->closure_document_size,
+                    'download_url' => route('challenges.closure-document', $challenge),
+                ] : null,
+                'deletable_after' => $challenge->deletableAfter()?->toIso8601String(),
+                'can_delete_now' => $challenge->canBeDeletedNow(),
+                'delete_cooldown_days' => max(0, (int) config('scorebench.closed_challenge_delete_after_days', 30)),
                 'evaluators_per_submission' => $challenge->evaluators_per_submission,
                 'submissions_count' => $challenge->submissions_count,
                 'evaluators_count' => $challenge->evaluators_count,
@@ -468,6 +481,7 @@ class ChallengeController extends Controller
                 'canAllocate' => $user->can('allocate', $challenge),
                 'canSubmit' => $user->can('create', [Submission::class, $challenge]),
                 'canViewRanking' => $user->can('viewRanking', $challenge),
+                'canDelete' => $user->can('delete', $challenge),
             ],
         ]);
     }
@@ -666,6 +680,46 @@ class ChallengeController extends Controller
             '_',
             $challenge->briefing_original_name ?? basename($path),
         ) ?: 'briefing';
+
+        return Storage::download($path, $safeName, [
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    public function destroy(
+        DeleteChallengeRequest $request,
+        Challenge $challenge,
+        DeleteChallengeAction $deleteChallenge,
+    ): RedirectResponse {
+        $validated = $request->validated();
+
+        try {
+            $deleteChallenge->execute(
+                challenge: $challenge,
+                confirmationSlug: isset($validated['confirmation_slug']) ? (string) $validated['confirmation_slug'] : null,
+            );
+        } catch (ChallengeException $exception) {
+            throw ValidationException::withMessages(['delete' => $exception->getMessage()]);
+        }
+
+        return to_route('challenges.index');
+    }
+
+    public function downloadClosureDocument(Challenge $challenge): StreamedResponse
+    {
+        Gate::authorize('view', $challenge);
+
+        $path = (string) $challenge->closure_document_path;
+
+        if (! $challenge->hasClosureDocument() || ! Storage::exists($path)) {
+            abort(404, 'Documento de encerramento não encontrado');
+        }
+
+        $safeName = preg_replace(
+            '/[^\w.\- ]+/u',
+            '_',
+            $challenge->closure_document_original_name ?? basename($path),
+        ) ?: 'encerramento.pdf';
 
         return Storage::download($path, $safeName, [
             'X-Content-Type-Options' => 'nosniff',

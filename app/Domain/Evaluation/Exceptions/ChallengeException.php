@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Evaluation\Exceptions;
 
 use App\Enums\ChallengeStatus;
+use Carbon\CarbonInterface;
 use DomainException;
 
 final class ChallengeException extends DomainException
@@ -72,14 +73,35 @@ final class ChallengeException extends DomainException
     public static function pendingInvitationsBlockOpening(int $pendingCount): self
     {
         return new self(
-            "Ainda há {$pendingCount} convite(s) pendente(s) aguardando resposta da banca. Aguarde a resposta, o vencimento do prazo ou cancele os convites pendentes antes de abrir o desafio."
+            "Ainda há {$pendingCount} convite(s) pendente(s) aguardando resposta da banca! Aguarde a resposta, o vencimento do prazo ou cancele os convites pendentes antes de abrir o desafio"
         );
     }
 
     public static function insufficientConfirmedEvaluatorsToOpen(int $confirmed, int $required): self
     {
         return new self(
-            "A banca precisa de pelo menos {$required} avaliador(es) confirmado(s) para abrir o desafio (atualmente há {$confirmed})."
+            "A banca precisa de pelo menos {$required} avaliador(es) confirmado(s) para abrir o desafio (atualmente há {$confirmed})!"
         );
+    }
+
+    public static function cannotDeleteActiveChallenge(ChallengeStatus $status): self
+    {
+        return new self(
+            "Desafios com status '{$status->label()}' não podem ser excluídos! Encerre o desafio primeiro caso precise interromper o ciclo"
+        );
+    }
+
+    public static function closedChallengeDeletionCooldown(CarbonInterface $availableAt): self
+    {
+        $formatted = $availableAt->timezone('America/Sao_Paulo')->format('d/m/Y \à\s H:i');
+
+        return new self(
+            "Desafios encerrados só podem ser excluídos após o período de retenção (liberado em {$formatted})!"
+        );
+    }
+
+    public static function invalidConfirmationSlug(): self
+    {
+        return new self('O identificador (slug) digitado não corresponde a este desafio');
     }
 }

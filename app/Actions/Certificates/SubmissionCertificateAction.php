@@ -99,11 +99,15 @@ final readonly class SubmissionCertificateAction
 
         $submissionId = (int) $matches[1];
         $submission = Submission::query()
-            ->with(['challenge', 'candidate'])
+            ->with([
+                'challenge' => static fn ($query) => $query->withTrashed(),
+                'candidate',
+            ])
             ->find($submissionId);
 
         if (
             $submission === null
+            || $submission->challenge === null
             || $submission->challenge->status !== ChallengeStatus::CLOSED
             || $submission->isRejected()
         ) {
