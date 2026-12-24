@@ -14,11 +14,15 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 
 class Challenge extends Model
 {
     /** @use HasFactory<ChallengeFactory> */
     use HasFactory;
+
+    use SoftDeletes;
 
     /**
      * @var list<string>
@@ -45,6 +49,10 @@ class Challenge extends Model
         'evaluators_per_submission',
         'status',
         'closed_at',
+        'closure_reason',
+        'closure_document_path',
+        'closure_document_original_name',
+        'closure_document_size',
     ];
 
     /**
@@ -65,12 +73,45 @@ class Challenge extends Model
             'evaluators_per_submission' => 'integer',
             'status' => ChallengeStatus::class,
             'closed_at' => 'datetime',
+            'closure_document_size' => 'integer',
         ];
     }
 
     public function hasBriefing(): bool
     {
         return $this->briefing_path !== null && $this->briefing_path !== '';
+    }
+
+    public function hasClosureDocument(): bool
+    {
+        return $this->closure_document_path !== null && $this->closure_document_path !== '';
+    }
+
+    public function deletableAfter(): ?Carbon
+    {
+        if ($this->status !== ChallengeStatus::CLOSED) {
+            return null;
+        }
+
+        $closedReference = $this->closed_at ?? $this->updated_at ?? now();
+        $cooldownDays = max(0, (int) config('scorebench.closed_challenge_delete_after_days', 30));
+
+        return $closedReference->copy()->addDays($cooldownDays);
+    }
+
+    public function canBeDeletedNow(): bool
+    {
+        if ($this->status === ChallengeStatus::DRAFT) {
+            return true;
+        }
+
+        if ($this->status !== ChallengeStatus::CLOSED) {
+            return false;
+        }
+
+        $availableAt = $this->deletableAfter();
+
+        return $availableAt !== null && now()->greaterThanOrEqualTo($availableAt);
     }
 
     public function isPastDeadline(): bool

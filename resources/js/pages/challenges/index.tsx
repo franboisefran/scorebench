@@ -4,7 +4,7 @@ import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { type ChallengeListItem, type ChallengeStatus, type EvaluatorPendingInvitation } from '@/types/scorebench';
 import { Head, Link } from '@inertiajs/react';
-import { ArrowRight, CalendarClock, FileText, ListChecks, Paperclip, Plus, Trophy, Users } from 'lucide-react';
+import { ArrowRight, CalendarClock, FileText, ListChecks, Lock, Paperclip, Plus, Trophy, Users } from 'lucide-react';
 import { useState } from 'react';
 
 interface ChallengesIndexProps {
@@ -36,6 +36,12 @@ function formatDeadline(iso: string): string {
     return new Intl.DateTimeFormat('pt-BR', {
         dateStyle: 'short',
         timeStyle: 'short',
+    }).format(new Date(iso));
+}
+
+function formatShortDate(iso: string): string {
+    return new Intl.DateTimeFormat('pt-BR', {
+        dateStyle: 'short',
     }).format(new Date(iso));
 }
 
@@ -138,22 +144,34 @@ export default function ChallengesIndex({ challenges, pendingInvitations = [], c
 
                                 <div className="flex flex-1 flex-col justify-between gap-4 p-5">
                                     <div className="flex flex-col gap-2.5">
-                                        {(challenge.track || challenge.difficulty_label || challenge.has_briefing) && (
-                                            <div className="flex flex-wrap items-center gap-1.5">
-                                                {challenge.track && (
-                                                    <span className="rounded-sm border border-black/50 bg-[#faf7f0] px-1.5 py-0.5 text-[10px] font-black text-neutral-950 uppercase dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-100">
-                                                        {challenge.track}
-                                                    </span>
-                                                )}
-                                                {challenge.difficulty_label && (
-                                                    <span className="rounded-sm border border-black/50 bg-[#faf7f0] px-1.5 py-0.5 text-[10px] font-black text-neutral-950 uppercase dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-100">
-                                                        {challenge.difficulty_label}
-                                                    </span>
-                                                )}
-                                                {challenge.has_briefing && (
-                                                    <span className="inline-flex items-center gap-1 rounded-sm border border-black/50 bg-[#faf7f0] px-1.5 py-0.5 text-[10px] font-black text-neutral-950 uppercase dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-100">
-                                                        <Paperclip className="size-2.5" />
-                                                        Edital
+                                        {(challenge.track ||
+                                            challenge.difficulty_label ||
+                                            challenge.has_briefing ||
+                                            (challenge.status === 'closed' && challenge.closed_at)) && (
+                                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                                <div className="flex flex-wrap items-center gap-1.5">
+                                                    {challenge.track && (
+                                                        <span className="rounded-sm border border-black/50 bg-[#faf7f0] px-1.5 py-0.5 text-[10px] font-black text-neutral-950 uppercase dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-100">
+                                                            {challenge.track}
+                                                        </span>
+                                                    )}
+                                                    {challenge.difficulty_label && (
+                                                        <span className="rounded-sm border border-black/50 bg-[#faf7f0] px-1.5 py-0.5 text-[10px] font-black text-neutral-950 uppercase dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-100">
+                                                            {challenge.difficulty_label}
+                                                        </span>
+                                                    )}
+                                                    {challenge.has_briefing && (
+                                                        <span className="inline-flex items-center gap-1 rounded-sm border border-black/50 bg-[#faf7f0] px-1.5 py-0.5 text-[10px] font-black text-neutral-950 uppercase dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-100">
+                                                            <Paperclip className="size-2.5" />
+                                                            Edital
+                                                        </span>
+                                                    )}
+                                                </div>
+
+                                                {challenge.status === 'closed' && challenge.closed_at && (
+                                                    <span className="ml-auto inline-flex items-center gap-1 font-mono text-[11px] font-bold opacity-65">
+                                                        <Lock className="size-3" />
+                                                        Encerrado em {formatShortDate(challenge.closed_at)}
                                                     </span>
                                                 )}
                                             </div>

@@ -166,7 +166,7 @@ it('cascades deletes when a challenge is removed', function (): void {
         'criterion_id' => $criterion->id,
     ]);
 
-    $challenge->delete();
+    $challenge->forceDelete();
 
     expect(Criterion::count())->toBe(0)
         ->and(Submission::count())->toBe(0)

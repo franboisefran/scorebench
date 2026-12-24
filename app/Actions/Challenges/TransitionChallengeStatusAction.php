@@ -10,8 +10,14 @@ use App\Models\Challenge;
 
 final readonly class TransitionChallengeStatusAction
 {
-    public function execute(Challenge $challenge, ChallengeStatus $targetStatus): Challenge
-    {
+    public function execute(
+        Challenge $challenge,
+        ChallengeStatus $targetStatus,
+        ?string $closureReason = null,
+        ?string $closureDocumentPath = null,
+        ?string $closureDocumentOriginalName = null,
+        ?int $closureDocumentSize = null,
+    ): Challenge {
         $allowedTransitions = match ($challenge->status) {
             ChallengeStatus::DRAFT => [ChallengeStatus::OPEN],
             ChallengeStatus::OPEN => [ChallengeStatus::EVALUATING, ChallengeStatus::CLOSED],
@@ -42,8 +48,21 @@ final readonly class TransitionChallengeStatusAction
 
         $attributes = ['status' => $targetStatus];
 
-        if ($targetStatus === ChallengeStatus::CLOSED && $challenge->closed_at === null) {
-            $attributes['closed_at'] = now();
+        if ($targetStatus === ChallengeStatus::CLOSED) {
+            if ($challenge->closed_at === null) {
+                $attributes['closed_at'] = now();
+            }
+
+            $trimmedReason = $closureReason !== null ? trim($closureReason) : '';
+            if ($trimmedReason !== '') {
+                $attributes['closure_reason'] = $trimmedReason;
+            }
+
+            if ($closureDocumentPath !== null) {
+                $attributes['closure_document_path'] = $closureDocumentPath;
+                $attributes['closure_document_original_name'] = $closureDocumentOriginalName;
+                $attributes['closure_document_size'] = $closureDocumentSize;
+            }
         }
 
         $challenge->update($attributes);

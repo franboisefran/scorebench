@@ -122,6 +122,7 @@ export interface ChallengeListItem {
     passing_score?: number | null;
     status: ChallengeStatus;
     status_label: string;
+    closed_at?: string | null;
     evaluators_per_submission: number;
     criteria_count: number;
     submissions_count: number;
@@ -164,6 +165,12 @@ export interface ChallengeDetail {
     criteria: CriterionItem[];
     evaluators: EvaluatorSummary[];
     invitations: ChallengeInvitationItem[];
+    closed_at?: string | null;
+    closure_reason?: string | null;
+    closure_document?: FileAttachment | null;
+    deletable_after?: string | null;
+    can_delete_now?: boolean;
+    delete_cooldown_days?: number;
 }
 
 export interface ChallengePermissions {
@@ -172,6 +179,7 @@ export interface ChallengePermissions {
     canAllocate: boolean;
     canSubmit: boolean;
     canViewRanking: boolean;
+    canDelete: boolean;
 }
 
 export interface SubmissionSummary {

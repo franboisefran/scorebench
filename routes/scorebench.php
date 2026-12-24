@@ -27,6 +27,9 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::put('challenges/{challenge:slug}', [ChallengeController::class, 'update'])->name('challenges.update');
     Route::post('challenges/{challenge:slug}/clone', CloneChallengeController::class)->name('challenges.clone');
     Route::get('challenges/{challenge:slug}/briefing', [ChallengeController::class, 'downloadBriefing'])->name('challenges.briefing');
+    Route::delete('challenges/{challenge:slug}', [ChallengeController::class, 'destroy'])->name('challenges.destroy');
+    Route::get('challenges/{challenge:slug}/closure-document', [ChallengeController::class, 'downloadClosureDocument'])
+        ->name('challenges.closure-document');
     Route::patch('challenges/{challenge:slug}/status', ChallengeStatusController::class)->name('challenges.status.update');
     Route::post('challenges/{challenge:slug}/allocate', ChallengeAllocationController::class)->name('challenges.allocate');
 

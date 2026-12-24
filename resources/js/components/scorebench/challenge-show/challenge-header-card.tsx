@@ -56,6 +56,10 @@ export function ChallengeHeaderCard({ challenge, permissions }: ChallengeHeaderC
                             )}
 
                             {challenge.creator && <span className="text-xs font-semibold opacity-65">por {challenge.creator.name}</span>}
+
+                            {challenge.status === 'closed' && challenge.closed_at && (
+                                <span className="font-mono text-xs font-bold opacity-65">• Encerrado em {formatDateTime(challenge.closed_at)}</span>
+                            )}
                         </div>
 
                         <h1 className="text-2xl font-black tracking-tight sm:text-3xl">{challenge.title}</h1>
@@ -184,6 +188,32 @@ export function ChallengeHeaderCard({ challenge, permissions }: ChallengeHeaderC
                             Baixar{briefingSize ? ` (${briefingSize})` : ''}
                         </span>
                     </a>
+                )}
+
+                {challenge.status === 'closed' && (challenge.closure_reason || challenge.closure_document) && (
+                    <div className="nb-card-muted flex flex-col gap-2.5 bg-rose-50/90 p-4 text-neutral-950 dark:bg-rose-950/30 dark:text-neutral-100">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase">
+                                <AlertTriangle className="size-3.5 text-rose-600" />
+                                Registro de encerramento
+                            </span>
+                            {challenge.closed_at && (
+                                <span className="font-mono text-[11px] font-bold opacity-70">{formatDateTime(challenge.closed_at)}</span>
+                            )}
+                        </div>
+
+                        {challenge.closure_reason && <p className="text-xs leading-relaxed font-semibold">{challenge.closure_reason}</p>}
+
+                        {challenge.closure_document && (
+                            <a
+                                href={challenge.closure_document.download_url}
+                                className="inline-flex w-fit items-center gap-1.5 text-xs font-extrabold underline"
+                            >
+                                <Download className="size-3.5" />
+                                Baixar documento comprobatório ({challenge.closure_document.name})
+                            </a>
+                        )}
+                    </div>
                 )}
 
                 <div className="flex flex-wrap items-center gap-3 border-t border-black/15 pt-3 dark:border-white/15">
