@@ -52,6 +52,20 @@ final readonly class AllocateChallengeEvaluatorsAction
             ->orderBy('id')
             ->get();
 
+        $submissions = $challenge->submissions()
+            ->where('homologation_status', HomologationStatus::APPROVED->value)
+            ->with('assignments:id,submission_id,evaluator_id')
+            ->orderBy('id')
+            ->get();
+
+        if ($submissions->isEmpty()) {
+            if ($challenge->submissions()->exists()) {
+                throw EvaluationWorkflowException::noApprovedSubmissionsToAllocate();
+            }
+
+            throw EvaluationWorkflowException::noSubmissionsToAllocate();
+        }
+
         $allocationSubmissions = $submissions
             ->map(static fn ($submission): AllocationSubmission => new AllocationSubmission(
                 submissionId: $submission->id,

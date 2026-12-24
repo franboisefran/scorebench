@@ -258,4 +258,20 @@ it('serves deterministic ranking via http respecting role and challenge status',
             ->where('ranking.1.position', 2)
             ->where('ranking.1.submission_id', $firstSubmission->id)
             ->where('ranking.1.final_score', 8));
+
+    it('returns a validation error when trying to allocate evaluators without approved submissions', function (): void {
+        $admin = User::factory()->admin()->create();
+        $evaluator = User::factory()->evaluator()->create();
+
+        $challenge = Challenge::factory()->open()->create([
+            'evaluators_per_submission' => 1,
+        ]);
+        $challenge->evaluators()->attach($evaluator->id);
+
+        $this->actingAs($admin)
+            ->post(route('challenges.allocate', $challenge))
+            ->assertSessionHasErrors('allocation');
+
+        expect($challenge->fresh()->status)->toBe(ChallengeStatus::OPEN);
+    });
 });
