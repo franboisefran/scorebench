@@ -12,6 +12,7 @@ interface ChallengeAdminControlsProps {
     pendingInvitationsCount: number;
     permissions: ChallengePermissions;
     onOpenBoardTab?: () => void;
+    isBoardTabActive?: boolean;
 }
 
 type PendingAction = { type: 'allocate' } | { type: 'status'; targetStatus: ChallengeStatus };
@@ -109,6 +110,7 @@ export function ChallengeAdminControls({
     pendingInvitationsCount,
     permissions,
     onOpenBoardTab,
+    isBoardTabActive = false,
 }: ChallengeAdminControlsProps) {
     const pageErrors = usePage<{ errors: Record<string, string> }>().props.errors ?? {};
     const [transitioning, setTransitioning] = useState(false);
@@ -121,6 +123,14 @@ export function ChallengeAdminControls({
     const hasEnoughEvaluators = evaluatorsCount >= evaluatorsPerSubmission;
     const hasNoPendingInvitations = pendingInvitationsCount === 0;
     const canOpenDraft = hasEnoughEvaluators && hasNoPendingInvitations;
+    const statusHint =
+        status === 'draft'
+            ? canOpenDraft
+                ? 'Banca mínima confirmada e sem convites pendentes — o desafio já pode ser aberto para submissões'
+                : pendingInvitationsCount > 0
+                  ? 'Aguardando a resposta dos convites pendentes na seção abaixo para liberar a publicação'
+                  : 'Envie convites na seção abaixo até atingir o mínimo de avaliadores confirmados para publicar o desafio'
+            : STATUS_HINTS[status];
 
     if (!permissions.canUpdate && !canTriggerAllocation) {
         return null;
@@ -194,7 +204,7 @@ export function ChallengeAdminControls({
                             <SlidersHorizontal className="size-4" />
                             <h2 className="text-sm font-black uppercase">Etapa do desafio</h2>
                         </div>
-                        <p className="text-xs opacity-75">{STATUS_HINTS[status]}</p>
+                        <p className="text-xs opacity-75">{statusHint}</p>
                     </div>
 
                     <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -260,7 +270,7 @@ export function ChallengeAdminControls({
                             </div>
                         </div>
 
-                        {!canOpenDraft && onOpenBoardTab && (
+                        {!canOpenDraft && !isBoardTabActive && onOpenBoardTab && (
                             <div className="flex justify-end">
                                 <button
                                     type="button"
