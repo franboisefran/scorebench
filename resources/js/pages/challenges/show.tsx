@@ -183,6 +183,8 @@ export default function ChallengesShow({
                                 challengeStatus={challenge.status}
                                 submissions={submissions}
                                 counts={homologationCounts}
+                                evaluators={challenge.evaluators}
+                                evaluatorsPerSubmission={challenge.evaluators_per_submission}
                             />
                         )}
 
