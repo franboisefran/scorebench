@@ -1,6 +1,6 @@
 import { formatFileSize } from '@/lib/scorebench';
 import { type FileAttachment, type SelectOption, type SubmissionFormat } from '@/types/scorebench';
-import { CalendarClock, Download, Info, Paperclip, RotateCcw, Trash2, Upload } from 'lucide-react';
+import { CalendarClock, Download, Paperclip, RotateCcw, Trash2, Upload } from 'lucide-react';
 import { useRef } from 'react';
 import { type FormErrorMap } from './types';
 
@@ -14,7 +14,6 @@ interface ChallengeDeliverySectionProps {
     removeBriefing?: boolean;
     evaluatorsPerSubmission: number;
     submissionFormatOptions: SelectOption<SubmissionFormat>[];
-    isCreateMode?: boolean;
     errors: FormErrorMap;
     onSubmissionFormatChange: (value: SubmissionFormat) => void;
     onSubmissionDeadlineChange: (value: string) => void;
@@ -53,7 +52,6 @@ export function ChallengeDeliverySection({
     removeBriefing = false,
     evaluatorsPerSubmission,
     submissionFormatOptions,
-    isCreateMode = false,
     errors,
     onSubmissionFormatChange,
     onSubmissionDeadlineChange,
@@ -293,16 +291,6 @@ export function ChallengeDeliverySection({
                 />
                 {errors.briefing && <p className="text-xs font-bold text-rose-600">{errors.briefing}</p>}
             </div>
-
-            {isCreateMode && (
-                <div className="flex items-start gap-2.5 rounded-md border-2 border-black bg-[#faf7f0] p-3 text-xs text-neutral-950 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100">
-                    <Info className="mt-0.5 size-4 shrink-0" />
-                    <p className="font-semibold">
-                        O desafio nasce em <strong>Rascunho</strong> - assim que salvar, você será levado para a página do desafio para convidar os
-                        avaliadores na aba <strong>Banca e convites</strong> e publicar quando a banca mínima estiver confirmada
-                    </p>
-                </div>
-            )}
         </section>
     );
 }

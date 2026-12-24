@@ -146,14 +146,23 @@ export default function Welcome() {
                             <div className="flex flex-col gap-4 p-5">
                                 <div className="flex flex-col gap-2">
                                     <p className="text-xs font-extrabold uppercase opacity-75">Ciclo de vida do desafio</p>
-                                    <div className="flex flex-wrap items-center gap-1.5">
-                                        <ChallengeStatusBadge status="draft" label="Rascunho" />
-                                        <span className="font-black opacity-60">→</span>
-                                        <ChallengeStatusBadge status="open" label="Aberto" />
-                                        <span className="font-black opacity-60">→</span>
-                                        <ChallengeStatusBadge status="evaluating" label="Em avaliação" />
-                                        <span className="font-black opacity-60">→</span>
-                                        <ChallengeStatusBadge status="closed" label="Encerrado" />
+                                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                        <div className="flex items-center gap-2 rounded-sm border border-black/20 bg-[#faf7f0] px-2.5 py-2 dark:border-neutral-700 dark:bg-neutral-900">
+                                            <span className="font-mono text-[11px] font-black opacity-50">01</span>
+                                            <ChallengeStatusBadge status="draft" label="Rascunho" />
+                                        </div>
+                                        <div className="flex items-center gap-2 rounded-sm border border-black/20 bg-[#faf7f0] px-2.5 py-2 dark:border-neutral-700 dark:bg-neutral-900">
+                                            <span className="font-mono text-[11px] font-black opacity-50">02</span>
+                                            <ChallengeStatusBadge status="open" label="Aberto" />
+                                        </div>
+                                        <div className="flex items-center gap-2 rounded-sm border border-black/20 bg-[#faf7f0] px-2.5 py-2 dark:border-neutral-700 dark:bg-neutral-900">
+                                            <span className="font-mono text-[11px] font-black opacity-50">03</span>
+                                            <ChallengeStatusBadge status="evaluating" label="Em avaliação" />
+                                        </div>
+                                        <div className="flex items-center gap-2 rounded-sm border border-black/20 bg-[#faf7f0] px-2.5 py-2 dark:border-neutral-700 dark:bg-neutral-900">
+                                            <span className="font-mono text-[11px] font-black opacity-50">04</span>
+                                            <ChallengeStatusBadge status="closed" label="Encerrado" />
+                                        </div>
                                     </div>
                                 </div>
 

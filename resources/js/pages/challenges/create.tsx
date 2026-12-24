@@ -8,7 +8,7 @@ import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { type ChallengeDifficulty, type SelectOption, type SubmissionFormat } from '@/types/scorebench';
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Users } from 'lucide-react';
 import { type SubmitEvent } from 'react';
 
 interface CreateChallengeProps {
@@ -130,7 +130,6 @@ export default function ChallengesCreate({ difficultyOptions, submissionFormatOp
                         briefing={data.briefing}
                         evaluatorsPerSubmission={data.evaluators_per_submission}
                         submissionFormatOptions={submissionFormatOptions}
-                        isCreateMode
                         errors={errorMap}
                         onSubmissionFormatChange={(value) => setData('submission_format', value)}
                         onSubmissionDeadlineChange={(value) => setData('submission_deadline', value)}
@@ -159,12 +158,48 @@ export default function ChallengesCreate({ difficultyOptions, submissionFormatOp
                         onDivergenceThresholdChange={(value) => setData('divergence_threshold', value)}
                     />
 
+                    <section className="nb-card overflow-hidden p-0">
+                        <div className="nb-topbar bg-amber-100/80 dark:bg-neutral-900">
+                            <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-black tracking-widest uppercase">
+                                <Users className="size-3.5" />
+                                PRÓXIMO PASSO // FORMAÇÃO DA BANCA
+                            </span>
+                            <span className="font-mono text-[11px] font-bold opacity-70">Obrigatório antes de publicar</span>
+                        </div>
+
+                        <div className="grid gap-3 p-5 sm:grid-cols-3">
+                            <div className="nb-card-muted flex flex-col gap-1 p-3">
+                                <span className="font-mono text-[11px] font-black uppercase opacity-60">01 • Agora</span>
+                                <p className="text-xs font-black">Salvar em Rascunho</p>
+                                <p className="text-[11px] opacity-75">Grava regras, critérios e fórmula sem exibir o desafio ainda aos candidatos</p>
+                            </div>
+
+                            <div className="nb-card-muted flex flex-col gap-1 p-3">
+                                <span className="font-mono text-[11px] font-black uppercase opacity-60">02 • Na próxima tela</span>
+                                <p className="text-xs font-black">Convidar avaliadores</p>
+                                <p className="text-[11px] opacity-75">
+                                    O painel <strong>Banca e convites</strong> já abre pronto para convidar cadastrados ou externos por e-mail
+                                </p>
+                            </div>
+
+                            <div className="nb-card-muted flex flex-col gap-1 p-3">
+                                <span className="font-mono text-[11px] font-black uppercase opacity-60">03 • Publicação</span>
+                                <p className="text-xs font-black">Abrir para submissões</p>
+                                <p className="text-[11px] opacity-75">
+                                    Liberado assim que pelo menos <strong>{data.evaluators_per_submission}</strong> avaliador(es) aceitarem e não
+                                    houver convites pendentes
+                                </p>
+                            </div>
+                        </div>
+                    </section>
+
                     <div className="flex items-center justify-end gap-3">
                         <Link href="/challenges" className="nb-btn nb-btn-secondary">
                             Cancelar
                         </Link>
                         <button type="submit" disabled={processing || hasInvalidScoreRange} className="nb-btn nb-btn-primary disabled:opacity-50">
-                            {processing ? 'Salvando...' : 'Criar rascunho'}
+                            {processing ? 'Salvando...' : 'Salvar rascunho e montar banca'}
+                            {!processing && <ArrowRight className="size-4" />}
                         </button>
                     </div>
                 </form>

@@ -44,7 +44,10 @@ export default function ChallengesShow({
     mySubmission,
     permissions,
 }: ChallengeShowProps) {
-    const [activeTab, setActiveTab] = useState<AdminTab>('overview');
+    const initialTab: AdminTab =
+        challenge.status === 'draft' ? 'board' : challenge.status === 'open' || challenge.status === 'evaluating' ? 'submissions' : 'overview';
+
+    const [activeTab, setActiveTab] = useState<AdminTab>(initialTab);
 
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Desafios', href: '/challenges' },
@@ -123,6 +126,7 @@ export default function ChallengesShow({
                     pendingInvitationsCount={challenge.pending_invitations_count}
                     permissions={permissions}
                     onOpenBoardTab={() => setActiveTab('board')}
+                    isBoardTabActive={activeTab === 'board'}
                 />
 
                 {permissions.canUpdate ? (
@@ -146,11 +150,11 @@ export default function ChallengesShow({
                                 >
                                     <ShieldCheck className="size-3.5" />
                                     Submissões e homologação
-                                    <span className="py-0.2 rounded-xs border border-black bg-white px-1.5 font-mono text-[10px] font-black text-neutral-950">
+                                    <span className="rounded-xs border border-black bg-white px-1.5 py-0.5 font-mono text-[10px] font-black text-neutral-950">
                                         {homologationCounts.total}
                                     </span>
                                     {homologationCounts.pending > 0 && (
-                                        <span className="py-0.2 rounded-xs border border-black bg-orange-300 px-1.5 font-mono text-[10px] font-black text-neutral-950">
+                                        <span className="rounded-xs border border-black bg-orange-300 px-1.5 py-0.5 font-mono text-[10px] font-black text-neutral-950">
                                             {homologationCounts.pending} pend.
                                         </span>
                                     )}
@@ -164,11 +168,11 @@ export default function ChallengesShow({
                             >
                                 <Users className="size-3.5" />
                                 Banca e convites
-                                <span className="py-0.2 rounded-xs border border-black bg-white px-1.5 font-mono text-[10px] font-black text-neutral-950">
+                                <span className="rounded-xs border border-black bg-white px-1.5 py-0.5 font-mono text-[10px] font-black text-neutral-950">
                                     {challenge.evaluators_count}/{challenge.evaluators_per_submission}
                                 </span>
                                 {challenge.pending_invitations_count > 0 && (
-                                    <span className="border-blackbg-orange-300 py-0.2 rounded-xs border px-1.5 font-mono text-[10px] font-black text-neutral-950">
+                                    <span className="rounded-xs border border-black bg-orange-300 px-1.5 py-0.5 font-mono text-[10px] font-black text-neutral-950">
                                         {challenge.pending_invitations_count} conv.
                                     </span>
                                 )}
