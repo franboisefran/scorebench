@@ -10,6 +10,7 @@ use App\Http\Controllers\ChallengeStatusController;
 use App\Http\Controllers\CloneChallengeController;
 use App\Http\Controllers\EvaluationAssignmentController;
 use App\Http\Controllers\EvaluatorInvitationController;
+use App\Http\Controllers\SubmissionAllocationController;
 use App\Http\Controllers\SubmissionCertificateController;
 use App\Http\Controllers\SubmissionController;
 use App\Http\Controllers\SubmissionHomologationController;
@@ -42,6 +43,13 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::get('challenges/{challenge:slug}/homologation/pdf', [SubmissionHomologationController::class, 'pdf'])
         ->middleware('throttle:pdf-exports')
         ->name('challenges.homologation.pdf');
+
+    Route::post('challenges/{challenge:slug}/submissions/{submission}/assignments', [SubmissionAllocationController::class, 'store'])
+        ->name('challenges.submissions.assignments.store');
+    Route::patch('challenges/{challenge:slug}/submissions/{submission}/assignments/{assignment}', [SubmissionAllocationController::class, 'update'])
+        ->name('challenges.submissions.assignments.update');
+    Route::delete('challenges/{challenge:slug}/submissions/{submission}/assignments/{assignment}', [SubmissionAllocationController::class, 'destroy'])
+        ->name('challenges.submissions.assignments.destroy');
 
     Route::post('challenges/{challenge:slug}/invitations', [EvaluatorInvitationController::class, 'store'])
         ->middleware('throttle:invitations')

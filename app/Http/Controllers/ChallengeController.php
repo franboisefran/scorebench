@@ -21,6 +21,7 @@ use App\Enums\UserRole;
 use App\Http\Requests\Challenges\StoreChallengeRequest;
 use App\Http\Requests\Challenges\UpdateChallengeRequest;
 use App\Models\Challenge;
+use App\Models\EvaluationAssignment;
 use App\Models\EvaluatorInvitation;
 use App\Models\Submission;
 use App\Models\User;
@@ -315,7 +316,11 @@ class ChallengeController extends Controller
                 ->all();
 
             $submissionsCollection = $challenge->submissions()
-                ->with(['candidate:id,name,email', 'homologator:id,name'])
+                ->with([
+                    'candidate:id,name,email',
+                    'homologator:id,name',
+                    'assignments.evaluator:id,name,email',
+                ])
                 ->withCount([
                     'assignments',
                     'assignments as completed_assignments_count' => static fn ($q) => $q->where(
@@ -349,6 +354,19 @@ class ChallengeController extends Controller
                     'homologator_name' => $submission->homologator?->name,
                     'assignments_count' => $submission->assignments_count,
                     'has_completed_evaluations' => $submission->completed_assignments_count > 0,
+                    'assignments' => $submission->assignments
+                        ->sortBy('id')
+                        ->values()
+                        ->map(static fn (EvaluationAssignment $assignment): array => [
+                            'id' => $assignment->id,
+                            'evaluator_id' => $assignment->evaluator_id,
+                            'evaluator_name' => $assignment->evaluator->name,
+                            'evaluator_email' => $assignment->evaluator->email,
+                            'status' => $assignment->status->value,
+                            'status_label' => $assignment->status->label(),
+                            'computed_score' => $assignment->computed_score,
+                        ])
+                        ->all(),
                 ])
                 ->values()
                 ->all();
@@ -460,7 +478,7 @@ class ChallengeController extends Controller
 
         if ($challenge->status === ChallengeStatus::CLOSED) {
             return to_route('challenges.show', $challenge)
-                ->withErrors(['status' => 'Desafios encerrados não podem mais ser editados.']);
+                ->withErrors(['status' => 'Desafios encerrados não podem mais ser editados']);
         }
 
         $challenge->load('criteria');

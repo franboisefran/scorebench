@@ -61,6 +61,16 @@ export interface EvaluatorPendingInvitation {
     };
 }
 
+export interface SubmissionAssignmentSummary {
+    id: number;
+    evaluator_id: number;
+    evaluator_name: string;
+    evaluator_email: string;
+    status: AssignmentStatus;
+    status_label: string;
+    computed_score: number | null;
+}
+
 export interface AdminSubmissionItem {
     id: number;
     title: string;
@@ -76,6 +86,7 @@ export interface AdminSubmissionItem {
     homologator_name: string | null;
     assignments_count: number;
     has_completed_evaluations: boolean;
+    assignments: SubmissionAssignmentSummary[];
 }
 
 export interface HomologationCounts {
