@@ -6,6 +6,8 @@ namespace App\Http\Controllers;
 
 use App\Enums\AssignmentStatus;
 use App\Enums\ChallengeStatus;
+use App\Enums\HomologationAppealStatus;
+use App\Enums\HomologationStatus;
 use App\Enums\InvitationStatus;
 use App\Enums\UserRole;
 use App\Models\Challenge;
@@ -84,6 +86,7 @@ class DashboardController extends Controller
             'pendingAssignments' => $pendingAssignments,
             'pendingInvitations' => [],
             'mySubmissions' => [],
+            'actionableAppeals' => [],
         ]);
     }
 
@@ -177,6 +180,7 @@ class DashboardController extends Controller
             'pendingAssignments' => $pendingAssignments,
             'pendingInvitations' => $pendingInvitations,
             'mySubmissions' => [],
+            'actionableAppeals' => [],
         ]);
     }
 
@@ -185,23 +189,39 @@ class DashboardController extends Controller
         $visibleChallengesQuery = Challenge::query()
             ->where('status', '!=', ChallengeStatus::DRAFT->value);
 
-        $challenges = (clone $visibleChallengesQuery)
+        $challengesModels = (clone $visibleChallengesQuery)
             ->withCount('submissions')
-            ->withExists([
-                'submissions as has_submitted' => static fn ($query) => $query->where('candidate_id', $candidateId),
-            ])
             ->latest('id')
             ->limit(5)
+            ->get();
+
+        $candidateSubmissionsByChallenge = Submission::query()
+            ->where('candidate_id', $candidateId)
+            ->whereIn('challenge_id', $challengesModels->pluck('id'))
             ->get()
-            ->map(static fn (Challenge $challenge): array => [
+            ->keyBy('challenge_id');
+
+        $challenges = $challengesModels->map(static function (Challenge $challenge) use ($candidateSubmissionsByChallenge): array {
+            /** @var ?Submission $submission */
+            $submission = $candidateSubmissionsByChallenge->get($challenge->id);
+            $submission?->setRelation('challenge', $challenge);
+
+            return [
                 'id' => $challenge->id,
                 'title' => $challenge->title,
                 'slug' => $challenge->slug,
                 'status' => $challenge->status->value,
                 'status_label' => $challenge->status->label(),
                 'submissions_count' => $challenge->submissions_count,
-                'has_submitted' => (bool) $challenge->has_submitted,
-            ]);
+                'has_submitted' => $submission !== null,
+                'my_submission_id' => $submission?->id,
+                'my_homologation_status' => $submission?->homologation_status->value,
+                'my_homologation_status_label' => $submission?->homologation_status->label(),
+                'my_appeal_status' => $submission?->appealStatus()->value,
+                'my_appeal_status_label' => $submission?->appealStatus()->label(),
+                'can_submit_appeal' => $submission?->canSubmitAppeal() ?? false,
+            ];
+        });
 
         $mySubmissions = Submission::query()
             ->where('candidate_id', $candidateId)
@@ -217,7 +237,38 @@ class DashboardController extends Controller
                 'challenge_slug' => $submission->challenge->slug,
                 'challenge_status' => $submission->challenge->status->value,
                 'challenge_status_label' => $submission->challenge->status->label(),
+                'homologation_status' => $submission->homologation_status->value,
+                'homologation_status_label' => $submission->homologation_status->label(),
+                'homologation_notes' => $submission->homologation_notes,
+                'appeal_status' => $submission->appealStatus()->value,
+                'appeal_status_label' => $submission->appealStatus()->label(),
+                'allow_resubmission' => $submission->homologation_allow_resubmission,
+                'appeal_deadline' => $submission->homologation_appeal_deadline?->toIso8601String(),
+                'can_submit_appeal' => $submission->canSubmitAppeal(),
+                'is_definitively_rejected' => $submission->isDefinitivelyRejected(),
             ]);
+
+        $actionableAppeals = Submission::query()
+            ->where('candidate_id', $candidateId)
+            ->where('homologation_status', HomologationStatus::REJECTED->value)
+            ->where('homologation_appeal_allowed', true)
+            ->where('homologation_appeal_status', HomologationAppealStatus::NONE->value)
+            ->whereHas('challenge', static fn ($q) => $q->where('status', ChallengeStatus::OPEN->value))
+            ->with('challenge:id,title,slug,status')
+            ->orderBy('homologation_appeal_deadline')
+            ->get()
+            ->filter(static fn (Submission $submission): bool => $submission->canSubmitAppeal())
+            ->map(static fn (Submission $submission): array => [
+                'submission_id' => $submission->id,
+                'submission_title' => $submission->title,
+                'challenge_title' => $submission->challenge->title,
+                'challenge_slug' => $submission->challenge->slug,
+                'homologation_notes' => $submission->homologation_notes,
+                'allow_resubmission' => $submission->homologation_allow_resubmission,
+                'appeal_deadline' => $submission->homologation_appeal_deadline?->toIso8601String(),
+            ])
+            ->values()
+            ->all();
 
         return Inertia::render('dashboard', [
             'role' => UserRole::CANDIDATE->value,
@@ -230,6 +281,7 @@ class DashboardController extends Controller
             'pendingAssignments' => [],
             'pendingInvitations' => [],
             'mySubmissions' => $mySubmissions,
+            'actionableAppeals' => $actionableAppeals,
         ]);
     }
 }

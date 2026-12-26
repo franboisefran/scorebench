@@ -159,10 +159,10 @@ export function SubmissionAppealSection({ submission, submissionFormat, showTime
                         <p className="font-black uppercase">Indeferimento definitivo</p>
                         <p className="leading-relaxed">
                             {!submission.appeal_allowed
-                                ? 'A coordenação registrou este indeferimento como definitivo, sem abertura de recurso.'
+                                ? 'A coordenação registrou este indeferimento como definitivo, sem abertura de recurso'
                                 : submission.appeal_window_expired
                                   ? `O prazo de recurso encerrou em ${submission.appeal_deadline ? formatDateTime(submission.appeal_deadline) : 'data anterior'}.`
-                                  : 'O desafio já avançou de etapa e não aceita mais novos recursos de homologação.'}
+                                  : 'O desafio já avançou de etapa e não aceita mais novos recursos de homologação'}
                         </p>
                     </div>
                 </div>
@@ -182,11 +182,14 @@ export function SubmissionAppealSection({ submission, submissionFormat, showTime
                                     ? 'Você pode interpor recurso (com ajuste autorizado)'
                                     : 'Você pode interpor recurso desta decisão'}
                             </p>
-                            <p className="text-xs leading-relaxed font-semibold opacity-85">
-                                {allowResubmission
-                                    ? 'Nenhum recurso foi enviado ainda - a coordenação autorizou que você ajuste sua entrega (links e/ou arquivo .zip) junto com sua justificativa'
-                                    : 'Nenhum recurso foi enviado ainda - você pode protocolar uma única justificativa contestando o indeferimento ou informando a regularização do acesso (sem alterar os arquivos enviados)'}
-                            </p>
+                            <div className="space-y-0.5 text-xs leading-relaxed font-semibold opacity-85">
+                                <p>Nenhum recurso foi enviado ainda</p>
+                                <p>
+                                    {allowResubmission
+                                        ? 'A coordenação autorizou que você ajuste sua entrega (links e/ou arquivo .zip) junto com sua justificativa'
+                                        : 'Você pode protocolar uma única justificativa contestando o indeferimento ou informando a regularização do acesso (sem alterar os arquivos enviados)'}
+                                </p>
+                            </div>
                             {submission.appeal_deadline && (
                                 <p className="inline-flex items-center gap-1 font-mono text-[11px] font-bold">
                                     <Clock className="size-3" />

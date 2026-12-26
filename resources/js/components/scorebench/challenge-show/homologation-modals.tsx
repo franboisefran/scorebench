@@ -1,11 +1,11 @@
 import { HomologationTimeline } from '@/components/scorebench/homologation-timeline';
 import { formatDateTime } from '@/lib/scorebench';
 import { type AdminSubmissionItem, type HomologationRejectionMode, type HomologationStatus } from '@/types/scorebench';
-import { AlertTriangle, Check, Gavel, RotateCcw, ShieldAlert, X } from 'lucide-react';
+import { AlertTriangle, Check, Download, ExternalLink, FileArchive, Gavel, RotateCcw, ShieldAlert, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 interface RejectionModeSelectorProps {
-    value: HomologationRejectionMode;
+    value: HomologationRejectionMode | null;
     onChange: (mode: HomologationRejectionMode) => void;
     appealWindowHours: number;
 }
@@ -32,7 +32,9 @@ function RejectionModeSelector({ value, onChange, appealWindowHours }: Rejection
 
     return (
         <div className="flex flex-col gap-2">
-            <span className="text-xs font-extrabold uppercase">Modalidade do indeferimento</span>
+            <span className="text-xs font-extrabold uppercase">
+                Modalidade do indeferimento <span className="text-rose-600">*</span>
+            </span>
             <div className="flex flex-col gap-2">
                 {options.map((option) => {
                     const selected = value === option.value;
@@ -79,7 +81,7 @@ interface RejectSubmissionModalProps {
 }
 
 export function RejectSubmissionModal({ submission, appealWindowHours, processing, onClose, onConfirm }: RejectSubmissionModalProps) {
-    const [mode, setMode] = useState<HomologationRejectionMode>('with_appeal');
+    const [mode, setMode] = useState<HomologationRejectionMode | null>(null);
     const [notes, setNotes] = useState('');
 
     useEffect(() => {
@@ -153,8 +155,8 @@ export function RejectSubmissionModal({ submission, appealWindowHours, processin
                         </button>
                         <button
                             type="button"
-                            disabled={processing || notes.trim() === ''}
-                            onClick={() => onConfirm(submission.id, mode, notes)}
+                            disabled={processing || !mode || notes.trim() === ''}
+                            onClick={() => mode && onConfirm(submission.id, mode, notes)}
                             className="nb-btn nb-btn-danger text-xs"
                         >
                             <X className="size-3.5" />
@@ -177,7 +179,7 @@ interface ResolveAppealModalProps {
 }
 
 export function ResolveAppealModal({ submission, processing, onClose, onResolve }: ResolveAppealModalProps) {
-    const [decision, setDecision] = useState<'grant' | 'deny'>('grant');
+    const [decision, setDecision] = useState<'grant' | 'deny' | null>(null);
     const [notes, setNotes] = useState('');
 
     useEffect(() => {
@@ -206,7 +208,7 @@ export function ResolveAppealModal({ submission, processing, onClose, onResolve 
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-[2px]"
             role="dialog"
             aria-modal="true"
-            onClick={() => !processing && onClose()}
+            onClick={() => !decision && onClose()}
         >
             <div className="nb-card max-h-[90vh] w-full max-w-2xl overflow-y-auto p-0" onClick={(e) => e.stopPropagation()}>
                 <div className="flex items-center justify-between gap-2 border-b-2 border-black bg-amber-200 px-5 py-2.5 text-neutral-950">
@@ -248,6 +250,39 @@ export function ResolveAppealModal({ submission, processing, onClose, onResolve 
                             )}
                         </div>
                         <p className="mt-1 leading-relaxed whitespace-pre-wrap">{submission.appeal_reason}</p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 rounded-md border-2 border-black/20 bg-[#fbf8f2] p-3 dark:border-neutral-700 dark:bg-neutral-900">
+                        <span className="w-full text-[11px] font-black uppercase opacity-70">Entrega atual para conferência</span>
+
+                        {submission.has_archive && (
+                            <a href={`/submissions/${submission.id}/archive`} className="nb-btn nb-btn-primary px-2.5 py-1 text-xs">
+                                <Download className="size-3.5" />
+                                Baixar arquivo .zip
+                            </a>
+                        )}
+
+                        {submission.repository_url && (
+                            <a
+                                href={submission.repository_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="nb-btn nb-btn-secondary px-2.5 py-1 text-xs"
+                            >
+                                <ExternalLink className="size-3.5" />
+                                Abrir repositório
+                            </a>
+                        )}
+
+                        <a
+                            href={`/submissions/${submission.id}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="nb-btn nb-btn-secondary px-2.5 py-1 text-xs"
+                        >
+                            <FileArchive className="size-3.5" />
+                            Ver entrega completa
+                        </a>
                     </div>
 
                     <HomologationTimeline events={submission.homologation_events} />
@@ -312,8 +347,8 @@ export function ResolveAppealModal({ submission, processing, onClose, onResolve 
                         </button>
                         <button
                             type="button"
-                            disabled={processing || (requiresNotes && notes.trim() === '')}
-                            onClick={() => onResolve(submission.id, decision, notes)}
+                            disabled={processing || !decision || (requiresNotes && notes.trim() === '')}
+                            onClick={() => decision && onResolve(submission.id, decision, notes)}
                             className={`nb-btn text-xs ${decision === 'grant' ? 'nb-btn-primary' : 'nb-btn-danger'}`}
                         >
                             {decision === 'grant' ? <Check className="size-3.5" /> : <X className="size-3.5" />}
@@ -338,7 +373,7 @@ interface RevertHomologationModalProps {
 
 export function RevertHomologationModal({ submission, appealWindowHours, processing, onClose, onConfirm }: RevertHomologationModalProps) {
     const [targetStatus, setTargetStatus] = useState<HomologationStatus | null>(null);
-    const [mode, setMode] = useState<HomologationRejectionMode>('with_appeal');
+    const [mode, setMode] = useState<HomologationRejectionMode | null>(null);
     const [notes, setNotes] = useState('');
 
     useEffect(() => {
@@ -394,12 +429,9 @@ export function RevertHomologationModal({ submission, appealWindowHours, process
 
                     <div className="flex items-start gap-2 rounded-md border-2 border-black bg-amber-100 p-3 text-xs font-semibold text-neutral-950">
                         <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-                        <div className="flex items-start gap-2 rounded-md border-2 border-black bg-amber-100 p-3 text-xs font-semibold text-neutral-950">
-                            <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-                            <div className="space-y-1">
-                                <p>Toda reversão fica registrada no histórico de auditoria com justificativa obrigatória</p>
-                                <p>Reverter para indeferida também remove alocações pendentes desta entrega</p>
-                            </div>
+                        <div className="space-y-1">
+                            <p>Toda reversão fica registrada no histórico de auditoria com justificativa obrigatória</p>
+                            <p>Reverter para indeferida também remove alocações pendentes desta entrega</p>
                         </div>
                     </div>
 
@@ -458,8 +490,8 @@ export function RevertHomologationModal({ submission, appealWindowHours, process
                         </button>
                         <button
                             type="button"
-                            disabled={processing || !targetStatus || notes.trim() === ''}
-                            onClick={() => targetStatus && onConfirm(submission.id, targetStatus, mode, notes)}
+                            disabled={processing || !targetStatus || (targetStatus === 'rejected' && !mode) || notes.trim() === ''}
+                            onClick={() => targetStatus && onConfirm(submission.id, targetStatus, mode ?? 'with_appeal', notes)}
                             className={`nb-btn text-xs ${targetStatus === 'rejected' ? 'nb-btn-danger' : 'nb-btn-primary'}`}
                         >
                             <RotateCcw className="size-3.5" />

@@ -57,30 +57,49 @@ class ChallengeController extends Controller
             $query->where('status', '!=', ChallengeStatus::DRAFT->value);
         }
 
-        $challenges = $query->get()->map(static fn (Challenge $challenge): array => [
-            'id' => $challenge->id,
-            'title' => $challenge->title,
-            'slug' => $challenge->slug,
-            'description' => $challenge->description,
-            'track' => $challenge->track,
-            'difficulty' => $challenge->difficulty?->value,
-            'difficulty_label' => $challenge->difficulty?->label(),
-            'allowed_languages' => $challenge->allowed_languages ?? [],
-            'submission_format' => ($challenge->submission_format ?? SubmissionFormat::BOTH)->value,
-            'submission_deadline' => $challenge->submission_deadline?->toIso8601String(),
-            'invitation_deadline' => $challenge->invitation_deadline?->toIso8601String(),
-            'has_briefing' => $challenge->hasBriefing(),
-            'blind_review' => $challenge->blind_review,
-            'passing_score' => $challenge->passing_score,
-            'status' => $challenge->status->value,
-            'status_label' => $challenge->status->label(),
-            'closed_at' => $challenge->closed_at?->toIso8601String(),
-            'evaluators_per_submission' => $challenge->evaluators_per_submission,
-            'criteria_count' => $challenge->criteria_count,
-            'submissions_count' => $challenge->submissions_count,
-            'evaluators_count' => $challenge->evaluators_count,
-            'created_at' => $challenge->created_at?->toIso8601String(),
-        ]);
+        $challengesModels = $query->get();
+
+        $candidateSubmissionsByChallenge = $user->isCandidate()
+            ? Submission::query()
+                ->where('candidate_id', $user->id)
+                ->whereIn('challenge_id', $challengesModels->pluck('id'))
+                ->get()
+                ->keyBy('challenge_id')
+            : collect();
+
+        $challenges = $challengesModels->map(static function (Challenge $challenge) use ($candidateSubmissionsByChallenge): array {
+            /** @var ?Submission $mySubmission */
+            $mySubmission = $candidateSubmissionsByChallenge->get($challenge->id);
+
+            return [
+                'id' => $challenge->id,
+                'title' => $challenge->title,
+                'slug' => $challenge->slug,
+                'description' => $challenge->description,
+                'track' => $challenge->track,
+                'difficulty' => $challenge->difficulty?->value,
+                'difficulty_label' => $challenge->difficulty?->label(),
+                'allowed_languages' => $challenge->allowed_languages ?? [],
+                'submission_format' => ($challenge->submission_format ?? SubmissionFormat::BOTH)->value,
+                'submission_deadline' => $challenge->submission_deadline?->toIso8601String(),
+                'invitation_deadline' => $challenge->invitation_deadline?->toIso8601String(),
+                'has_briefing' => $challenge->hasBriefing(),
+                'blind_review' => $challenge->blind_review,
+                'passing_score' => $challenge->passing_score,
+                'status' => $challenge->status->value,
+                'status_label' => $challenge->status->label(),
+                'closed_at' => $challenge->closed_at?->toIso8601String(),
+                'evaluators_per_submission' => $challenge->evaluators_per_submission,
+                'criteria_count' => $challenge->criteria_count,
+                'submissions_count' => $challenge->submissions_count,
+                'evaluators_count' => $challenge->evaluators_count,
+                'created_at' => $challenge->created_at?->toIso8601String(),
+                'my_homologation_status' => $mySubmission?->homologation_status->value,
+                'my_homologation_status_label' => $mySubmission?->homologation_status->label(),
+                'my_appeal_status' => $mySubmission?->appealStatus()->value,
+                'my_appeal_status_label' => $mySubmission?->appealStatus()->label(),
+            ];
+        });
 
         $pendingInvitations = [];
 

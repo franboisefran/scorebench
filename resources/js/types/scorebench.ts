@@ -156,6 +156,10 @@ export interface ChallengeListItem {
     submissions_count: number;
     evaluators_count: number;
     created_at: string | null;
+    my_homologation_status?: HomologationStatus | null;
+    my_homologation_status_label?: string | null;
+    my_appeal_status?: HomologationAppealStatus | null;
+    my_appeal_status_label?: string | null;
 }
 
 export interface ChallengeDetail {

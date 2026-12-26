@@ -42,7 +42,7 @@ final class EvaluationWorkflowException extends DomainException
     public static function pendingHomologationExists(int $count): self
     {
         return new self(
-            "Ainda há {$count} submissão(ões) aguardando homologação. Homologue ou indefira todas antes de alocar avaliadores"
+            "Ainda há {$count} submissão(ões) aguardando homologação - homologue ou indefira todas antes de alocar avaliadores"
         );
     }
 
