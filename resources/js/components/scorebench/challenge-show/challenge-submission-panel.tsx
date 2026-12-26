@@ -2,11 +2,17 @@ import { SubmissionConfirmModal } from '@/components/scorebench/challenge-show/s
 import { AppealStatusBadge, HomologationStatusBadge } from '@/components/scorebench/status-badge';
 import { formatDateTime, formatFileSize } from '@/lib/scorebench';
 import { type SharedData } from '@/types';
-import { type ChallengeDetail, type ChallengePermissions, type SubmissionSummary } from '@/types/scorebench';
-import { Link, useForm, usePage } from '@inertiajs/react';
+import {
+    type ChallengeDetail,
+    type ChallengeEnrollmentSummary,
+    type ChallengePermissions,
+    type SubmissionSummary,
+} from '@/types/scorebench';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     AlertTriangle,
     Award,
+    Bell,
     CheckCircle2,
     Clock,
     ExternalLink,
@@ -18,12 +24,16 @@ import {
     ShieldAlert,
     Trash2,
     Upload,
+    UserCheck,
+    UserMinus,
+    UserPlus,
 } from 'lucide-react';
 import { type SubmitEvent, useRef, useState } from 'react';
 
 interface ChallengeSubmissionPanelProps {
     challenge: ChallengeDetail;
     mySubmission: SubmissionSummary | null;
+    myEnrollment?: ChallengeEnrollmentSummary | null;
     permissions: ChallengePermissions;
 }
 
@@ -38,10 +48,12 @@ type SubmissionFormData = {
 
 const IGNORED_NAME_CONNECTORS = new Set(['das', 'dos', 'del', 'van', 'von']);
 
-export function ChallengeSubmissionPanel({ challenge, mySubmission, permissions }: ChallengeSubmissionPanelProps) {
-    const { auth } = usePage<SharedData>().props;
+export function ChallengeSubmissionPanel({ challenge, mySubmission, myEnrollment = null, permissions }: ChallengeSubmissionPanelProps) {
+    const { auth, errors: pageErrors } = usePage<SharedData & { errors?: Record<string, string> }>().props;
     const archiveInputRef = useRef<HTMLInputElement>(null);
     const [confirmOpen, setConfirmOpen] = useState(false);
+    const [enrolling, setEnrolling] = useState(false);
+    const [cancelingEnrollment, setCancelingEnrollment] = useState(false);
 
     const form = useForm<SubmissionFormData>({
         title: '',
@@ -79,6 +91,26 @@ export function ChallengeSubmissionPanel({ challenge, mySubmission, permissions 
         if (archiveInputRef.current) {
             archiveInputRef.current.value = '';
         }
+    }
+
+    function handleEnroll(): void {
+        router.post(
+            `/challenges/${challenge.slug}/enrollment`,
+            {},
+            {
+                preserveScroll: true,
+                onStart: () => setEnrolling(true),
+                onFinish: () => setEnrolling(false),
+            },
+        );
+    }
+
+    function handleCancelEnrollment(): void {
+        router.delete(`/challenges/${challenge.slug}/enrollment`, {
+            preserveScroll: true,
+            onStart: () => setCancelingEnrollment(true),
+            onFinish: () => setCancelingEnrollment(false),
+        });
     }
 
     function handleRequestConfirm(event: SubmitEvent<HTMLFormElement>): void {
@@ -200,21 +232,88 @@ export function ChallengeSubmissionPanel({ challenge, mySubmission, permissions 
                 </section>
             )}
 
-            {!permissions.canSubmit && !mySubmission && challenge.status === 'open' && challenge.is_past_deadline && (
+            {!mySubmission && challenge.status === 'open' && challenge.is_past_deadline && (
                 <section className="nb-card flex items-start gap-3 bg-amber-100 p-5 text-neutral-950 dark:bg-amber-950/40 dark:text-amber-100">
                     <AlertTriangle className="mt-0.5 size-5 shrink-0" />
                     <div className="space-y-1">
                         <h2 className="text-sm font-black uppercase">Prazo de submissão encerrado</h2>
                         <p className="text-xs font-semibold opacity-85">
-                            O prazo para envio de entregas neste desafio encerrou em{' '}
+                            O prazo para inscrições e envio de entregas neste desafio encerrou em{' '}
                             {challenge.submission_deadline ? formatDateTime(challenge.submission_deadline) : 'data anterior'}
                         </p>
                     </div>
                 </section>
             )}
 
-            {permissions.canSubmit && (
+            {!mySubmission && !myEnrollment && permissions.canEnroll && (
                 <section className="nb-card flex flex-col gap-4 p-5">
+                    <div className="flex flex-wrap items-start justify-between gap-4">
+                        <div className="space-y-1">
+                            <div className="flex items-center gap-2">
+                                <UserPlus className="size-4" />
+                                <h2 className="text-base font-black uppercase">Participar deste desafio</h2>
+                            </div>
+                            <p className="text-xs leading-relaxed opacity-80">
+                                Faça sua inscrição em um clique para liberar o envio da entrega e receber avisos automáticos caso haja retificações ou
+                                prorrogações de prazo no edital.
+                            </p>
+                        </div>
+
+                        <button type="button" disabled={enrolling} onClick={handleEnroll} className="nb-btn nb-btn-primary shrink-0">
+                            <UserPlus className="size-4" />
+                            {enrolling ? 'Inscrevendo...' : 'Inscrever-se no desafio'}
+                        </button>
+                    </div>
+
+                    {pageErrors?.enrollment && (
+                        <div className="nb-card-muted bg-rose-200 p-3 text-xs font-bold text-neutral-950">{pageErrors.enrollment}</div>
+                    )}
+
+                    <div className="flex flex-wrap items-center gap-3 border-t border-black/15 pt-3 text-xs font-semibold opacity-75 dark:border-white/15">
+                        <span className="inline-flex items-center gap-1.5">
+                            <Bell className="size-3.5 shrink-0" />
+                            Notificações de retificações por e-mail e no painel
+                        </span>
+
+                        {challenge.blind_review && (
+                            <span className="inline-flex items-center gap-1.5">
+                                <EyeOff className="size-3.5 shrink-0" />
+                                Avaliação cega: entrega anônima em .zip
+                            </span>
+                        )}
+                    </div>
+                </section>
+            )}
+
+            {permissions.canSubmit && myEnrollment && (
+                <section className="nb-card flex flex-col gap-4 p-5">
+                    <div className="nb-card-muted flex flex-wrap items-center justify-between gap-2 bg-emerald-100 px-3.5 py-2.5 text-xs text-neutral-950">
+                        <div className="flex items-center gap-2 font-bold">
+                            <UserCheck className="size-4 shrink-0" />
+                            <span>
+                                Inscrição confirmada
+                                {myEnrollment.enrolled_at ? ` em ${formatDateTime(myEnrollment.enrolled_at)}` : ''} — você será notificado sobre
+                                retificações deste desafio
+                            </span>
+                        </div>
+
+                        {permissions.canCancelEnrollment && (
+                            <button
+                                type="button"
+                                disabled={cancelingEnrollment}
+                                onClick={handleCancelEnrollment}
+                                className="inline-flex cursor-pointer items-center gap-1 font-extrabold uppercase underline opacity-80 hover:opacity-100 disabled:opacity-40"
+                            >
+                                <UserMinus className="size-3.5" />
+                                {cancelingEnrollment ? 'Cancelando...' : 'Cancelar inscrição'}
+                            </button>
+                        )}
+                    </div>
+
+                    {pageErrors?.enrollment && (
+                        <div className="nb-card-muted bg-rose-200 p-3 text-xs font-bold text-neutral-950">{pageErrors.enrollment}</div>
+                    )}
+
                     <div>
                         <div className="flex items-center gap-2">
                             <Send className="size-4" />

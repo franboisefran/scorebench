@@ -5,16 +5,17 @@ import { ChallengeInvitationsPanel } from '@/components/scorebench/challenge-sho
 import { ChallengeMetricsGrid } from '@/components/scorebench/challenge-show/challenge-metrics-grid';
 import { ChallengeSubmissionPanel } from '@/components/scorebench/challenge-show/challenge-submission-panel';
 import AppLayout from '@/layouts/app-layout';
-import { type BreadcrumbItem } from '@/types';
+import { type BreadcrumbItem, type SharedData } from '@/types';
 import {
     type AdminSubmissionItem,
     type ChallengeDetail,
+    type ChallengeEnrollmentSummary,
     type ChallengePermissions,
     type EvaluatorSummary,
     type HomologationCounts,
     type SubmissionSummary,
 } from '@/types/scorebench';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { ArrowLeft, ListOrdered, ShieldCheck, Users } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
@@ -23,6 +24,7 @@ interface ChallengeShowProps {
     availableEvaluators: EvaluatorSummary[];
     submissions?: AdminSubmissionItem[];
     homologationCounts?: HomologationCounts;
+    myEnrollment?: ChallengeEnrollmentSummary | null;
     mySubmission: SubmissionSummary | null;
     permissions: ChallengePermissions;
 }
@@ -42,9 +44,13 @@ export default function ChallengesShow({
     availableEvaluators,
     submissions = [],
     homologationCounts = EMPTY_HOMOLOGATION_COUNTS,
+    myEnrollment = null,
     mySubmission,
     permissions,
 }: ChallengeShowProps) {
+    const { auth } = usePage<SharedData>().props;
+    const isCandidate = auth.user?.role === 'candidate';
+
     const initialTab: AdminTab =
         challenge.status === 'draft' ? 'board' : challenge.status === 'open' || challenge.status === 'evaluating' ? 'submissions' : 'overview';
 
@@ -287,13 +293,25 @@ export default function ChallengesShow({
                     <div className="grid gap-6 lg:grid-cols-12">
                         <div className="lg:col-span-7">{criteriaSection}</div>
                         <div className="lg:col-span-5">
-                            <ChallengeSubmissionPanel challenge={challenge} mySubmission={mySubmission} permissions={permissions} />
+                            <ChallengeSubmissionPanel
+                                challenge={challenge}
+                                mySubmission={mySubmission}
+                                myEnrollment={myEnrollment}
+                                permissions={permissions}
+                            />
                         </div>
                     </div>
                 ) : (
                     <div className="flex flex-col gap-6">
                         {criteriaSection}
-                        {permissions.canSubmit && <ChallengeSubmissionPanel challenge={challenge} mySubmission={null} permissions={permissions} />}
+                        {isCandidate && (
+                            <ChallengeSubmissionPanel
+                                challenge={challenge}
+                                mySubmission={null}
+                                myEnrollment={myEnrollment}
+                                permissions={permissions}
+                            />
+                        )}
                     </div>
                 )}
             </div>

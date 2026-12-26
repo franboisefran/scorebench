@@ -48,7 +48,7 @@ class ChallengeController extends Controller
         $user = $request->user();
 
         $query = Challenge::query()
-            ->withCount(['criteria', 'submissions', 'evaluators'])
+            ->withCount(['criteria', 'submissions', 'evaluators', 'enrolledCandidates'])
             ->latest('id');
 
         if ($user->isEvaluator()) {
@@ -67,7 +67,14 @@ class ChallengeController extends Controller
                 ->keyBy('challenge_id')
             : collect();
 
-        $challenges = $challengesModels->map(static function (Challenge $challenge) use ($candidateSubmissionsByChallenge): array {
+        $enrolledChallengeIds = $user->isCandidate()
+            ? $user->enrolledChallenges()
+                ->whereIn('challenges.id', $challengesModels->pluck('id'))
+                ->pluck('challenges.id')
+                ->flip()
+            : collect();
+
+        $challenges = $challengesModels->map(static function (Challenge $challenge) use ($candidateSubmissionsByChallenge, $enrolledChallengeIds): array {
             /** @var ?Submission $mySubmission */
             $mySubmission = $candidateSubmissionsByChallenge->get($challenge->id);
 
@@ -93,6 +100,8 @@ class ChallengeController extends Controller
                 'criteria_count' => $challenge->criteria_count,
                 'submissions_count' => $challenge->submissions_count,
                 'evaluators_count' => $challenge->evaluators_count,
+                'enrolled_candidates_count' => $challenge->enrolled_candidates_count,
+                'is_enrolled' => $enrolledChallengeIds->has($challenge->id),
                 'created_at' => $challenge->created_at?->toIso8601String(),
                 'my_homologation_status' => $mySubmission?->homologation_status->value,
                 'my_homologation_status_label' => $mySubmission?->homologation_status->label(),
@@ -282,7 +291,7 @@ class ChallengeController extends Controller
 
         $user = $request->user();
         $challenge->load(['criteria', 'creator:id,name']);
-        $challenge->loadCount(['submissions', 'evaluators', 'assignments']);
+        $challenge->loadCount(['submissions', 'evaluators', 'assignments', 'enrolledCandidates']);
 
         $mySubmission = $user->isCandidate()
             ? $challenge->submissions()
@@ -292,6 +301,17 @@ class ChallengeController extends Controller
             : null;
 
         $mySubmission?->setRelation('challenge', $challenge);
+
+        $enrolledCandidate = $user->isCandidate()
+            ? $challenge->enrolledCandidates()->whereKey($user->id)->first()
+            : null;
+
+        $myEnrollment = $enrolledCandidate !== null ? [
+            'enrolled_at' => $enrolledCandidate->pivot->enrolled_at !== null
+                ? Carbon::parse((string) $enrolledCandidate->pivot->enrolled_at)->toIso8601String()
+                : null,
+        ] : null;
+
         $submissionFormat = $challenge->submission_format ?? SubmissionFormat::BOTH;
         $pendingInvitationsCount = $user->isAdmin() ? $challenge->activePendingInvitationsCount() : 0;
 
@@ -452,6 +472,7 @@ class ChallengeController extends Controller
                 'submissions_count' => $challenge->submissions_count,
                 'evaluators_count' => $challenge->evaluators_count,
                 'assignments_count' => $challenge->assignments_count,
+                'enrolled_candidates_count' => $challenge->enrolled_candidates_count,
                 'creator' => $challenge->creator ? [
                     'id' => $challenge->creator->id,
                     'name' => $challenge->creator->name,
@@ -492,6 +513,7 @@ class ChallengeController extends Controller
             'availableEvaluators' => $availableEvaluators,
             'submissions' => $adminSubmissions,
             'homologationCounts' => $homologationCounts,
+            'myEnrollment' => $myEnrollment,
             'mySubmission' => $mySubmission ? [
                 'id' => $mySubmission->id,
                 'title' => $mySubmission->title,
@@ -539,6 +561,11 @@ class ChallengeController extends Controller
                 'canClone' => $user->can('create', Challenge::class),
                 'canAllocate' => $user->can('allocate', $challenge),
                 'canSubmit' => $user->can('create', [Submission::class, $challenge]),
+                'canEnroll' => $user->can('enroll', $challenge) && $myEnrollment === null,
+                'canCancelEnrollment' => $user->isCandidate()
+                    && $challenge->status === ChallengeStatus::OPEN
+                    && $myEnrollment !== null
+                    && $mySubmission === null,
                 'canViewRanking' => $user->can('viewRanking', $challenge),
                 'canDelete' => $user->can('delete', $challenge),
             ],

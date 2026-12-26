@@ -104,4 +104,34 @@ final class ChallengeException extends DomainException
     {
         return new self('O identificador (slug) digitado não corresponde a este desafio');
     }
+
+    public static function onlyCandidateCanEnroll(): self
+    {
+        return new self('Apenas candidatos podem se inscrever em desafios!');
+    }
+
+    public static function challengeNotOpenForEnrollment(ChallengeStatus $status): self
+    {
+        return new self("O desafio com status '{$status->label()}' não está aberto para inscrições!");
+    }
+
+    public static function enrollmentDeadlinePassed(): self
+    {
+        return new self('O prazo de inscrições e submissões deste desafio já foi encerrado!');
+    }
+
+    public static function candidateNotEnrolled(): self
+    {
+        return new self('Você precisa se inscrever no desafio antes de enviar uma submissão!');
+    }
+
+    public static function cannotCancelEnrollmentAfterSubmission(): self
+    {
+        return new self('Não é possível cancelar a inscrição após enviar uma submissão!');
+    }
+
+    public static function cannotCancelEnrollmentInStatus(ChallengeStatus $status): self
+    {
+        return new self("Não é possível cancelar a inscrição enquanto o desafio estiver '{$status->label()}'!");
+    }
 }

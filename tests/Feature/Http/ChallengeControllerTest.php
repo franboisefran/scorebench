@@ -139,7 +139,8 @@ it('enforces view authorization on challenge detail page', function (): void {
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('challenges/show')
-            ->where('permissions.canSubmit', true)
+            ->where('permissions.canEnroll', true)
+            ->where('permissions.canSubmit', false)
             ->where('permissions.canUpdate', false)
             ->where('permissions.canViewRanking', false));
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\ChallengeAllocationController;
 use App\Http\Controllers\ChallengeController;
+use App\Http\Controllers\ChallengeEnrollmentController;
 use App\Http\Controllers\ChallengeRankingController;
 use App\Http\Controllers\ChallengeRankingExportController;
 use App\Http\Controllers\ChallengeStatusController;
@@ -33,6 +34,10 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
         ->name('challenges.closure-document');
     Route::patch('challenges/{challenge:slug}/status', ChallengeStatusController::class)->name('challenges.status.update');
     Route::post('challenges/{challenge:slug}/allocate', ChallengeAllocationController::class)->name('challenges.allocate');
+    Route::post('challenges/{challenge:slug}/enrollment', [ChallengeEnrollmentController::class, 'store'])
+        ->name('challenges.enrollment.store');
+    Route::delete('challenges/{challenge:slug}/enrollment', [ChallengeEnrollmentController::class, 'destroy'])
+        ->name('challenges.enrollment.destroy');
 
     Route::get('challenges/{challenge:slug}/ranking', ChallengeRankingController::class)->name('challenges.ranking');
     Route::get('challenges/{challenge:slug}/ranking/pdf', [ChallengeRankingExportController::class, 'pdf'])

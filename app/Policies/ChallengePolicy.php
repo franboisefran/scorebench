@@ -72,4 +72,11 @@ class ChallengePolicy
 
         return $challenge->status === ChallengeStatus::CLOSED;
     }
+
+    public function enroll(User $user, Challenge $challenge): bool
+    {
+        return $user->isCandidate()
+            && $challenge->status === ChallengeStatus::OPEN
+            && ! $challenge->isPastDeadline();
+    }
 }

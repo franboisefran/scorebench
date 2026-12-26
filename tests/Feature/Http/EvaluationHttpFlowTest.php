@@ -19,6 +19,7 @@ it('allows a candidate to submit once and enforces submission view permissions',
     $unassignedEvaluator = User::factory()->evaluator()->create();
 
     $challenge = Challenge::factory()->open()->create();
+    $challenge->enrolledCandidates()->attach($candidate->id, ['enrolled_at' => now()]);
 
     $this->actingAs($assignedEvaluator)
         ->post(route('challenges.submissions.store', $challenge), [

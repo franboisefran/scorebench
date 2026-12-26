@@ -82,4 +82,11 @@ class User extends Authenticatable
     {
         return $this->hasMany(EvaluationAssignment::class, 'evaluator_id');
     }
+
+    public function enrolledChallenges(): BelongsToMany
+    {
+        return $this->belongsToMany(Challenge::class, 'challenge_enrollments', 'challenge_id', 'candidate_id')
+            ->withPivot('enrolled_at')
+            ->withTimestamps();
+    }
 }

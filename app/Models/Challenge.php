@@ -173,4 +173,22 @@ class Challenge extends Model
     {
         return $this->hasMany(EvaluatorInvitation::class)->latest('id');
     }
+
+    public function enrolledCandidates(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'challenge_enrollments', 'challenge_id', 'candidate_id')
+            ->withPivot('enrolled_at')
+            ->withTimestamps();
+    }
+
+    public function isCandidateEnrolled(?User $user): bool
+    {
+        if ($user === null || ! $user->isCandidate()) {
+            return false;
+        }
+
+        return $this->enrolledCandidates()
+            ->whereKey($user->id)
+            ->exists();
+    }
 }

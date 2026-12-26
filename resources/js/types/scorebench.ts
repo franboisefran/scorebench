@@ -160,6 +160,8 @@ export interface ChallengeListItem {
     my_homologation_status_label?: string | null;
     my_appeal_status?: HomologationAppealStatus | null;
     my_appeal_status_label?: string | null;
+    enrolled_candidates_count?: number;
+    is_enrolled?: boolean;
 }
 
 export interface ChallengeDetail {
@@ -204,6 +206,7 @@ export interface ChallengeDetail {
     can_delete_now?: boolean;
     delete_cooldown_days?: number;
     appeal_window_hours?: number;
+    enrolled_candidates_count?: number;
 }
 
 export interface ChallengePermissions {
@@ -213,6 +216,8 @@ export interface ChallengePermissions {
     canSubmit: boolean;
     canViewRanking: boolean;
     canDelete: boolean;
+    canEnroll?: boolean;
+    canCancelEnrollment?: boolean;
 }
 
 export interface SubmissionSummary {
@@ -323,4 +328,8 @@ export interface RankingRow {
     score_spread?: number | null;
     has_divergence?: boolean;
     certificate_url?: string | null;
+}
+
+export interface ChallengeEnrollmentSummary {
+    enrolled_at: string | null;
 }

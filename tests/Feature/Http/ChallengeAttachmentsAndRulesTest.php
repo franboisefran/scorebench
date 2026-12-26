@@ -93,6 +93,8 @@ it('enforces repository-only submission format', function (): void {
         'submission_format' => SubmissionFormat::REPOSITORY,
     ]);
 
+    $challenge->enrolledCandidates()->attach($candidate->id, ['enrolled_at' => now()]);
+
     // Sem URL e com .zip -> rejeita ambos
     $this->actingAs($candidate)
         ->post(route('challenges.submissions.store', $challenge), [
@@ -136,6 +138,8 @@ it('enforces archive-only format and protects archive downloads by submission po
         'status' => ChallengeStatus::OPEN,
         'submission_format' => SubmissionFormat::ARCHIVE,
     ]);
+
+    $challenge->enrolledCandidates()->attach($owner->id, ['enrolled_at' => now()]);
 
     // Sem arquivo .zip -> erro de validação
     $this->actingAs($owner)
@@ -212,6 +216,8 @@ it('requires either repository url or zip archive when format is both', function
         'status' => ChallengeStatus::OPEN,
         'submission_format' => SubmissionFormat::BOTH,
     ]);
+
+    $challenge->enrolledCandidates()->attach($candidate->id, ['enrolled_at' => now()]);
 
     // Nem URL nem arquivo -> erro
     $this->actingAs($candidate)

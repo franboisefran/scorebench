@@ -37,6 +37,14 @@ final readonly class SubmitChallengeEntryAction
             throw ChallengeException::submissionDeadlinePassed();
         }
 
+        if ($challenge->isPastDeadline()) {
+            throw ChallengeException::submissionDeadlinePassed();
+        }
+
+        if (! $challenge->isCandidateEnrolled($candidate)) {
+            throw ChallengeException::candidateNotEnrolled();
+        }
+
         $alreadySubmitted = $challenge->submissions()
             ->where('candidate_id', $candidate->id)
             ->exists();

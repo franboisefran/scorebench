@@ -57,6 +57,11 @@ it('enforces submission create and view permissions', function (): void {
     $openChallenge = Challenge::factory()->open()->create();
     $closedChallenge = Challenge::factory()->closed()->create();
 
+    expect($ownerCandidate->can('enroll', $openChallenge))->toBeTrue()
+        ->and($ownerCandidate->can('create', [Submission::class, $openChallenge]))->toBeFalse();
+
+    $openChallenge->enrolledCandidates()->attach($ownerCandidate->id, ['enrolled_at' => now()]);
+
     expect($ownerCandidate->can('create', [Submission::class, $openChallenge]))->toBeTrue()
         ->and($ownerCandidate->can('create', [Submission::class, $closedChallenge]))->toBeFalse()
         ->and($assignedEvaluator->can('create', [Submission::class, $openChallenge]))->toBeFalse()

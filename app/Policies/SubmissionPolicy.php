@@ -21,6 +21,10 @@ class SubmissionPolicy
             return false;
         }
 
+        if (! $challenge->isCandidateEnrolled($user)) {
+            return false;
+        }
+
         return ! $challenge->submissions()
             ->where('candidate_id', $user->id)
             ->exists();

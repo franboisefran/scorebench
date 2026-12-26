@@ -22,6 +22,7 @@ it('enforces submission homologation before allocation, excludes rejected entrie
         'evaluators_per_submission' => 1,
     ]);
     $challenge->evaluators()->attach($evaluator->id);
+    $challenge->enrolledCandidates()->attach($candidateA->id, ['enrolled_at' => now()]);
 
     // Submissão via HTTP nasce como pendente de homologação
     $this->actingAs($candidateA)

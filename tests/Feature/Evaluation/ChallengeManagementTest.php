@@ -127,6 +127,8 @@ it('allows a candidate to submit once to an open challenge and blocks duplicates
     $candidate = User::factory()->candidate()->create();
     $evaluator = User::factory()->evaluator()->create();
 
+    $challenge->enrolledCandidates()->attach($candidate->id, ['enrolled_at' => now()]);
+
     $submitEntry = app(SubmitChallengeEntryAction::class);
 
     $submission = $submitEntry->execute(
