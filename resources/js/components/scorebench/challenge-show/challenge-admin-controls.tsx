@@ -46,7 +46,7 @@ const NEXT_STATUS_ACTIONS: Record<ChallengeStatus, Array<{ status: ChallengeStat
 
 const STATUS_HINTS: Record<ChallengeStatus, string> = {
     draft: 'Em rascunho até a formação da banca — aguarde a resposta dos convites para publicar o desafio.',
-    open: 'Recebendo submissões (homologue as entregas e clique em Alocar avaliadores para iniciar a correção)',
+    open: 'Recebendo submissões (homologue as entregas e clique em "Alocar avaliadores" para iniciar a correção)',
     evaluating: 'Submissões encerradas — a banca confirmada já pode lançar notas nas alocações criadas',
     closed: 'Ciclo concluído — o ranking final e os certificados estão consolidados',
 };

@@ -231,7 +231,7 @@ it('allows candidate to update delivery artifacts when rejection authorizes resu
         ->assertSessionHasErrors('appeal');
 });
 
-it('requires notes for admin reversion, clears pending assignments when reverting to rejected, and hides appeal history in blind review', function (): void {
+it('blocks modifying approved submissions, requires notes when reverting non-definitive rejection, and hides appeal history in blind review', function (): void {
     $admin = User::factory()->admin()->create();
     $evaluator = User::factory()->evaluator()->create();
     $candidate = User::factory()->candidate()->create();
@@ -245,15 +245,19 @@ it('requires notes for admin reversion, clears pending assignments when revertin
     $submission = Submission::factory()->create([
         'challenge_id' => $challenge->id,
         'candidate_id' => $candidate->id,
-        'homologation_status' => HomologationStatus::APPROVED,
+        'homologation_status' => HomologationStatus::PENDING,
     ]);
 
-    EvaluationAssignment::factory()->forSubmission($submission)->create([
-        'evaluator_id' => $evaluator->id,
-        'status' => AssignmentStatus::PENDING,
-    ]);
+    // 1. Indefere com direito a recurso (não definitivo)
+    $this->actingAs($admin)
+        ->patch(route('challenges.submissions.homologation.update', [$challenge, $submission]), [
+            'status' => HomologationStatus::REJECTED->value,
+            'rejection_mode' => HomologationRejectionMode::WITH_APPEAL->value,
+            'notes' => 'Identificada inconsistência na revisão inicial.',
+        ])
+        ->assertRedirect();
 
-    // Reversão sem justificativa é bloqueada
+    // 2. Reversão sem justificativa é bloqueada
     $this->actingAs($admin)
         ->patch(route('challenges.submissions.homologation.update', [$challenge, $submission]), [
             'status' => HomologationStatus::APPROVED->value,
@@ -261,21 +265,7 @@ it('requires notes for admin reversion, clears pending assignments when revertin
         ])
         ->assertSessionHasErrors('homologation');
 
-    // Reversão para indeferida com justificativa limpa alocações pendentes e grava evento
-    $this->actingAs($admin)
-        ->patch(route('challenges.submissions.homologation.update', [$challenge, $submission]), [
-            'status' => HomologationStatus::REJECTED->value,
-            'rejection_mode' => HomologationRejectionMode::WITH_APPEAL->value,
-            'notes' => 'Identificada inconsistência na revisão final de homologação.',
-            'is_reversion' => true,
-        ])
-        ->assertRedirect();
-
-    expect($submission->fresh()->homologation_status)->toBe(HomologationStatus::REJECTED)
-        ->and($submission->assignments()->count())->toBe(0)
-        ->and($submission->homologationEvents()->latest('id')->first()?->action)->toBe(HomologationEventAction::REVERTED_TO_REJECTED);
-
-    // Reverte de volta para homologada e aloca avaliador em avaliação cega
+    // 3. Reversão de indeferimento não definitivo para homologada com justificativa funciona e grava auditoria
     $this->actingAs($admin)
         ->patch(route('challenges.submissions.homologation.update', [$challenge, $submission]), [
             'status' => HomologationStatus::APPROVED->value,
@@ -284,12 +274,31 @@ it('requires notes for admin reversion, clears pending assignments when revertin
         ])
         ->assertRedirect();
 
+    expect($submission->fresh()->homologation_status)->toBe(HomologationStatus::APPROVED)
+        ->and($submission->homologationEvents()->pluck('action')->all())->toBe([
+            HomologationEventAction::REJECTED_WITH_APPEAL,
+            HomologationEventAction::REVERTED_TO_APPROVED,
+        ]);
+
     EvaluationAssignment::factory()->forSubmission($submission)->create([
         'evaluator_id' => $evaluator->id,
         'status' => AssignmentStatus::PENDING,
     ]);
 
-    // Avaliador em blind review não enxerga histórico de homologação nem notas
+    // 4. Depois de homologada, nenhuma alteração de status é permitida e as alocações permanecem intactas
+    $this->actingAs($admin)
+        ->patch(route('challenges.submissions.homologation.update', [$challenge, $submission]), [
+            'status' => HomologationStatus::REJECTED->value,
+            'rejection_mode' => HomologationRejectionMode::WITH_APPEAL->value,
+            'notes' => 'Tentativa de reverter submissão já homologada.',
+            'is_reversion' => true,
+        ])
+        ->assertSessionHasErrors('homologation');
+
+    expect($submission->fresh()->homologation_status)->toBe(HomologationStatus::APPROVED)
+        ->and($submission->assignments()->count())->toBe(1);
+
+    // 5. Avaliador em blind review não enxerga histórico de homologação nem notas
     $this->actingAs($evaluator)
         ->get(route('submissions.show', $submission))
         ->assertOk()

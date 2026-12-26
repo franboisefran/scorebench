@@ -1,10 +1,11 @@
-import { EyeOff, Scale } from 'lucide-react';
+import { AlertTriangle, ArrowUp, EyeOff, Lock, Scale } from 'lucide-react';
 import { type FormErrorMap } from './types';
 
 interface ChallengeRulesSectionProps {
     passingScore: string;
     blindReview: boolean;
     divergenceThreshold: string;
+    overriddenFormatLabel?: string | null;
     canEditStructure?: boolean;
     errors: FormErrorMap;
     onPassingScoreChange: (value: string) => void;
@@ -39,12 +40,20 @@ export function ChallengeRulesSection({
     passingScore,
     blindReview,
     divergenceThreshold,
+    overriddenFormatLabel = null,
     canEditStructure = true,
     errors,
     onPassingScoreChange,
     onBlindReviewChange,
     onDivergenceThresholdChange,
 }: ChallengeRulesSectionProps) {
+    function handleJumpToSubmissionFormat(): void {
+        document.getElementById('submission_format')?.scrollIntoView({
+            behavior: 'smooth',
+            block: 'center',
+        });
+    }
+
     return (
         <section className="nb-card flex flex-col gap-4 p-5">
             <div>
@@ -102,29 +111,73 @@ export function ChallengeRulesSection({
                 </div>
             </div>
 
-            <label
-                className={`nb-card-muted flex items-start gap-3 p-3.5 ${canEditStructure ? 'cursor-pointer' : 'cursor-not-allowed opacity-70'} ${
-                    blindReview ? 'bg-sky-100 text-neutral-950' : ''
-                }`}
-            >
-                <input
-                    type="checkbox"
-                    checked={blindReview}
-                    disabled={!canEditStructure}
-                    onChange={(e) => onBlindReviewChange(e.target.checked)}
-                    className="mt-0.5 size-4 accent-black"
-                />
-                <div className="space-y-0.5">
-                    <div className="flex items-center gap-1.5">
-                        <EyeOff className="size-3.5" />
-                        <span className="text-xs font-black uppercase">Avaliação cega (Blind Review)</span>
+            <div className="flex flex-col gap-2.5">
+                <label
+                    className={`nb-card-muted flex items-start gap-3 p-3.5 ${canEditStructure ? 'cursor-pointer' : 'cursor-not-allowed opacity-70'} ${
+                        blindReview ? 'bg-sky-100 text-neutral-950' : ''
+                    }`}
+                >
+                    <input
+                        type="checkbox"
+                        checked={blindReview}
+                        disabled={!canEditStructure}
+                        onChange={(e) => onBlindReviewChange(e.target.checked)}
+                        className="mt-0.5 size-4 accent-black"
+                    />
+                    <div className="space-y-0.5">
+                        <div className="flex items-center gap-1.5">
+                            <EyeOff className="size-3.5" />
+                            <span className="text-xs font-black uppercase">Avaliação cega (Blind Review)</span>
+                        </div>
+                        <p className="text-xs font-medium opacity-80">
+                            Oculta nome e e-mail dos candidatos para os avaliadores (exibindo "Candidato #001") até o encerramento oficial e restringe
+                            a entrega exclusivamente a arquivo .zip
+                        </p>
                     </div>
-                    <p className="text-xs font-medium opacity-80">
-                        Oculta nome e e-mail dos candidatos para os avaliadores (exibindo "Candidato #001") até o encerramento oficial e restringe a
-                        entrega exclusivamente a arquivo .zip
-                    </p>
-                </div>
-            </label>
+                </label>
+
+                {blindReview && (
+                    <div
+                        role="status"
+                        aria-live="polite"
+                        className={`nb-card-muted flex flex-col gap-2 p-3 text-xs text-neutral-950 sm:flex-row sm:items-center sm:justify-between ${
+                            overriddenFormatLabel ? 'bg-amber-100' : 'bg-[#faf7f0] dark:bg-neutral-900 dark:text-neutral-100'
+                        }`}
+                    >
+                        <div className="flex items-start gap-2">
+                            {overriddenFormatLabel ? (
+                                <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+                            ) : (
+                                <Lock className="mt-0.5 size-3.5 shrink-0 opacity-75" />
+                            )}
+
+                            <p className="font-semibold">
+                                {overriddenFormatLabel ? (
+                                    <>
+                                        O <strong>formato de entrega</strong> (seção 2) foi alterado automaticamente de{' '}
+                                        <strong>{overriddenFormatLabel}</strong> para <strong>Arquivo (.zip)</strong> porque repositórios Git podem
+                                        expor a identidade do candidato (desmarcar restaura a opção anterior)
+                                    </>
+                                ) : (
+                                    <>
+                                        O <strong>formato de entrega</strong> (seção 2) permanece travado em <strong>Arquivo (.zip)</strong> enquanto
+                                        a avaliação cega estiver ativa
+                                    </>
+                                )}
+                            </p>
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={handleJumpToSubmissionFormat}
+                            className="inline-flex shrink-0 cursor-pointer items-center gap-1 self-start rounded-sm border-2 border-black bg-white px-2.5 py-1 text-[11px] font-extrabold text-neutral-950 shadow-[1px_1px_0_0_#000] transition-transform hover:-translate-x-0.5 hover:-translate-y-0.5 sm:self-center"
+                        >
+                            <ArrowUp className="size-3" />
+                            Ver na seção 2
+                        </button>
+                    </div>
+                )}
+            </div>
         </section>
     );
 }

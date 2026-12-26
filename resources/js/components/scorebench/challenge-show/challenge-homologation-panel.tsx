@@ -1,4 +1,10 @@
-import { RejectSubmissionModal, ResolveAppealModal, RevertHomologationModal } from '@/components/scorebench/challenge-show/homologation-modals';
+import {
+    ApproveAllPendingModal,
+    ApproveSubmissionModal,
+    RejectSubmissionModal,
+    ResolveAppealModal,
+    RevertHomologationModal,
+} from '@/components/scorebench/challenge-show/homologation-modals';
 import { HomologationTimeline } from '@/components/scorebench/homologation-timeline';
 import { AppealStatusBadge, AssignmentStatusBadge, HomologationStatusBadge } from '@/components/scorebench/status-badge';
 import { formatDateTime } from '@/lib/scorebench';
@@ -69,6 +75,8 @@ export function ChallengeHomologationPanel({
     const [approvingAll, setApprovingAll] = useState(false);
 
     // Modais de homologação, recurso e reversão
+    const [approvingSubmission, setApprovingSubmission] = useState<AdminSubmissionItem | null>(null);
+    const [approveAllModalOpen, setApproveAllModalOpen] = useState(false);
     const [rejectingSubmission, setRejectingSubmission] = useState<AdminSubmissionItem | null>(null);
     const [resolvingAppealSubmission, setResolvingAppealSubmission] = useState<AdminSubmissionItem | null>(null);
     const [revertingSubmission, setRevertingSubmission] = useState<AdminSubmissionItem | null>(null);
@@ -91,13 +99,14 @@ export function ChallengeHomologationPanel({
               ? submissions.filter((item) => item.appeal_status === 'pending')
               : submissions.filter((item) => item.homologation_status === filter);
 
-    function handleQuickApprove(submissionId: number): void {
+    function handleConfirmApprove(submissionId: number, notes: string): void {
         router.patch(
             `/challenges/${challengeSlug}/submissions/${submissionId}/homologation`,
-            { status: 'approved' },
+            { status: 'approved', notes: notes.trim() === '' ? null : notes },
             {
                 preserveScroll: true,
                 onStart: () => setProcessingId(submissionId),
+                onSuccess: () => setApprovingSubmission(null),
                 onFinish: () => setProcessingId(null),
             },
         );
@@ -159,6 +168,7 @@ export function ChallengeHomologationPanel({
             {
                 preserveScroll: true,
                 onStart: () => setApprovingAll(true),
+                onSuccess: () => setApproveAllModalOpen(false),
                 onFinish: () => setApprovingAll(false),
             },
         );
@@ -228,7 +238,12 @@ export function ChallengeHomologationPanel({
 
                     <div className="flex flex-wrap items-center gap-2">
                         {canManage && counts.pending > 0 && (
-                            <button type="button" disabled={approvingAll} onClick={handleApproveAll} className="nb-btn nb-btn-primary text-xs">
+                            <button
+                                type="button"
+                                disabled={approvingAll}
+                                onClick={() => setApproveAllModalOpen(true)}
+                                className="nb-btn nb-btn-primary text-xs"
+                            >
                                 <CheckCheck className="size-3.5" />
                                 {approvingAll ? 'Homologando...' : `Homologar pendentes (${counts.pending})`}
                             </button>
@@ -276,7 +291,8 @@ export function ChallengeHomologationPanel({
                     <div className="flex flex-col gap-3">
                         {filtered.map((submission) => {
                             const isBusy = processingId === submission.id;
-                            const isLocked = submission.has_completed_evaluations || submission.is_definitively_rejected;
+                            const isApproved = submission.homologation_status === 'approved';
+                            const isLocked = isApproved || submission.has_completed_evaluations || submission.is_definitively_rejected;
                             const hasPendingAppeal = submission.appeal_status === 'pending';
                             const isDecided = submission.homologation_status !== 'pending';
                             const historyOpen = Boolean(expandedHistoryIds[submission.id]);
@@ -410,7 +426,7 @@ export function ChallengeHomologationPanel({
                                                             <button
                                                                 type="button"
                                                                 disabled={isBusy}
-                                                                onClick={() => handleQuickApprove(submission.id)}
+                                                                onClick={() => setApprovingSubmission(submission)}
                                                                 className="nb-btn nb-btn-primary px-2.5 py-1 text-xs"
                                                             >
                                                                 <Check className="size-3.5" />
@@ -450,7 +466,7 @@ export function ChallengeHomologationPanel({
                                     )}
 
                                     {/* Alocação manual de avaliadores (submissões homologadas) */}
-                                    {submission.homologation_status === 'approved' && (
+                                    {isApproved && (
                                         <div className="flex flex-col gap-2.5 border-t border-black/15 pt-3 dark:border-white/15">
                                             <div className="flex flex-wrap items-center justify-between gap-2">
                                                 <span className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase opacity-75">
@@ -639,6 +655,22 @@ export function ChallengeHomologationPanel({
                     </div>
                 )}
             </section>
+
+            <ApproveSubmissionModal
+                key={`approve-${approvingSubmission?.id ?? 'none'}`}
+                submission={approvingSubmission}
+                processing={approvingSubmission !== null && processingId === approvingSubmission.id}
+                onClose={() => setApprovingSubmission(null)}
+                onConfirm={handleConfirmApprove}
+            />
+
+            <ApproveAllPendingModal
+                open={approveAllModalOpen}
+                pendingCount={counts.pending}
+                processing={approvingAll}
+                onClose={() => setApproveAllModalOpen(false)}
+                onConfirm={handleApproveAll}
+            />
 
             <RejectSubmissionModal
                 key={`reject-${rejectingSubmission?.id ?? 'none'}`}

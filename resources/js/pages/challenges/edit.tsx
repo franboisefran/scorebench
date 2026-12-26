@@ -11,7 +11,7 @@ import { type BreadcrumbItem } from '@/types';
 import { type ChallengeDifficulty, type ChallengeStatus, type FileAttachment, type SelectOption, type SubmissionFormat } from '@/types/scorebench';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowLeft, Lock, Users } from 'lucide-react';
-import { type SubmitEvent } from 'react';
+import { type SubmitEvent, useState } from 'react';
 
 interface EditableChallenge {
     id: number;
@@ -129,6 +129,13 @@ export default function ChallengesEdit({ challenge, difficultyOptions, submissio
         })),
     });
 
+    const [previousSubmissionFormat, setPreviousSubmissionFormat] = useState<SubmissionFormat | null>(null);
+
+    const overriddenFormatLabel =
+        previousSubmissionFormat !== null
+            ? (submissionFormatOptions.find((option) => option.value === previousSubmissionFormat)?.label ?? previousSubmissionFormat)
+            : null;
+
     const errorMap = errors as FormErrorMap;
 
     const validKeys = Array.from(
@@ -140,6 +147,27 @@ export default function ChallengesEdit({ challenge, difficultyOptions, submissio
         data.criteria.some(
             (criterion) => criterion.min_score !== '' && criterion.max_score !== '' && Number(criterion.min_score) >= Number(criterion.max_score),
         );
+
+    function handleBlindReviewChange(checked: boolean): void {
+        if (checked) {
+            const currentFormat = data.submission_format;
+            setPreviousSubmissionFormat(currentFormat !== 'archive' ? currentFormat : null);
+            setData((prev) => ({
+                ...prev,
+                blind_review: true,
+                submission_format: 'archive',
+            }));
+            return;
+        }
+
+        const formatToRestore = previousSubmissionFormat;
+        setPreviousSubmissionFormat(null);
+        setData((prev) => ({
+            ...prev,
+            blind_review: false,
+            submission_format: formatToRestore ?? prev.submission_format,
+        }));
+    }
 
     function handleSubmit(event: SubmitEvent<HTMLFormElement>): void {
         event.preventDefault();
@@ -280,16 +308,11 @@ export default function ChallengesEdit({ challenge, difficultyOptions, submissio
                         passingScore={data.passing_score}
                         blindReview={data.blind_review}
                         divergenceThreshold={data.divergence_threshold}
+                        overriddenFormatLabel={overriddenFormatLabel}
                         canEditStructure={challenge.can_edit_structure}
                         errors={errorMap}
                         onPassingScoreChange={(value) => setData('passing_score', value)}
-                        onBlindReviewChange={(value) =>
-                            setData((prev) => ({
-                                ...prev,
-                                blind_review: value,
-                                submission_format: value ? 'archive' : prev.submission_format,
-                            }))
-                        }
+                        onBlindReviewChange={handleBlindReviewChange}
                         onDivergenceThresholdChange={(value) => setData('divergence_threshold', value)}
                     />
 

@@ -20,6 +20,12 @@ class UserManagementController extends Controller
         abort_unless($request->user()?->isAdmin(), 403);
 
         $users = User::query()
+            ->withCount([
+                'createdChallenges',
+                'assignedChallenges',
+                'submissions',
+                'evaluationAssignments',
+            ])
             ->orderBy('name')
             ->get()
             ->map(fn (User $user): array => [
@@ -28,7 +34,15 @@ class UserManagementController extends Controller
                 'email' => $user->email,
                 'role' => $user->role->value,
                 'role_label' => $this->roleLabel($user->role),
+                'email_verified_at' => $user->email_verified_at?->toISOString(),
                 'created_at' => $user->created_at?->toISOString(),
+                'updated_at' => $user->updated_at?->toISOString(),
+                'stats' => [
+                    'created_challenges_count' => (int) $user->created_challenges_count,
+                    'assigned_challenges_count' => (int) $user->assigned_challenges_count,
+                    'submissions_count' => (int) $user->submissions_count,
+                    'evaluation_assignments_count' => (int) $user->evaluation_assignments_count,
+                ],
             ]);
 
         $roleOptions = array_map(
@@ -74,7 +88,7 @@ class UserManagementController extends Controller
 
         if ($user->id === $request->user()->id) {
             return back()->withErrors([
-                'role' => 'Você não pode alterar o seu próprio perfil de acesso.',
+                'role' => 'Você não pode alterar o seu próprio perfil de acesso',
             ]);
         }
 

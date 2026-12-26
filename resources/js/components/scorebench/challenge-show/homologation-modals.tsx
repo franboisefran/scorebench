@@ -1,7 +1,7 @@
 import { HomologationTimeline } from '@/components/scorebench/homologation-timeline';
 import { formatDateTime } from '@/lib/scorebench';
 import { type AdminSubmissionItem, type HomologationRejectionMode, type HomologationStatus } from '@/types/scorebench';
-import { AlertTriangle, Check, Download, ExternalLink, FileArchive, Gavel, RotateCcw, ShieldAlert, X } from 'lucide-react';
+import { AlertTriangle, Check, CheckCheck, Download, ExternalLink, FileArchive, Gavel, RotateCcw, ShieldAlert, ShieldCheck, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 interface RejectionModeSelectorProps {
@@ -70,7 +70,233 @@ function RejectionModeSelector({ value, onChange, appealWindowHours }: Rejection
     );
 }
 
-/* 1. MODAL DE INDEFERIMENTO (ENTREGA PENDENTE) */
+/* 1. MODAL DE CONFIRMAÇÃO DE HOMOLOGAÇÃO (ENTREGA PENDENTE) */
+
+interface ApproveSubmissionModalProps {
+    submission: AdminSubmissionItem | null;
+    processing: boolean;
+    onClose: () => void;
+    onConfirm: (submissionId: number, notes: string) => void;
+}
+
+export function ApproveSubmissionModal({ submission, processing, onClose, onConfirm }: ApproveSubmissionModalProps) {
+    const [notes, setNotes] = useState('');
+
+    useEffect(() => {
+        if (!submission) {
+            return;
+        }
+
+        function handleKeyDown(event: KeyboardEvent): void {
+            if (event.key === 'Escape' && !processing) {
+                onClose();
+            }
+        }
+
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [submission, processing, onClose]);
+
+    if (!submission) {
+        return null;
+    }
+
+    return (
+        <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-[2px]"
+            role="dialog"
+            aria-modal="true"
+            onClick={() => !processing && onClose()}
+        >
+            <div className="nb-card max-h-[90vh] w-full max-w-lg overflow-y-auto p-0" onClick={(e) => e.stopPropagation()}>
+                <div className="flex items-center justify-between gap-2 border-b-2 border-black bg-emerald-200 px-5 py-2.5 text-neutral-950">
+                    <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-black tracking-widest uppercase">
+                        <ShieldCheck className="size-3.5" />
+                        SCOREBENCH // HOMOLOGAR SUBMISSÃO
+                    </span>
+                    <button
+                        type="button"
+                        disabled={processing}
+                        onClick={onClose}
+                        aria-label="Fechar"
+                        className="rounded-sm p-1 opacity-70 hover:opacity-100"
+                    >
+                        <X className="size-4" />
+                    </button>
+                </div>
+
+                <div className="flex flex-col gap-4 p-5">
+                    <div>
+                        <p className="text-sm font-black">{submission.title}</p>
+                        <p className="text-xs font-semibold opacity-75">
+                            {submission.candidate_name} ({submission.candidate_email})
+                        </p>
+                    </div>
+
+                    <div className="flex items-start gap-2 rounded-md border-2 border-black bg-amber-100 p-3 text-xs font-semibold text-neutral-950">
+                        <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+                        <p>
+                            A homologação é <strong>definitiva</strong>: após confirmada, esta entrega fica apta para alocação da banca e não poderá
+                            mais ter o status alterado.
+                        </p>
+                    </div>
+
+                    {(submission.has_archive || submission.repository_url) && (
+                        <div className="flex flex-wrap items-center gap-2 rounded-md border-2 border-black/20 bg-[#fbf8f2] p-3 dark:border-neutral-700 dark:bg-neutral-900">
+                            <span className="w-full text-[11px] font-black uppercase opacity-70">Conferência rápida da entrega</span>
+
+                            {submission.has_archive && (
+                                <a href={`/submissions/${submission.id}/archive`} className="nb-btn nb-btn-secondary px-2.5 py-1 text-xs">
+                                    <Download className="size-3.5" />
+                                    Baixar .zip
+                                </a>
+                            )}
+
+                            {submission.repository_url && (
+                                <a
+                                    href={submission.repository_url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="nb-btn nb-btn-secondary px-2.5 py-1 text-xs"
+                                >
+                                    <ExternalLink className="size-3.5" />
+                                    Abrir repositório
+                                </a>
+                            )}
+
+                            <a
+                                href={`/submissions/${submission.id}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="nb-btn nb-btn-secondary px-2.5 py-1 text-xs"
+                            >
+                                <FileArchive className="size-3.5" />
+                                Ver detalhes
+                            </a>
+                        </div>
+                    )}
+
+                    <div className="flex flex-col gap-1">
+                        <label htmlFor="modal-approve-notes" className="text-xs font-extrabold uppercase">
+                            Observação <span className="font-semibold normal-case opacity-60">(opcional)</span>
+                        </label>
+                        <textarea
+                            id="modal-approve-notes"
+                            rows={2}
+                            className="nb-input"
+                            value={notes}
+                            onChange={(e) => setNotes(e.target.value)}
+                            placeholder="Ex.: Pacote .zip íntegro e dentro dos requisitos do edital"
+                        />
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+                        <button type="button" disabled={processing} onClick={onClose} className="nb-btn nb-btn-secondary text-xs">
+                            Cancelar
+                        </button>
+                        <button
+                            type="button"
+                            disabled={processing}
+                            onClick={() => onConfirm(submission.id, notes)}
+                            className="nb-btn nb-btn-primary text-xs"
+                        >
+                            <Check className="size-3.5" />
+                            {processing ? 'Homologando...' : 'Confirmar homologação'}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+/* 2. MODAL DE HOMOLOGAÇÃO EM LOTE */
+
+interface ApproveAllPendingModalProps {
+    open: boolean;
+    pendingCount: number;
+    processing: boolean;
+    onClose: () => void;
+    onConfirm: () => void;
+}
+
+export function ApproveAllPendingModal({ open, pendingCount, processing, onClose, onConfirm }: ApproveAllPendingModalProps) {
+    useEffect(() => {
+        if (!open) {
+            return;
+        }
+
+        function handleKeyDown(event: KeyboardEvent): void {
+            if (event.key === 'Escape' && !processing) {
+                onClose();
+            }
+        }
+
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [open, processing, onClose]);
+
+    if (!open) {
+        return null;
+    }
+
+    return (
+        <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-[2px]"
+            role="dialog"
+            aria-modal="true"
+            onClick={() => !processing && onClose()}
+        >
+            <div className="nb-card w-full max-w-md overflow-hidden p-0" onClick={(e) => e.stopPropagation()}>
+                <div className="flex items-center justify-between gap-2 border-b-2 border-black bg-emerald-200 px-5 py-2.5 text-neutral-950">
+                    <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-black tracking-widest uppercase">
+                        <CheckCheck className="size-3.5" />
+                        SCOREBENCH // HOMOLOGAR EM LOTE
+                    </span>
+                    <button
+                        type="button"
+                        disabled={processing}
+                        onClick={onClose}
+                        aria-label="Fechar"
+                        className="rounded-sm p-1 opacity-70 hover:opacity-100"
+                    >
+                        <X className="size-4" />
+                    </button>
+                </div>
+
+                <div className="flex flex-col gap-4 p-5">
+                    <p className="text-sm font-bold">
+                        Homologar{' '}
+                        <strong>
+                            {pendingCount} {pendingCount === 1 ? 'submissão pendente' : 'submissões pendentes'}
+                        </strong>
+                        ?
+                    </p>
+
+                    <div className="flex items-start gap-2 rounded-md border-2 border-black bg-amber-100 p-3 text-xs font-semibold text-neutral-950">
+                        <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+                        <p>
+                            Esta ação é <strong>definitiva</strong>: todas as entregas pendentes passarão para homologadas e não poderão mais ter o
+                            status alterado.
+                        </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+                        <button type="button" disabled={processing} onClick={onClose} className="nb-btn nb-btn-secondary text-xs">
+                            Cancelar
+                        </button>
+                        <button type="button" disabled={processing} onClick={onConfirm} className="nb-btn nb-btn-primary text-xs">
+                            <CheckCheck className="size-3.5" />
+                            {processing ? 'Homologando...' : 'Confirmar homologação em lote'}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+/* 3. MODAL DE INDEFERIMENTO (ENTREGA PENDENTE) */
 
 interface RejectSubmissionModalProps {
     submission: AdminSubmissionItem | null;
@@ -169,7 +395,7 @@ export function RejectSubmissionModal({ submission, appealWindowHours, processin
     );
 }
 
-/* 2. MODAL DE ANÁLISE DE RECURSO (RECURSO PENDENTE) */
+/* 4. MODAL DE ANÁLISE DE RECURSO (RECURSO PENDENTE) */
 
 interface ResolveAppealModalProps {
     submission: AdminSubmissionItem | null;
@@ -361,7 +587,7 @@ export function ResolveAppealModal({ submission, processing, onClose, onResolve 
     );
 }
 
-/* 3. MODAL DE REVERSÃO MANUAL (DECISÃO JÁ TOMADA) */
+/* 5. MODAL DE REVERSÃO MANUAL (INDEFERIMENTO NÃO DEFINITIVO) */
 
 interface RevertHomologationModalProps {
     submission: AdminSubmissionItem | null;
@@ -406,7 +632,7 @@ export function RevertHomologationModal({ submission, appealWindowHours, process
                 <div className="flex items-center justify-between gap-2 border-b-2 border-black bg-[#fbf8f2] px-5 py-2.5 dark:border-neutral-700 dark:bg-neutral-900">
                     <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-black tracking-widest uppercase opacity-75">
                         <RotateCcw className="size-3.5" />
-                        SCOREBENCH // REVERTER HOMOLOGAÇÃO
+                        SCOREBENCH // REVERTER INDEFERIMENTO
                     </span>
                     <button
                         type="button"
@@ -430,8 +656,8 @@ export function RevertHomologationModal({ submission, appealWindowHours, process
                     <div className="flex items-start gap-2 rounded-md border-2 border-black bg-amber-100 p-3 text-xs font-semibold text-neutral-950">
                         <AlertTriangle className="mt-0.5 size-4 shrink-0" />
                         <div className="space-y-1">
-                            <p>Toda reversão fica registrada no histórico de auditoria com justificativa obrigatória</p>
-                            <p>Reverter para indeferida também remove alocações pendentes desta entrega</p>
+                            <p>Toda reversão fica registrada no histórico de auditoria com justificativa obrigatória.</p>
+                            <p>Ao homologar, a decisão torna-se definitiva e o status não poderá mais ser alterado.</p>
                         </div>
                     </div>
 
@@ -462,7 +688,7 @@ export function RevertHomologationModal({ submission, appealWindowHours, process
                                 }`}
                             >
                                 <X className="size-4 shrink-0" />
-                                Indeferir entrega
+                                Alterar modalidade de indeferimento
                             </button>
                         </div>
                     </div>

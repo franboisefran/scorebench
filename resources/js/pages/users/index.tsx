@@ -7,8 +7,15 @@ import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { type UserRole } from '@/types/scorebench';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { Check, ChevronLeft, ChevronRight, Copy, KeyRound, LoaderCircle, Plus, Search, UserPlus, Users, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Copy, Eye, KeyRound, LoaderCircle, Plus, Search, ShieldCheck, UserPlus, Users, X } from 'lucide-react';
 import { type SubmitEvent, useEffect, useState } from 'react';
+
+interface ManagedUserStats {
+    created_challenges_count: number;
+    assigned_challenges_count: number;
+    submissions_count: number;
+    evaluation_assignments_count: number;
+}
 
 interface ManagedUserItem {
     id: number;
@@ -16,7 +23,10 @@ interface ManagedUserItem {
     email: string;
     role: UserRole;
     role_label: string;
+    email_verified_at: string | null;
     created_at: string | null;
+    updated_at: string | null;
+    stats: ManagedUserStats;
 }
 
 interface RoleOption {
@@ -44,6 +54,34 @@ const ROLE_AVATAR_BG: Record<UserRole, string> = {
 
 const USERS_PER_PAGE = 8;
 
+function formatDateTime(iso: string | null): string {
+    if (!iso) {
+        return '—';
+    }
+
+    return new Intl.DateTimeFormat('pt-BR', {
+        dateStyle: 'short',
+        timeStyle: 'short',
+    }).format(new Date(iso));
+}
+
+function getActivityMetrics(user: ManagedUserItem): Array<{ label: string; value: number }> {
+    const { stats } = user;
+
+    if (user.role === 'admin') {
+        return [{ label: 'Desafios criados', value: stats.created_challenges_count }];
+    }
+
+    if (user.role === 'evaluator') {
+        return [
+            { label: 'Bancas vinculadas', value: stats.assigned_challenges_count },
+            { label: 'Alocações de avaliação', value: stats.evaluation_assignments_count },
+        ];
+    }
+
+    return [{ label: 'Entregas enviadas', value: stats.submissions_count }];
+}
+
 export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
     const { auth } = usePage<SharedData>().props;
     const [roleFilter, setRoleFilter] = useState<'all' | UserRole>('all');
@@ -51,7 +89,11 @@ export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
     const [currentPage, setCurrentPage] = useState(1);
     const [updatingUserId, setUpdatingUserId] = useState<number | null>(null);
     const [createModalOpen, setCreateModalOpen] = useState(false);
+    const [selectedUserId, setSelectedUserId] = useState<number | null>(null);
+    const selectedUser = selectedUserId !== null ? (users.find((u) => u.id === selectedUserId) ?? null) : null;
+    const selectedUserMetrics = selectedUser ? getActivityMetrics(selectedUser) : [];
     const [copiedPassword, setCopiedPassword] = useState(false);
+    const [copiedEmail, setCopiedEmail] = useState(false);
 
     const { data, setData, post, processing, errors, reset, clearErrors } = useForm<{
         name: string;
@@ -71,19 +113,25 @@ export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
     const passwordsMatch = data.password !== '' && data.password === data.password_confirmation;
 
     useEffect(() => {
-        if (!createModalOpen) {
+        if (!createModalOpen && selectedUserId === null) {
             return;
         }
 
         function handleKeyDown(event: KeyboardEvent): void {
-            if (event.key === 'Escape' && !processing) {
+            if (event.key !== 'Escape') {
+                return;
+            }
+
+            if (createModalOpen && !processing) {
                 setCreateModalOpen(false);
+            } else if (selectedUserId !== null) {
+                setSelectedUserId(null);
             }
         }
 
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [createModalOpen, processing]);
+    }, [createModalOpen, processing, selectedUserId]);
 
     function openCreateModal(): void {
         clearErrors();
@@ -97,6 +145,16 @@ export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
         }
 
         setCreateModalOpen(false);
+    }
+
+    function openDetailModal(userId: number): void {
+        setCopiedEmail(false);
+        setSelectedUserId(userId);
+    }
+
+    function closeDetailModal(): void {
+        setSelectedUserId(null);
+        setCopiedEmail(false);
     }
 
     function handleCreateUser(event: SubmitEvent<HTMLFormElement>): void {
@@ -129,6 +187,12 @@ export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
         await navigator.clipboard.writeText(data.password);
         setCopiedPassword(true);
         window.setTimeout(() => setCopiedPassword(false), 2000);
+    }
+
+    async function handleCopyEmail(email: string): Promise<void> {
+        await navigator.clipboard.writeText(email);
+        setCopiedEmail(true);
+        window.setTimeout(() => setCopiedEmail(false), 2000);
     }
 
     function handleRoleChange(userId: number, newRole: UserRole): void {
@@ -293,7 +357,11 @@ export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
                                             key={user.id}
                                             className="flex flex-col gap-3 px-4 py-3 transition-colors hover:bg-[#faf7f0]/75 sm:flex-row sm:items-center sm:justify-between sm:px-5 dark:hover:bg-neutral-900/50"
                                         >
-                                            <div className="flex min-w-0 items-center gap-3">
+                                            <button
+                                                type="button"
+                                                onClick={() => openDetailModal(user.id)}
+                                                className="group flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left"
+                                            >
                                                 <div
                                                     className={`flex size-9 shrink-0 items-center justify-center rounded-sm border-2 border-black font-mono text-xs font-black text-neutral-950 ${ROLE_AVATAR_BG[user.role]}`}
                                                 >
@@ -302,7 +370,7 @@ export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
 
                                                 <div className="min-w-0">
                                                     <div className="flex items-center gap-2">
-                                                        <p className="truncate text-sm font-black">{user.name}</p>
+                                                        <p className="truncate text-sm font-black group-hover:underline">{user.name}</p>
                                                         {isCurrentUser && (
                                                             <span className="shrink-0 font-mono text-[10px] font-bold uppercase opacity-60">
                                                                 (você)
@@ -311,9 +379,9 @@ export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
                                                     </div>
                                                     <p className="truncate font-mono text-xs opacity-70">{user.email}</p>
                                                 </div>
-                                            </div>
+                                            </button>
 
-                                            <div className="flex shrink-0 items-center justify-between gap-3 pl-12 sm:justify-end sm:pl-0">
+                                            <div className="flex shrink-0 items-center justify-between gap-2.5 pl-12 sm:justify-end sm:pl-0">
                                                 <RoleBadge role={user.role} label={user.role_label} />
 
                                                 <select
@@ -329,6 +397,16 @@ export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
                                                         </option>
                                                     ))}
                                                 </select>
+
+                                                <button
+                                                    type="button"
+                                                    onClick={() => openDetailModal(user.id)}
+                                                    aria-label={`Ver detalhes de ${user.name}`}
+                                                    title="Ver detalhes"
+                                                    className="nb-btn nb-btn-secondary px-2 py-1.5 text-xs"
+                                                >
+                                                    <Eye className="size-3.5" />
+                                                </button>
                                             </div>
                                         </div>
                                     );
@@ -372,6 +450,157 @@ export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
                     )}
                 </section>
             </div>
+
+            {/* Modal de detalhes do usuário */}
+            {selectedUser && (
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="user-detail-modal-title"
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
+                    onClick={(event) => {
+                        if (event.target === event.currentTarget) {
+                            closeDetailModal();
+                        }
+                    }}
+                >
+                    <div className="nb-card max-h-[90vh] w-full max-w-lg overflow-y-auto p-0">
+                        <div className="nb-topbar">
+                            <span className="font-mono text-[11px] font-black tracking-widest uppercase opacity-75">
+                                SCOREBENCH // CONTA #{selectedUser.id}
+                            </span>
+                            <button
+                                type="button"
+                                onClick={closeDetailModal}
+                                aria-label="Fechar"
+                                className="cursor-pointer rounded-xs p-0.5 opacity-70 hover:opacity-100"
+                            >
+                                <X className="size-4" />
+                            </button>
+                        </div>
+
+                        <div className="flex flex-col gap-5 p-5">
+                            {/* Identificação */}
+                            <div className="flex items-start gap-3.5">
+                                <div
+                                    className={`flex size-12 shrink-0 items-center justify-center rounded-sm border-2 border-black font-mono text-base font-black text-neutral-950 ${ROLE_AVATAR_BG[selectedUser.role]}`}
+                                >
+                                    {selectedUser.name.slice(0, 1).toUpperCase()}
+                                </div>
+
+                                <div className="min-w-0 flex-1 space-y-1">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <h2 id="user-detail-modal-title" className="truncate text-lg font-black tracking-tight">
+                                            {selectedUser.name}
+                                        </h2>
+                                        {selectedUser.id === auth.user?.id && (
+                                            <span className="font-mono text-[10px] font-bold uppercase opacity-60">(você)</span>
+                                        )}
+                                    </div>
+
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <RoleBadge role={selectedUser.role} label={selectedUser.role_label} />
+
+                                        {selectedUser.email_verified_at ? (
+                                            <span className="inline-flex items-center gap-1 rounded-sm border border-black bg-lime-200 px-2 py-0.5 font-mono text-[10px] font-black text-neutral-950 uppercase">
+                                                <ShieldCheck className="size-3" />
+                                                E-mail verificado
+                                            </span>
+                                        ) : (
+                                            <span className="inline-flex items-center rounded-sm border border-black bg-amber-200 px-2 py-0.5 font-mono text-[10px] font-black text-neutral-950 uppercase">
+                                                Verificação pendente
+                                            </span>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Dados da conta */}
+                            <div className="grid gap-2.5 sm:grid-cols-2">
+                                <div className="rounded-sm border-2 border-black/20 bg-[#faf7f0] p-3 sm:col-span-2 dark:border-white/20 dark:bg-neutral-900">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <p className="font-mono text-[10px] font-bold tracking-wider uppercase opacity-60">E-mail</p>
+                                        <button
+                                            type="button"
+                                            onClick={() => handleCopyEmail(selectedUser.email)}
+                                            className="inline-flex cursor-pointer items-center gap-1 rounded-sm border border-black bg-white px-1.5 py-0.5 text-[10px] font-extrabold text-neutral-950 hover:bg-neutral-100"
+                                        >
+                                            {copiedEmail ? (
+                                                <>
+                                                    <Check className="size-3" />
+                                                    Copiado
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <Copy className="size-3" />
+                                                    Copiar
+                                                </>
+                                            )}
+                                        </button>
+                                    </div>
+                                    <p className="mt-1 truncate font-mono text-xs font-bold">{selectedUser.email}</p>
+                                </div>
+
+                                <div className="rounded-sm border-2 border-black/20 bg-[#faf7f0] p-3 dark:border-white/20 dark:bg-neutral-900">
+                                    <p className="font-mono text-[10px] font-bold tracking-wider uppercase opacity-60">Cadastrado em</p>
+                                    <p className="mt-1 font-mono text-xs font-bold">{formatDateTime(selectedUser.created_at)}</p>
+                                </div>
+
+                                <div className="rounded-sm border-2 border-black/20 bg-[#faf7f0] p-3 dark:border-white/20 dark:bg-neutral-900">
+                                    <p className="font-mono text-[10px] font-bold tracking-wider uppercase opacity-60">Última atualização</p>
+                                    <p className="mt-1 font-mono text-xs font-bold">{formatDateTime(selectedUser.updated_at)}</p>
+                                </div>
+                            </div>
+
+                            {/* Atividade no sistema */}
+                            <div className="space-y-2">
+                                <p className="font-mono text-[10px] font-black tracking-widest uppercase opacity-65">Atividade na plataforma</p>
+
+                                <div className={`grid gap-2.5 ${selectedUserMetrics.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
+                                    {selectedUserMetrics.map((metric) => (
+                                        <div
+                                            key={metric.label}
+                                            className="rounded-sm border-2 border-black bg-white p-3 dark:border-neutral-700 dark:bg-neutral-950"
+                                        >
+                                            <p className="font-mono text-[10px] font-bold uppercase opacity-60">{metric.label}</p>
+                                            <p className="mt-1 font-mono text-xl font-black">{metric.value}</p>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* Alteração rápida de perfil */}
+                            <div className="flex flex-col gap-1.5 border-t border-black/15 pt-4 dark:border-white/15">
+                                <label htmlFor="detail-role" className="text-xs font-extrabold uppercase">
+                                    Perfil de acesso
+                                </label>
+                                <select
+                                    id="detail-role"
+                                    className="nb-input py-1.5 text-xs font-bold disabled:opacity-50"
+                                    value={selectedUser.role}
+                                    disabled={selectedUser.id === auth.user?.id || updatingUserId === selectedUser.id}
+                                    onChange={(e) => handleRoleChange(selectedUser.id, e.target.value as UserRole)}
+                                >
+                                    {roleOptions.map((option) => (
+                                        <option key={option.value} value={option.value}>
+                                            {option.label}
+                                        </option>
+                                    ))}
+                                </select>
+                                {selectedUser.id === auth.user?.id && (
+                                    <p className="text-[11px] opacity-65">Você não pode alterar o próprio perfil de acesso.</p>
+                                )}
+                            </div>
+
+                            <div className="flex items-center justify-end border-t border-black/15 pt-3 dark:border-white/15">
+                                <button type="button" onClick={closeDetailModal} className="nb-btn nb-btn-secondary text-xs">
+                                    Fechar
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {/* Modal de cadastro de novo usuário */}
             {createModalOpen && (

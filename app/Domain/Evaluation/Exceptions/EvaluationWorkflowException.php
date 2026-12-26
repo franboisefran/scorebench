@@ -132,4 +132,9 @@ final class EvaluationWorkflowException extends DomainException
     {
         return new self('Esta submissão possui indeferimento definitivo e não pode mais ser revertida');
     }
+
+    public static function cannotModifyApprovedSubmission(): self
+    {
+        return new self('Esta submissão já foi homologada e não pode mais ter o status alterado');
+    }
 }
