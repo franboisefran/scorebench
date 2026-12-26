@@ -1,6 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { Award, Search, ShieldAlert, ShieldCheck, Trophy } from 'lucide-react';
-import { type FormEvent, useState } from 'react';
+import { Award, Search, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { type SubmitEvent, useState } from 'react';
 
 interface VerifiedCertificate {
     tier: {
@@ -32,7 +32,7 @@ interface VerifyCertificateProps {
 export default function VerifyCertificate({ queryCode, status, certificate }: VerifyCertificateProps) {
     const [code, setCode] = useState(queryCode);
 
-    function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    function handleSubmit(event: SubmitEvent<HTMLFormElement>): void {
         event.preventDefault();
         const trimmed = code.trim();
 
@@ -45,15 +45,13 @@ export default function VerifyCertificate({ queryCode, status, certificate }: Ve
 
     return (
         <div className="min-h-screen bg-[#f4efe6] text-neutral-950">
-            <Head title="Validar Certificado — ScoreBench" />
+            <Head title="Validar certificado — ScoreBench" />
 
             {/* Topbar pública */}
             <header className="border-b-2 border-black bg-[#fbf8f2]">
                 <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3 md:px-6">
                     <Link href="/" className="flex items-center gap-2.5 font-black tracking-tight">
-                        <span className="flex size-8 items-center justify-center rounded-md border-2 border-black bg-amber-300 shadow-[2px_2px_0_0_#000]">
-                            <Trophy className="size-4" />
-                        </span>
+                        <img src="/images/scorebench-trophy.svg" alt="ScoreBench" className="size-8 shrink-0" />
                         <span className="text-lg">ScoreBench</span>
                     </Link>
 
@@ -159,8 +157,8 @@ export default function VerifyCertificate({ queryCode, status, certificate }: Ve
                         <div className="bg-white p-5 text-sm">
                             <p>
                                 Não localizamos nenhum certificado oficial correspondente ao código{' '}
-                                <code className="nb-code font-bold">{queryCode}</code>. Confira se não houve erro de digitação ou se o desafio já foi
-                                oficialmente encerrado.
+                                <code className="nb-code font-bold">{queryCode}</code> - confira se não houve erro de digitação ou se o desafio já foi
+                                oficialmente encerrado
                             </p>
                         </div>
                     </section>

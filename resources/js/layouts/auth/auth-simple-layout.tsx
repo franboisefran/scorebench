@@ -1,5 +1,4 @@
 import { Link } from '@inertiajs/react';
-import { Trophy } from 'lucide-react';
 import { type PropsWithChildren } from 'react';
 
 interface AuthLayoutProps {
@@ -23,9 +22,7 @@ export default function AuthSimpleLayout({ children, title, description }: Props
                     <div className="flex flex-col gap-6 p-6 sm:p-8">
                         <div className="flex flex-col items-center gap-4 border-b border-black/15 pb-5 dark:border-white/15">
                             <Link href={route('home')} className="inline-flex items-center gap-2.5">
-                                <span className="nb-badge bg-amber-300 p-2 text-neutral-950">
-                                    <Trophy className="size-5" />
-                                </span>
+                                <img src="/images/scorebench-trophy.svg" alt="ScoreBench" className="size-10 shrink-0" />
                                 <span className="text-xl font-black tracking-tight">ScoreBench</span>
                             </Link>
 

@@ -104,6 +104,10 @@ export default function Dashboard({
     const { auth } = usePage<SharedData>().props;
     const roleLabel = auth.user?.role_label ?? role;
 
+    const firstName = auth.user?.name?.trim().split(/\s+/)[0] ?? '';
+    const isRoleAsName = firstName.toLowerCase() === roleLabel.toLowerCase();
+    const greeting = firstName && !isRoleAsName ? `Boas-vindas, ${firstName}` : 'Boas-vindas ao ScoreBench';
+
     const metricCards: Array<{ label: string; value: number; tone: MetricTone; hint: string }> =
         role === 'admin'
             ? [
@@ -175,37 +179,36 @@ export default function Dashboard({
                     </div>
 
                     <div className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
-                        <div className="min-w-0 flex-1 space-y-1">
-                            <h1 className="text-2xl font-black tracking-tight sm:text-3xl">Olá, {auth.user?.name ?? 'usuário'}</h1>
-                            <p className="text-sm opacity-80">
-                                {role === 'admin'
-                                    ? 'Gerencie desafios, forme bancas e acompanhe o progresso das avaliações'
-                                    : role === 'evaluator'
-                                      ? 'Responda a convites de banca, acompanhe seus desafios e acesse sua fila de avaliações'
-                                      : 'Explore desafios abertos, acompanhe suas entregas e consulte os rankings encerrados'}
-                            </p>
+                        <div className="flex min-w-0 flex-1 items-center gap-4">
+                            <img src="/images/scorebench-trophy.svg" alt="ScoreBench" className="size-12 shrink-0 sm:size-14" />
+                            <div className="min-w-0 flex-1 space-y-1">
+                                <h1 className="text-2xl font-black tracking-tight sm:text-3xl">{greeting}</h1>
+                                <p className="text-sm opacity-80">
+                                    {role === 'admin'
+                                        ? 'Gerencie desafios, forme bancas e acompanhe o progresso das avaliações'
+                                        : role === 'evaluator'
+                                          ? 'Responda a convites de banca, acompanhe seus desafios e acesse sua fila de avaliações'
+                                          : 'Explore desafios abertos, acompanhe suas entregas e consulte os rankings encerrados'}
+                                </p>
+                            </div>
                         </div>
 
-                        <div className="flex shrink-0 items-center gap-2">
-                            {role === 'admin' && (
-                                <Link href="/challenges/create" className="nb-btn nb-btn-primary whitespace-nowrap">
-                                    <Plus className="size-4" />
-                                    Novo desafio
-                                </Link>
-                            )}
-                            {role === 'evaluator' && (
-                                <Link href="/evaluations" className="nb-btn nb-btn-primary whitespace-nowrap">
-                                    <ClipboardCheck className="size-4" />
-                                    Fila de avaliações
-                                </Link>
-                            )}
-                            {role === 'candidate' && (
-                                <Link href="/challenges" className="nb-btn nb-btn-primary whitespace-nowrap">
-                                    <Trophy className="size-4" />
-                                    Explorar desafios
-                                </Link>
-                            )}
-                        </div>
+                        {role !== 'admin' && (
+                            <div className="flex shrink-0 items-center gap-2">
+                                {role === 'evaluator' && (
+                                    <Link href="/evaluations" className="nb-btn nb-btn-primary whitespace-nowrap">
+                                        <ClipboardCheck className="size-4" />
+                                        Fila de avaliações
+                                    </Link>
+                                )}
+                                {role === 'candidate' && (
+                                    <Link href="/challenges" className="nb-btn nb-btn-primary whitespace-nowrap">
+                                        <Trophy className="size-4" />
+                                        Explorar desafios
+                                    </Link>
+                                )}
+                            </div>
+                        )}
                     </div>
                 </div>
 
@@ -295,7 +298,7 @@ export default function Dashboard({
                                     </p>
                                 </div>
                                 {role === 'admin' && (
-                                    <Link href="/challenges/create" className="nb-btn nb-btn-primary mt-1 text-xs">
+                                    <Link href="/challenges/create" className="nb-btn nb-btn-info mt-1 text-xs">
                                         <Plus className="size-3.5" />
                                         Criar primeiro desafio
                                     </Link>

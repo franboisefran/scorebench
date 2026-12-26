@@ -73,7 +73,7 @@ export default function ChallengesIndex({ challenges, pendingInvitations = [], c
                         </div>
 
                         {canCreate && (
-                            <Link href="/challenges/create" className="nb-btn nb-btn-primary shrink-0 whitespace-nowrap">
+                            <Link href="/challenges/create" className="nb-btn nb-btn-info shrink-0 whitespace-nowrap">
                                 <Plus className="size-4" />
                                 Novo desafio
                             </Link>
@@ -109,12 +109,12 @@ export default function ChallengesIndex({ challenges, pendingInvitations = [], c
                             <h2 className="text-lg font-black">Nenhum desafio disponível</h2>
                             <p className="max-w-md text-sm opacity-75">
                                 {canCreate
-                                    ? 'Crie o primeiro desafio definindo os critérios, a fórmula de cálculo e os convites da banca.'
-                                    : 'Ainda não há desafios confirmados para o seu perfil neste momento.'}
+                                    ? 'Crie o primeiro desafio definindo os critérios, a fórmula de cálculo e os convites da banca'
+                                    : 'Ainda não há desafios confirmados para o seu perfil neste momento'}
                             </p>
                         </div>
                         {canCreate && (
-                            <Link href="/challenges/create" className="nb-btn nb-btn-primary mt-2">
+                            <Link href="/challenges/create" className="nb-btn nb-btn-info mt-2">
                                 <Plus className="size-4" />
                                 Criar desafio
                             </Link>
