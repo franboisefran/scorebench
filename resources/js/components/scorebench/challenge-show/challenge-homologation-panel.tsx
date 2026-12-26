@@ -17,6 +17,7 @@ import {
     CheckCheck,
     Clock,
     ExternalLink,
+    FileArchive,
     FileDown,
     Gavel,
     History,
@@ -328,6 +329,16 @@ export function ChallengeHomologationPanel({
                                                     >
                                                         <ExternalLink className="size-3" />
                                                         Repo
+                                                    </a>
+                                                )}
+
+                                                {submission.has_archive && (
+                                                    <a
+                                                        href={`/submissions/${submission.id}/archive`}
+                                                        className="inline-flex items-center gap-1 text-xs font-bold underline opacity-75"
+                                                    >
+                                                        <FileArchive className="size-3" />
+                                                        ZIP
                                                     </a>
                                                 )}
                                             </div>

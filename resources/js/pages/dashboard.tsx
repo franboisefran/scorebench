@@ -1,11 +1,17 @@
 import { MetricCard, type MetricTone } from '@/components/scorebench/metric-card';
 import { PendingInvitationsPanel } from '@/components/scorebench/pending-invitations-panel';
-import { ChallengeStatusBadge } from '@/components/scorebench/status-badge';
+import { AppealStatusBadge, ChallengeStatusBadge, HomologationStatusBadge } from '@/components/scorebench/status-badge';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem, type SharedData } from '@/types';
-import { type ChallengeStatus, type EvaluatorPendingInvitation, type UserRole } from '@/types/scorebench';
+import {
+    type ChallengeStatus,
+    type EvaluatorPendingInvitation,
+    type HomologationAppealStatus,
+    type HomologationStatus,
+    type UserRole,
+} from '@/types/scorebench';
 import { Head, Link, usePage } from '@inertiajs/react';
-import { ArrowRight, ClipboardCheck, Clock, FileText, Plus, Trophy } from 'lucide-react';
+import { ArrowRight, ClipboardCheck, Clock, FileText, Gavel, Plus, Trophy } from 'lucide-react';
 
 interface DashboardChallengeItem {
     id: number;
@@ -16,6 +22,12 @@ interface DashboardChallengeItem {
     submissions_count: number;
     evaluators_count?: number;
     has_submitted?: boolean;
+    my_submission_id?: number | null;
+    my_homologation_status?: HomologationStatus | null;
+    my_homologation_status_label?: string | null;
+    my_appeal_status?: HomologationAppealStatus | null;
+    my_appeal_status_label?: string | null;
+    can_submit_appeal?: boolean;
 }
 
 interface DashboardPendingAssignment {
@@ -35,6 +47,25 @@ interface DashboardSubmissionItem {
     challenge_slug: string;
     challenge_status: ChallengeStatus;
     challenge_status_label: string;
+    homologation_status?: HomologationStatus;
+    homologation_status_label?: string;
+    homologation_notes?: string | null;
+    appeal_status?: HomologationAppealStatus;
+    appeal_status_label?: string;
+    allow_resubmission?: boolean;
+    appeal_deadline?: string | null;
+    can_submit_appeal?: boolean;
+    is_definitively_rejected?: boolean;
+}
+
+interface DashboardActionableAppeal {
+    submission_id: number;
+    submission_title: string;
+    challenge_title: string;
+    challenge_slug: string;
+    homologation_notes: string | null;
+    allow_resubmission: boolean;
+    appeal_deadline: string | null;
 }
 
 interface DashboardProps {
@@ -44,6 +75,7 @@ interface DashboardProps {
     pendingAssignments: DashboardPendingAssignment[];
     pendingInvitations?: EvaluatorPendingInvitation[];
     mySubmissions: DashboardSubmissionItem[];
+    actionableAppeals?: DashboardActionableAppeal[];
 }
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -60,7 +92,15 @@ function formatDateTime(iso: string): string {
     }).format(new Date(iso));
 }
 
-export default function Dashboard({ role, stats, recentChallenges, pendingAssignments, pendingInvitations = [], mySubmissions }: DashboardProps) {
+export default function Dashboard({
+    role,
+    stats,
+    recentChallenges,
+    pendingAssignments,
+    pendingInvitations = [],
+    mySubmissions,
+    actionableAppeals = [],
+}: DashboardProps) {
     const { auth } = usePage<SharedData>().props;
     const roleLabel = auth.user?.role_label ?? role;
 
@@ -179,6 +219,55 @@ export default function Dashboard({ role, stats, recentChallenges, pendingAssign
                 {/* Convites pendentes do avaliador */}
                 <PendingInvitationsPanel invitations={pendingInvitations} />
 
+                {/* Alerta de submissões indeferidas com janela de recurso aberta */}
+                {role === 'candidate' && actionableAppeals.length > 0 && (
+                    <section className="nb-card flex flex-col gap-3 bg-rose-100 p-5 text-neutral-950">
+                        <div className="flex items-center gap-2">
+                            <Gavel className="size-4 shrink-0" />
+                            <h2 className="text-sm font-black uppercase">
+                                {actionableAppeals.length === 1
+                                    ? 'Você possui uma submissão indeferida com prazo de recurso aberto'
+                                    : `Você possui ${actionableAppeals.length} submissões indeferidas com prazo de recurso aberto`}
+                            </h2>
+                        </div>
+
+                        <div className="flex flex-col gap-2.5">
+                            {actionableAppeals.map((appeal) => (
+                                <div
+                                    key={appeal.submission_id}
+                                    className="flex flex-wrap items-center justify-between gap-3 rounded-md border-2 border-black bg-white p-3.5 text-neutral-950"
+                                >
+                                    <div className="min-w-0 flex-1 space-y-1">
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <span className="truncate text-xs font-extrabold uppercase opacity-70">{appeal.challenge_title}</span>
+                                            <span className="nb-badge bg-amber-200">
+                                                {appeal.allow_resubmission ? 'Ajuste liberado' : 'Recurso disponível'}
+                                            </span>
+                                        </div>
+                                        <p className="font-black">{appeal.submission_title}</p>
+                                        {appeal.homologation_notes && (
+                                            <p className="text-xs font-semibold opacity-85">
+                                                <strong>Motivo:</strong> {appeal.homologation_notes}
+                                            </p>
+                                        )}
+                                        {appeal.appeal_deadline && (
+                                            <p className="inline-flex items-center gap-1 font-mono text-[11px] font-bold opacity-75">
+                                                <Clock className="size-3" />
+                                                Prazo limite: {formatDateTime(appeal.appeal_deadline)}
+                                            </p>
+                                        )}
+                                    </div>
+
+                                    <Link href={`/submissions/${appeal.submission_id}#recurso`} className="nb-btn nb-btn-primary shrink-0 text-xs">
+                                        <Gavel className="size-3.5" />
+                                        Interpor recurso
+                                    </Link>
+                                </div>
+                            ))}
+                        </div>
+                    </section>
+                )}
+
                 <div className="grid gap-6 lg:grid-cols-12">
                     {/* Coluna principal: Desafios recentes */}
                     <section className="nb-card flex flex-col gap-4 p-5 lg:col-span-7">
@@ -223,8 +312,21 @@ export default function Dashboard({ role, stats, recentChallenges, pendingAssign
                                         <div className="min-w-0">
                                             <div className="flex flex-wrap items-center gap-2">
                                                 <ChallengeStatusBadge status={challenge.status} label={challenge.status_label} />
-                                                {role === 'candidate' && challenge.has_submitted && (
-                                                    <span className="nb-badge bg-emerald-200">Enviada</span>
+                                                {role === 'candidate' &&
+                                                    challenge.has_submitted &&
+                                                    (challenge.my_homologation_status ? (
+                                                        <HomologationStatusBadge
+                                                            status={challenge.my_homologation_status}
+                                                            label={challenge.my_homologation_status_label ?? challenge.my_homologation_status}
+                                                        />
+                                                    ) : (
+                                                        <span className="nb-badge bg-emerald-200">Enviada</span>
+                                                    ))}
+                                                {role === 'candidate' && challenge.my_appeal_status && challenge.my_appeal_status !== 'none' && (
+                                                    <AppealStatusBadge
+                                                        status={challenge.my_appeal_status}
+                                                        label={challenge.my_appeal_status_label ?? challenge.my_appeal_status}
+                                                    />
                                                 )}
                                             </div>
                                             <p className="mt-1.5 truncate font-black">{challenge.title}</p>
@@ -278,9 +380,53 @@ export default function Dashboard({ role, stats, recentChallenges, pendingAssign
                                                         label={submission.challenge_status_label}
                                                     />
                                                 </div>
+
+                                                <div className="flex flex-wrap items-center gap-1.5">
+                                                    {submission.homologation_status && (
+                                                        <HomologationStatusBadge
+                                                            status={submission.homologation_status}
+                                                            label={submission.homologation_status_label ?? submission.homologation_status}
+                                                        />
+                                                    )}
+                                                    {submission.appeal_status && submission.appeal_status !== 'none' && (
+                                                        <AppealStatusBadge
+                                                            status={submission.appeal_status}
+                                                            label={submission.appeal_status_label ?? submission.appeal_status}
+                                                        />
+                                                    )}
+                                                    {submission.homologation_status === 'rejected' &&
+                                                        submission.appeal_status === 'none' &&
+                                                        submission.is_definitively_rejected && (
+                                                            <span className="nb-badge bg-zinc-200 text-neutral-950">Definitivo</span>
+                                                        )}
+                                                </div>
+
                                                 <p className="font-bold">{submission.title}</p>
                                                 <p className="text-xs opacity-75">Enviada em {formatDateTime(submission.submitted_at)}</p>
+
+                                                {submission.homologation_status === 'rejected' && submission.homologation_notes && (
+                                                    <p className="rounded-xs border border-black/20 bg-rose-100 px-2.5 py-1.5 text-xs font-semibold text-neutral-950">
+                                                        <strong>Motivo:</strong> {submission.homologation_notes}
+                                                    </p>
+                                                )}
+
+                                                {submission.can_submit_appeal && submission.appeal_deadline && (
+                                                    <p className="inline-flex items-center gap-1 font-mono text-[11px] font-bold opacity-80">
+                                                        <Clock className="size-3 shrink-0" />
+                                                        Recurso até {formatDateTime(submission.appeal_deadline)}
+                                                    </p>
+                                                )}
+
                                                 <div className="flex flex-wrap items-center gap-2 pt-1">
+                                                    {submission.can_submit_appeal && (
+                                                        <Link
+                                                            href={`/submissions/${submission.id}#recurso`}
+                                                            className="nb-btn nb-btn-primary py-1 text-xs"
+                                                        >
+                                                            <Gavel className="size-3.5" />
+                                                            Interpor recurso
+                                                        </Link>
+                                                    )}
                                                     <Link href={`/submissions/${submission.id}`} className="nb-btn nb-btn-secondary py-1 text-xs">
                                                         Detalhes
                                                     </Link>

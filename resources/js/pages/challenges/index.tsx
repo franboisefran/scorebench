@@ -1,5 +1,5 @@
 import { PendingInvitationsPanel } from '@/components/scorebench/pending-invitations-panel';
-import { ChallengeStatusBadge } from '@/components/scorebench/status-badge';
+import { AppealStatusBadge, ChallengeStatusBadge, HomologationStatusBadge } from '@/components/scorebench/status-badge';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { type ChallengeListItem, type ChallengeStatus, type EvaluatorPendingInvitation } from '@/types/scorebench';
@@ -139,7 +139,21 @@ export default function ChallengesIndex({ challenges, pendingInvitations = [], c
                                     <span className="min-w-0 flex-1 truncate font-mono text-[11px] font-black tracking-wider uppercase opacity-70">
                                         /{challenge.slug}
                                     </span>
-                                    <ChallengeStatusBadge status={challenge.status} label={challenge.status_label} />
+                                    <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+                                        {challenge.my_homologation_status && (
+                                            <HomologationStatusBadge
+                                                status={challenge.my_homologation_status}
+                                                label={challenge.my_homologation_status_label ?? challenge.my_homologation_status}
+                                            />
+                                        )}
+                                        {challenge.my_appeal_status && challenge.my_appeal_status !== 'none' && (
+                                            <AppealStatusBadge
+                                                status={challenge.my_appeal_status}
+                                                label={challenge.my_appeal_status_label ?? challenge.my_appeal_status}
+                                            />
+                                        )}
+                                        <ChallengeStatusBadge status={challenge.status} label={challenge.status_label} />
+                                    </div>
                                 </div>
 
                                 <div className="flex flex-1 flex-col justify-between gap-4 p-5">
