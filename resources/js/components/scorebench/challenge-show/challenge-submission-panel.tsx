@@ -2,12 +2,7 @@ import { SubmissionConfirmModal } from '@/components/scorebench/challenge-show/s
 import { AppealStatusBadge, HomologationStatusBadge } from '@/components/scorebench/status-badge';
 import { formatDateTime, formatFileSize } from '@/lib/scorebench';
 import { type SharedData } from '@/types';
-import {
-    type ChallengeDetail,
-    type ChallengeEnrollmentSummary,
-    type ChallengePermissions,
-    type SubmissionSummary,
-} from '@/types/scorebench';
+import { type ChallengeDetail, type ChallengeEnrollmentSummary, type ChallengePermissions, type SubmissionSummary } from '@/types/scorebench';
 import { Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     AlertTriangle,

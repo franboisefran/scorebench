@@ -1,4 +1,5 @@
 import { ChallengeAdminControls } from '@/components/scorebench/challenge-show/challenge-admin-controls';
+import { ChallengeAmendmentsBanner, ChallengeAmendmentsPanel } from '@/components/scorebench/challenge-show/challenge-amendments-panel';
 import { ChallengeHeaderCard } from '@/components/scorebench/challenge-show/challenge-header-card';
 import { ChallengeHomologationPanel } from '@/components/scorebench/challenge-show/challenge-homologation-panel';
 import { ChallengeInvitationsPanel } from '@/components/scorebench/challenge-show/challenge-invitations-panel';
@@ -143,7 +144,10 @@ export default function ChallengesShow({
 
                 <ChallengeHeaderCard challenge={challenge} permissions={permissions} />
 
+                <ChallengeAmendmentsBanner amendments={challenge.amendments ?? []} />
+
                 <ChallengeMetricsGrid
+                    enrolledCandidatesCount={challenge.enrolled_candidates_count}
                     submissionsCount={challenge.submissions_count}
                     evaluatorsCount={challenge.evaluators_count}
                     evaluatorsPerSubmission={challenge.evaluators_per_submission}
@@ -314,6 +318,8 @@ export default function ChallengesShow({
                         )}
                     </div>
                 )}
+
+                <ChallengeAmendmentsPanel amendments={challenge.amendments ?? []} />
             </div>
         </AppLayout>
     );

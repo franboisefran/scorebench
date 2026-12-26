@@ -12,9 +12,14 @@ use App\Enums\ChallengeDifficulty;
 use App\Enums\ChallengeStatus;
 use App\Enums\SubmissionFormat;
 use App\Models\Challenge;
+use App\Models\ChallengeAmendment;
 use App\Models\User;
+use App\Notifications\ChallengeAmendmentPublished;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 
 final readonly class UpdateChallengeAction
 {
@@ -50,6 +55,7 @@ final readonly class UpdateChallengeAction
         ?float $divergenceThreshold = null,
         bool $updatePassingScore = false,
         bool $updateDivergenceThreshold = false,
+        ?string $amendmentReason = null,
     ): Challenge {
         if (! $editor->isAdmin()) {
             throw ChallengeException::onlyAdminCanCreateChallenge();
@@ -91,7 +97,35 @@ final readonly class UpdateChallengeAction
             $this->formulaEngine->validate((string) $formula, $criterionKeys);
         }
 
-        return DB::transaction(function () use (
+        $publicChanges = ! $canEditStructure
+            ? $this->detectPublicChanges(
+                challenge: $challenge,
+                title: $title,
+                description: $description,
+                track: $track,
+                difficulty: $difficulty,
+                allowedLanguages: $allowedLanguages,
+                submissionFormat: $submissionFormat,
+                submissionDeadline: $submissionDeadline,
+                starterUrl: $starterUrl,
+                briefingPath: $briefingPath,
+                briefingOriginalName: $briefingOriginalName,
+                removeBriefing: $removeBriefing,
+            )
+            : [];
+
+        $cleanAmendmentReason = $amendmentReason !== null && trim($amendmentReason) !== ''
+            ? trim($amendmentReason)
+            : null;
+
+        if ($publicChanges !== [] && $cleanAmendmentReason === null) {
+            throw ChallengeException::amendmentReasonRequired();
+        }
+
+        $createdAmendment = null;
+
+        $updated = DB::transaction(function () use (
+            $editor,
             $challenge,
             $title,
             $description,
@@ -115,6 +149,9 @@ final readonly class UpdateChallengeAction
             $divergenceThreshold,
             $updatePassingScore,
             $updateDivergenceThreshold,
+            $publicChanges,
+            $cleanAmendmentReason,
+            &$createdAmendment,
         ): Challenge {
             $attributes = [
                 'title' => $title,
@@ -173,7 +210,181 @@ final readonly class UpdateChallengeAction
                 }
             }
 
-            return $challenge->fresh(['criteria', 'evaluators']);
+            if ($publicChanges !== [] && $cleanAmendmentReason !== null) {
+                $nextNumber = ((int) $challenge->amendments()->max('number')) + 1;
+
+                $createdAmendment = ChallengeAmendment::create([
+                    'challenge_id' => $challenge->id,
+                    'author_id' => $editor->id,
+                    'number' => $nextNumber,
+                    'reason' => $cleanAmendmentReason,
+                    'changes' => $publicChanges,
+                ]);
+            }
+
+            return $challenge->fresh(['criteria', 'evaluators', 'amendments.author']);
         });
+
+        if ($createdAmendment !== null) {
+            $recipients = $this->resolveAmendmentRecipients($updated, $editor);
+
+            if ($recipients->isNotEmpty()) {
+                Notification::send($recipients, new ChallengeAmendmentPublished($updated, $createdAmendment));
+            }
+        }
+
+        return $updated;
+    }
+
+    /**
+     * @param  list<string>|null  $allowedLanguages
+     * @return list<array{field: string, label: string, from: ?string, to: ?string}>
+     */
+    private function detectPublicChanges(
+        Challenge $challenge,
+        string $title,
+        ?string $description,
+        ?string $track,
+        ?ChallengeDifficulty $difficulty,
+        ?array $allowedLanguages,
+        SubmissionFormat $submissionFormat,
+        ?CarbonInterface $submissionDeadline,
+        ?string $starterUrl,
+        ?string $briefingPath,
+        ?string $briefingOriginalName,
+        bool $removeBriefing,
+    ): array {
+        $changes = [];
+
+        $normalizeString = static fn (?string $value): ?string => $value !== null && trim($value) !== '' ? trim($value) : null;
+
+        $oldTitle = $normalizeString($challenge->title);
+        $newTitle = $normalizeString($title);
+        if ($oldTitle !== $newTitle) {
+            $changes[] = ['field' => 'title', 'label' => 'Título', 'from' => $oldTitle, 'to' => $newTitle];
+        }
+
+        $oldDescription = $normalizeString($challenge->description);
+        $newDescription = $normalizeString($description);
+        if ($oldDescription !== $newDescription) {
+            $changes[] = [
+                'field' => 'description',
+                'label' => 'Descrição',
+                'from' => $oldDescription !== null ? Str::limit($oldDescription, 180) : null,
+                'to' => $newDescription !== null ? Str::limit($newDescription, 180) : null,
+            ];
+        }
+
+        $oldTrack = $normalizeString($challenge->track);
+        $newTrack = $normalizeString($track);
+        if ($oldTrack !== $newTrack) {
+            $changes[] = ['field' => 'track', 'label' => 'Trilha', 'from' => $oldTrack, 'to' => $newTrack];
+        }
+
+        if ($challenge->difficulty !== $difficulty) {
+            $changes[] = [
+                'field' => 'difficulty',
+                'label' => 'Nível',
+                'from' => $challenge->difficulty?->label(),
+                'to' => $difficulty?->label(),
+            ];
+        }
+
+        $normalizeLanguages = static function (?array $items): array {
+            $clean = array_values(array_unique(array_filter(
+                array_map(static fn (mixed $v): string => trim((string) $v), $items ?? []),
+                static fn (string $v): bool => $v !== '',
+            )));
+            sort($clean);
+
+            return $clean;
+        };
+
+        $oldLanguages = $normalizeLanguages($challenge->allowed_languages);
+        $newLanguages = $normalizeLanguages($allowedLanguages);
+        if ($oldLanguages !== $newLanguages) {
+            $changes[] = [
+                'field' => 'allowed_languages',
+                'label' => 'Linguagens permitidas',
+                'from' => $oldLanguages !== [] ? implode(', ', $oldLanguages) : 'Livre',
+                'to' => $newLanguages !== [] ? implode(', ', $newLanguages) : 'Livre',
+            ];
+        }
+
+        $oldFormat = $challenge->submission_format ?? SubmissionFormat::BOTH;
+        if ($oldFormat !== $submissionFormat) {
+            $changes[] = [
+                'field' => 'submission_format',
+                'label' => 'Formato de entrega',
+                'from' => $oldFormat->label(),
+                'to' => $submissionFormat->label(),
+            ];
+        }
+
+        $formatDeadlineKey = static fn (?CarbonInterface $dt): ?string => $dt?->copy()->utc()->format('Y-m-d H:i');
+        $formatDeadlineLabel = static fn (?CarbonInterface $dt): ?string => $dt?->copy()->timezone('America/Sao_Paulo')->format('d/m/Y \à\s H:i');
+
+        if ($formatDeadlineKey($challenge->submission_deadline) !== $formatDeadlineKey($submissionDeadline)) {
+            $changes[] = [
+                'field' => 'submission_deadline',
+                'label' => 'Prazo de submissão',
+                'from' => $formatDeadlineLabel($challenge->submission_deadline) ?? 'Sem prazo',
+                'to' => $formatDeadlineLabel($submissionDeadline) ?? 'Sem prazo',
+            ];
+        }
+
+        $oldStarter = $normalizeString($challenge->starter_url);
+        $newStarter = $normalizeString($starterUrl);
+        if ($oldStarter !== $newStarter) {
+            $changes[] = ['field' => 'starter_url', 'label' => 'Repositório base', 'from' => $oldStarter, 'to' => $newStarter];
+        }
+
+        $oldBriefingName = $challenge->hasBriefing()
+            ? ($challenge->briefing_original_name ?? basename((string) $challenge->briefing_path))
+            : null;
+
+        if ($briefingPath !== null) {
+            $changes[] = [
+                'field' => 'briefing',
+                'label' => 'Especificação (briefing)',
+                'from' => $oldBriefingName,
+                'to' => $briefingOriginalName ?? basename($briefingPath),
+            ];
+        } elseif ($removeBriefing && $oldBriefingName !== null) {
+            $changes[] = [
+                'field' => 'briefing',
+                'label' => 'Especificação (briefing)',
+                'from' => $oldBriefingName,
+                'to' => null,
+            ];
+        }
+
+        return $changes;
+    }
+
+    /**
+     * @return Collection<int, User>
+     */
+    private function resolveAmendmentRecipients(Challenge $challenge, User $editor): Collection
+    {
+        $evaluators = $challenge->evaluators()->get();
+
+        $candidates = $challenge->status === ChallengeStatus::EVALUATING
+            ? User::query()
+                ->whereIn('id', $challenge->submissions()->select('candidate_id'))
+                ->get()
+            : $challenge->enrolledCandidates()
+                ->get()
+                ->merge(
+                    User::query()
+                        ->whereIn('id', $challenge->submissions()->select('candidate_id'))
+                        ->get(),
+                );
+
+        return $evaluators
+            ->merge($candidates)
+            ->unique('id')
+            ->reject(static fn (User $user): bool => $user->id === $editor->id)
+            ->values();
     }
 }

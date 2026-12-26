@@ -207,6 +207,7 @@ export interface ChallengeDetail {
     delete_cooldown_days?: number;
     appeal_window_hours?: number;
     enrolled_candidates_count?: number;
+    amendments?: ChallengeAmendmentItem[];
 }
 
 export interface ChallengePermissions {
@@ -332,4 +333,35 @@ export interface RankingRow {
 
 export interface ChallengeEnrollmentSummary {
     enrolled_at: string | null;
+}
+
+export interface ChallengeAmendmentChange {
+    field: string;
+    label: string;
+    from: string | null;
+    to: string | null;
+}
+
+export interface ChallengeAmendmentItem {
+    id: number;
+    number: number;
+    reason: string;
+    changes: ChallengeAmendmentChange[];
+    author_name: string | null;
+    created_at: string | null;
+}
+
+export interface UserNotificationItem {
+    id: string;
+    type: string;
+    title: string;
+    message: string;
+    url: string | null;
+    read_at: string | null;
+    created_at: string | null;
+}
+
+export interface UserNotificationsPayload {
+    unread_count: number;
+    items: UserNotificationItem[];
 }

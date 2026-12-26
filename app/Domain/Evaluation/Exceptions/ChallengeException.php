@@ -134,4 +134,9 @@ final class ChallengeException extends DomainException
     {
         return new self("Não é possível cancelar a inscrição enquanto o desafio estiver '{$status->label()}'!");
     }
+
+    public static function amendmentReasonRequired(): self
+    {
+        return new self('Informe a justificativa da retificação para registrar as alterações públicas do edital!');
+    }
 }

@@ -191,4 +191,9 @@ class Challenge extends Model
             ->whereKey($user->id)
             ->exists();
     }
+
+    public function amendments(): HasMany
+    {
+        return $this->hasMany(ChallengeAmendment::class)->orderByDesc('number');
+    }
 }

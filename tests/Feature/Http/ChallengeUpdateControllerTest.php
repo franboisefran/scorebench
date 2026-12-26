@@ -129,6 +129,7 @@ it('updates metadata and removes briefing on an open challenge while keeping cri
             'criteria' => [
                 ['name' => 'Outro', 'key' => 'outro', 'min_score' => 0, 'max_score' => 5, 'sort_order' => 1],
             ],
+            'amendment_reason' => 'Atualização dos metadados e remoção do anexo antigo.',
         ])
         ->assertSessionHasNoErrors()
         ->assertRedirect(route('challenges.show', $challenge));

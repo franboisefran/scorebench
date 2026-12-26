@@ -6,6 +6,7 @@ namespace App\Http\Middleware;
 
 use App\Enums\UserRole;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\DatabaseNotification;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -43,6 +44,24 @@ class HandleInertiaRequests extends Middleware
                     'role_label' => $role->label(),
                 ] : null,
             ],
+            'notifications' => $user ? [
+                'unread_count' => $user->unreadNotifications()->count(),
+                'items' => $user->notifications()
+                    ->latest()
+                    ->limit(10)
+                    ->get()
+                    ->map(static fn (DatabaseNotification $notification): array => [
+                        'id' => $notification->id,
+                        'type' => (string) ($notification->data['type'] ?? 'generic'),
+                        'title' => (string) ($notification->data['title'] ?? 'Notificação'),
+                        'message' => (string) ($notification->data['message'] ?? ''),
+                        'url' => isset($notification->data['url']) ? (string) $notification->data['url'] : null,
+                        'read_at' => $notification->read_at?->toIso8601String(),
+                        'created_at' => $notification->created_at?->toIso8601String(),
+                    ])
+                    ->values()
+                    ->all(),
+            ] : null,
         ];
     }
 }

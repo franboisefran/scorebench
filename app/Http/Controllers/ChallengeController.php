@@ -23,6 +23,7 @@ use App\Http\Requests\Challenges\DeleteChallengeRequest;
 use App\Http\Requests\Challenges\StoreChallengeRequest;
 use App\Http\Requests\Challenges\UpdateChallengeRequest;
 use App\Models\Challenge;
+use App\Models\ChallengeAmendment;
 use App\Models\EvaluationAssignment;
 use App\Models\EvaluatorInvitation;
 use App\Models\Submission;
@@ -290,7 +291,7 @@ class ChallengeController extends Controller
         Gate::authorize('view', $challenge);
 
         $user = $request->user();
-        $challenge->load(['criteria', 'creator:id,name']);
+        $challenge->load(['criteria', 'creator:id,name', 'amendments.author:id,name']);
         $challenge->loadCount(['submissions', 'evaluators', 'assignments', 'enrolledCandidates']);
 
         $mySubmission = $user->isCandidate()
@@ -570,6 +571,17 @@ class ChallengeController extends Controller
                 'canDelete' => $user->can('delete', $challenge),
             ],
             'appeal_window_hours' => max(1, (int) config('scorebench.homologation_appeal_window_hours', 48)),
+            'amendments' => $challenge->amendments
+               ->map(static fn (ChallengeAmendment $amendment): array => [
+                   'id' => $amendment->id,
+                   'number' => $amendment->number,
+                   'reason' => $amendment->reason,
+                   'changes' => $amendment->changes ?? [],
+                   'author_name' => $amendment->author?->name,
+                   'created_at' => $amendment->created_at?->toIso8601String(),
+               ])
+               ->values()
+               ->all(),
         ]);
     }
 
@@ -724,6 +736,7 @@ class ChallengeController extends Controller
                 divergenceThreshold: $divergenceThreshold,
                 updatePassingScore: $updatePassingScore,
                 updateDivergenceThreshold: $updateDivergenceThreshold,
+                amendmentReason: isset($validated['amendment_reason']) ? (string) $validated['amendment_reason'] : null,
             );
         } catch (InvalidFormulaException $exception) {
             if ($newBriefingPath !== null) {
@@ -742,7 +755,9 @@ class ChallengeController extends Controller
                 Storage::delete($newBriefingPath);
             }
 
-            throw ValidationException::withMessages(['criteria' => $exception->getMessage()]);
+            $errorKey = $isDraft ? 'criteria' : 'amendment_reason';
+
+            throw ValidationException::withMessages([$errorKey => $exception->getMessage()]);
         }
 
         if ($previousBriefingPath !== null && ($newBriefingPath !== null || $removeBriefing)) {

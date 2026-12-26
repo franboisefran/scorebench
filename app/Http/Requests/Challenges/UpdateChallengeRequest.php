@@ -68,6 +68,7 @@ class UpdateChallengeRequest extends FormRequest
             'remove_briefing' => ['sometimes', 'boolean'],
             'divergence_threshold' => ['nullable', 'numeric', 'gt:0', 'max:10000'],
             'evaluators_per_submission' => ['required', 'integer', 'min:1', 'max:20'],
+            'amendment_reason' => ['nullable', 'string', 'max:2000'],
         ];
 
         if ($isDraft) {

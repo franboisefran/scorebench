@@ -10,7 +10,7 @@ import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { type ChallengeDifficulty, type ChallengeStatus, type FileAttachment, type SelectOption, type SubmissionFormat } from '@/types/scorebench';
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, Lock, Users } from 'lucide-react';
+import { ArrowLeft, Lock, Megaphone, Users } from 'lucide-react';
 import { type SubmitEvent, useState } from 'react';
 
 interface EditableChallenge {
@@ -69,6 +69,7 @@ type EditChallengeFormData = {
     divergence_threshold: string;
     evaluators_per_submission: number;
     criteria: CriterionFormItem[];
+    amendment_reason: string;
 };
 
 function isoToLocalDateTime(iso: string | null): string {
@@ -95,12 +96,19 @@ function localDateTimeToIso(value: string): string | null {
     return Number.isNaN(parsed.getTime()) ? value : parsed.toISOString();
 }
 
+function normalizeLanguageKey(languages: string[]): string {
+    return [...new Set(languages.map((item) => item.trim()).filter(Boolean))].sort().join('|');
+}
+
 export default function ChallengesEdit({ challenge, difficultyOptions, submissionFormatOptions }: EditChallengeProps) {
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Desafios', href: '/challenges' },
         { title: challenge.title, href: `/challenges/${challenge.slug}` },
         { title: 'Editar', href: `/challenges/${challenge.slug}/edit` },
     ];
+
+    const initialSubmissionFormat: SubmissionFormat = challenge.blind_review ? 'archive' : challenge.submission_format;
+    const initialSubmissionDeadline = isoToLocalDateTime(challenge.submission_deadline);
 
     const { data, setData, post, processing, errors, transform } = useForm<EditChallengeFormData>({
         _method: 'put',
@@ -109,8 +117,8 @@ export default function ChallengesEdit({ challenge, difficultyOptions, submissio
         track: challenge.track ?? '',
         difficulty: challenge.difficulty ?? '',
         allowed_languages: challenge.allowed_languages,
-        submission_format: challenge.blind_review ? 'archive' : challenge.submission_format,
-        submission_deadline: isoToLocalDateTime(challenge.submission_deadline),
+        submission_format: initialSubmissionFormat,
+        submission_deadline: initialSubmissionDeadline,
         invitation_deadline: isoToLocalDateTime(challenge.invitation_deadline),
         starter_url: challenge.starter_url ?? '',
         briefing: null,
@@ -127,6 +135,7 @@ export default function ChallengesEdit({ challenge, difficultyOptions, submissio
             max_score: String(item.max_score),
             sort_order: item.sort_order,
         })),
+        amendment_reason: '',
     });
 
     const [previousSubmissionFormat, setPreviousSubmissionFormat] = useState<SubmissionFormat | null>(null);
@@ -147,6 +156,39 @@ export default function ChallengesEdit({ challenge, difficultyOptions, submissio
         data.criteria.some(
             (criterion) => criterion.min_score !== '' && criterion.max_score !== '' && Number(criterion.min_score) >= Number(criterion.max_score),
         );
+
+    const changedPublicFields: string[] = [];
+    if (!challenge.can_edit_structure) {
+        if (data.title.trim() !== challenge.title.trim()) {
+            changedPublicFields.push('Título');
+        }
+        if (data.description.trim() !== (challenge.description ?? '').trim()) {
+            changedPublicFields.push('Descrição');
+        }
+        if (data.track.trim() !== (challenge.track ?? '').trim()) {
+            changedPublicFields.push('Trilha');
+        }
+        if (data.difficulty !== (challenge.difficulty ?? '')) {
+            changedPublicFields.push('Nível');
+        }
+        if (normalizeLanguageKey(data.allowed_languages) !== normalizeLanguageKey(challenge.allowed_languages)) {
+            changedPublicFields.push('Linguagens permitidas');
+        }
+        if (data.submission_format !== initialSubmissionFormat) {
+            changedPublicFields.push('Formato de entrega');
+        }
+        if (data.submission_deadline !== initialSubmissionDeadline) {
+            changedPublicFields.push('Prazo de submissão');
+        }
+        if (data.starter_url.trim() !== (challenge.starter_url ?? '').trim()) {
+            changedPublicFields.push('Repositório base');
+        }
+        if (data.briefing !== null || (data.remove_briefing && challenge.briefing !== null)) {
+            changedPublicFields.push('Especificação (briefing)');
+        }
+    }
+
+    const requiresAmendment = changedPublicFields.length > 0;
 
     function handleBlindReviewChange(checked: boolean): void {
         if (checked) {
@@ -187,6 +229,7 @@ export default function ChallengesEdit({ challenge, difficultyOptions, submissio
                   }))
                 : undefined,
             formula: challenge.can_edit_structure ? formData.formula : undefined,
+            amendment_reason: requiresAmendment ? formData.amendment_reason : undefined,
         }));
         post(`/challenges/${challenge.slug}`);
     }
@@ -215,7 +258,7 @@ export default function ChallengesEdit({ challenge, difficultyOptions, submissio
                         <p className="text-sm opacity-80">
                             {challenge.can_edit_structure
                                 ? 'Enquanto o desafio estiver em rascunho, todos os campos — incluindo critérios, fórmula, nota de corte e avaliação cega — podem ser alterados'
-                                : 'Atualize detalhes, prazos, limiar de divergência e material de apoio (critérios, fórmula e corte ficam travados após a abertura)'}
+                                : 'Alterações em campos públicos do edital (como prazo, descrição ou briefing) publicam uma retificação oficial e notificam inscritos e banca'}
                         </p>
                     </div>
                 </div>
@@ -333,12 +376,54 @@ export default function ChallengesEdit({ challenge, difficultyOptions, submissio
                         </Link>
                     </section>
 
+                    {requiresAmendment && (
+                        <section className="nb-card flex flex-col gap-3 bg-amber-100 p-5 text-neutral-950">
+                            <div className="flex items-center gap-2">
+                                <Megaphone className="size-4" />
+                                <h2 className="text-base font-black uppercase">Publicar retificação do edital</h2>
+                            </div>
+
+                            <p className="text-xs leading-relaxed font-semibold">
+                                Você alterou campos públicos de um desafio já publicado - ao salvar, uma retificação numerada será registrada com o
+                                comparativo automático e enviada por e-mail e no painel para a banca confirmada e os candidatos participantes
+                            </p>
+
+                            <div className="flex flex-wrap gap-1.5">
+                                {changedPublicFields.map((label) => (
+                                    <span key={label} className="nb-badge bg-white text-neutral-950">
+                                        {label}
+                                    </span>
+                                ))}
+                            </div>
+
+                            <div className="flex flex-col gap-1">
+                                <label htmlFor="amendment-reason" className="text-xs font-extrabold uppercase">
+                                    Justificativa da retificação <span className="text-rose-600">*</span>
+                                </label>
+                                <textarea
+                                    id="amendment-reason"
+                                    rows={3}
+                                    className="nb-input bg-white text-neutral-950"
+                                    value={data.amendment_reason}
+                                    onChange={(e) => setData('amendment_reason', e.target.value)}
+                                    placeholder="Ex.: Prazo de envio prorrogado em 48 horas devido à atualização da documentação técnica"
+                                    required
+                                />
+                                {errorMap.amendment_reason && <p className="text-xs font-bold text-rose-700">{errorMap.amendment_reason}</p>}
+                            </div>
+                        </section>
+                    )}
+
                     <div className="flex items-center justify-end gap-3">
                         <Link href={`/challenges/${challenge.slug}`} className="nb-btn nb-btn-secondary">
                             Cancelar
                         </Link>
-                        <button type="submit" disabled={processing || hasInvalidScoreRange} className="nb-btn nb-btn-primary disabled:opacity-50">
-                            {processing ? 'Salvando...' : 'Salvar alterações'}
+                        <button
+                            type="submit"
+                            disabled={processing || hasInvalidScoreRange || (requiresAmendment && data.amendment_reason.trim() === '')}
+                            className="nb-btn nb-btn-primary disabled:opacity-50"
+                        >
+                            {processing ? 'Salvando...' : requiresAmendment ? 'Salvar e publicar retificação' : 'Salvar alterações'}
                         </button>
                     </div>
                 </form>
