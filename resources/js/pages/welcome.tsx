@@ -2,7 +2,7 @@ import { FormulaPill } from '@/components/scorebench/formula-pill';
 import { ChallengeStatusBadge, RoleBadge } from '@/components/scorebench/status-badge';
 import { type SharedData } from '@/types';
 import { Head, Link, usePage } from '@inertiajs/react';
-import { AlertTriangle, ArrowRight, Award, ClipboardCheck, EyeOff, FileCheck2, Scale, ShieldCheck, Sigma, Trophy, Users } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Award, ClipboardCheck, EyeOff, FileCheck2, Scale, ShieldCheck, Sigma, Users } from 'lucide-react';
 
 const WORKFLOW_STEPS = [
     {
@@ -48,9 +48,7 @@ export default function Welcome() {
                 <header className="border-b-2 border-black bg-[#faf7f0] dark:border-neutral-700 dark:bg-neutral-950">
                     <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3.5 md:px-6">
                         <Link href="/" className="inline-flex items-center gap-2.5">
-                            <span className="flex size-8 items-center justify-center rounded-md border-2 border-black bg-amber-300 text-neutral-950 shadow-[2px_2px_0_0_#000]">
-                                <Trophy className="size-4" />
-                            </span>
+                            <img src="/images/scorebench-trophy.svg" alt="ScoreBench" className="size-8 shrink-0" />
                             <span className="text-lg font-black tracking-tight">ScoreBench</span>
                         </Link>
 

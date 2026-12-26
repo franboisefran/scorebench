@@ -198,7 +198,9 @@ export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
                 <div className="nb-card overflow-hidden p-0">
                     <div className="nb-topbar">
                         <span className="font-mono text-[11px] font-black tracking-widest uppercase opacity-75">SCOREBENCH // GESTÃO DE ACESSOS</span>
-                        <span className="font-mono text-[11px] font-bold opacity-60">{counts.total} contas</span>
+                        <span className="font-mono text-[11px] font-bold opacity-60">
+                            {counts.total} {counts.total === 1 ? 'conta' : 'contas'}
+                        </span>
                     </div>
 
                     <div className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
@@ -209,7 +211,7 @@ export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
                             </p>
                         </div>
 
-                        <button type="button" onClick={openCreateModal} className="nb-btn nb-btn-primary shrink-0 whitespace-nowrap">
+                        <button type="button" onClick={openCreateModal} className="nb-btn nb-btn-info shrink-0 whitespace-nowrap">
                             <Plus className="size-4" />
                             Novo usuário
                         </button>

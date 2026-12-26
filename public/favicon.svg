@@ -1,11 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-    <rect x="4" y="4" width="56" height="56" rx="14" fill="#facc15" stroke="#111111" stroke-width="5" />
-    <g transform="translate(14.6 14.6) scale(1.45)" fill="none" stroke="#111111" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
-        <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
-        <path d="M4 22h16" />
-        <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
-        <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
-        <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
-    </g>
+<svg width="128" height="128" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M98 14H34C22.9543 14 14 22.9543 14 34V98C14 109.046 22.9543 118 34 118H98C109.046 118 118 109.046 118 98V34C118 22.9543 109.046 14 98 14Z" fill="#0A0A0A"/>
+<path d="M92 8H28C16.9543 8 8 16.9543 8 28V92C8 103.046 16.9543 112 28 112H92C103.046 112 112 103.046 112 92V28C112 16.9543 103.046 8 92 8Z" fill="#FACC15" stroke-width="6" stroke="#0A0A0A"/>
+<path d="M45 33H31V43C31 48 35 51 45 51" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke="#0A0A0A"/>
+<path d="M75 33H89V43C89 48 85 51 75 51" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke="#0A0A0A"/>
+<path d="M64 57H56V72H64V57Z" fill="#0A0A0A"/>
+<path d="M42 27H78V43C78 52.5 70 59 60 59C50 59 42 52.5 42 43V27Z" fill="white" stroke-width="6" stroke-linejoin="round" stroke="#0A0A0A"/>
+<path d="M43 78H31C29.3431 78 28 79.3431 28 81V92C28 93.6569 29.3431 95 31 95H43C44.6569 95 46 93.6569 46 92V81C46 79.3431 44.6569 78 43 78Z" fill="#0A0A0A"/>
+<path d="M67 70H53C51.3431 70 50 71.3431 50 73V92C50 93.6569 51.3431 95 53 95H67C68.6569 95 70 93.6569 70 92V73C70 71.3431 68.6569 70 67 70Z" fill="#0A0A0A"/>
+<path d="M89 83H77C75.3431 83 74 84.3431 74 86V92C74 93.6569 75.3431 95 77 95H89C90.6569 95 92 93.6569 92 92V86C92 84.3431 90.6569 83 89 83Z" fill="#0A0A0A"/>
 </svg>
