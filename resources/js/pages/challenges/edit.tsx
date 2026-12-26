@@ -109,7 +109,7 @@ export default function ChallengesEdit({ challenge, difficultyOptions, submissio
         track: challenge.track ?? '',
         difficulty: challenge.difficulty ?? '',
         allowed_languages: challenge.allowed_languages,
-        submission_format: challenge.submission_format,
+        submission_format: challenge.blind_review ? 'archive' : challenge.submission_format,
         submission_deadline: isoToLocalDateTime(challenge.submission_deadline),
         invitation_deadline: isoToLocalDateTime(challenge.invitation_deadline),
         starter_url: challenge.starter_url ?? '',
@@ -145,6 +145,7 @@ export default function ChallengesEdit({ challenge, difficultyOptions, submissio
         event.preventDefault();
         transform((formData) => ({
             ...formData,
+            submission_format: formData.blind_review ? 'archive' : formData.submission_format,
             submission_deadline: localDateTimeToIso(formData.submission_deadline),
             invitation_deadline: localDateTimeToIso(formData.invitation_deadline),
             divergence_threshold: formData.divergence_threshold === '' ? null : Number(formData.divergence_threshold),
@@ -209,6 +210,7 @@ export default function ChallengesEdit({ challenge, difficultyOptions, submissio
 
                     <ChallengeDeliverySection
                         submissionFormat={data.submission_format}
+                        blindReview={data.blind_review}
                         submissionDeadline={data.submission_deadline}
                         invitationDeadline={data.invitation_deadline}
                         starterUrl={data.starter_url}
@@ -281,7 +283,13 @@ export default function ChallengesEdit({ challenge, difficultyOptions, submissio
                         canEditStructure={challenge.can_edit_structure}
                         errors={errorMap}
                         onPassingScoreChange={(value) => setData('passing_score', value)}
-                        onBlindReviewChange={(value) => setData('blind_review', value)}
+                        onBlindReviewChange={(value) =>
+                            setData((prev) => ({
+                                ...prev,
+                                blind_review: value,
+                                submission_format: value ? 'archive' : prev.submission_format,
+                            }))
+                        }
                         onDivergenceThresholdChange={(value) => setData('divergence_threshold', value)}
                     />
 

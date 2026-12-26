@@ -1,11 +1,12 @@
 import { formatFileSize } from '@/lib/scorebench';
 import { type FileAttachment, type SelectOption, type SubmissionFormat } from '@/types/scorebench';
-import { CalendarClock, Download, Paperclip, RotateCcw, Trash2, Upload } from 'lucide-react';
+import { CalendarClock, Download, Lock, Paperclip, RotateCcw, Trash2, Upload } from 'lucide-react';
 import { useRef } from 'react';
 import { type FormErrorMap } from './types';
 
 interface ChallengeDeliverySectionProps {
     submissionFormat: SubmissionFormat;
+    blindReview?: boolean;
     submissionDeadline: string;
     invitationDeadline: string;
     starterUrl: string;
@@ -44,6 +45,7 @@ function sanitizeDeadlineInput(value: string): string {
 
 export function ChallengeDeliverySection({
     submissionFormat,
+    blindReview = false,
     submissionDeadline,
     invitationDeadline,
     starterUrl,
@@ -107,8 +109,9 @@ export function ChallengeDeliverySection({
                     </label>
                     <select
                         id="submission_format"
-                        className="nb-input"
-                        value={submissionFormat}
+                        className="nb-input disabled:cursor-not-allowed disabled:opacity-70"
+                        value={blindReview ? 'archive' : submissionFormat}
+                        disabled={blindReview}
                         onChange={(e) => onSubmissionFormatChange(e.target.value as SubmissionFormat)}
                     >
                         {submissionFormatOptions.map((option) => (
@@ -117,6 +120,12 @@ export function ChallengeDeliverySection({
                             </option>
                         ))}
                     </select>
+                    {blindReview && (
+                        <p className="inline-flex items-start gap-1 text-[11px] font-bold text-sky-800 dark:text-sky-300">
+                            <Lock className="mt-0.5 size-3 shrink-0" />
+                            <span>Travado em arquivo .zip porque a avaliação cega está ativada (links de repositório podem expor o candidato)</span>
+                        </p>
+                    )}
                     {errors.submission_format && <p className="text-xs font-bold text-rose-600">{errors.submission_format}</p>}
                 </div>
 

@@ -11100,8 +11100,7 @@ export function EvaluationConfirmModal({
                                 Avaliação definitiva
                             </h2>
                             <p className="text-xs leading-relaxed font-semibold">
-                                Após concluir, as notas e comentários de <strong>{submissionTitle}</strong> não poderão ser alterados. Revise o resumo
-                                antes de enviar!
+                                Após concluir, as notas e comentários de <strong>{submissionTitle}</strong> não poderão ser alterados - revise o resumo antes de enviar!
                             </p>
                         </div>
                     </div>

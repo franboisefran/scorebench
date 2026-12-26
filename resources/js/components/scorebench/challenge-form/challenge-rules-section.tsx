@@ -120,7 +120,8 @@ export function ChallengeRulesSection({
                         <span className="text-xs font-black uppercase">Avaliação cega (Blind Review)</span>
                     </div>
                     <p className="text-xs font-medium opacity-80">
-                        Oculta nome e e-mail dos candidatos para os avaliadores (exibindo "Candidato #001") até o encerramento oficial do desafio
+                        Oculta nome e e-mail dos candidatos para os avaliadores (exibindo "Candidato #001") até o encerramento oficial e restringe a
+                        entrega exclusivamente a arquivo .zip
                     </p>
                 </div>
             </label>

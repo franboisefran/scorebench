@@ -1,14 +1,16 @@
 import { SubmissionConfirmModal } from '@/components/scorebench/challenge-show/submission-confirm-modal';
 import { AppealStatusBadge, HomologationStatusBadge } from '@/components/scorebench/status-badge';
 import { formatDateTime, formatFileSize } from '@/lib/scorebench';
+import { type SharedData } from '@/types';
 import { type ChallengeDetail, type ChallengePermissions, type SubmissionSummary } from '@/types/scorebench';
-import { Link, useForm } from '@inertiajs/react';
+import { Link, useForm, usePage } from '@inertiajs/react';
 import {
     AlertTriangle,
     Award,
     CheckCircle2,
     Clock,
     ExternalLink,
+    EyeOff,
     FileArchive,
     FileCheck2,
     Gavel,
@@ -34,7 +36,10 @@ type SubmissionFormData = {
     notes: string;
 };
 
+const IGNORED_NAME_CONNECTORS = new Set(['das', 'dos', 'del', 'van', 'von']);
+
 export function ChallengeSubmissionPanel({ challenge, mySubmission, permissions }: ChallengeSubmissionPanelProps) {
+    const { auth } = usePage<SharedData>().props;
     const archiveInputRef = useRef<HTMLInputElement>(null);
     const [confirmOpen, setConfirmOpen] = useState(false);
 
@@ -52,6 +57,22 @@ export function ChallengeSubmissionPanel({ challenge, mySubmission, permissions 
     const allowsArchive = challenge.submission_format === 'archive' || challenge.submission_format === 'both';
     const requiresRepository = challenge.submission_format === 'repository';
     const requiresArchive = challenge.submission_format === 'archive';
+
+    const candidateNameTokens = (auth.user?.name ?? '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .split(/\s+/)
+        .filter((token) => token.length >= 3 && !IGNORED_NAME_CONNECTORS.has(token));
+
+    const normalizedSubmissionText = `${form.data.title} ${form.data.notes}`
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase();
+
+    const possibleIdentityLeak =
+        challenge.blind_review &&
+        candidateNameTokens.some((token) => new RegExp(`\\b${token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(normalizedSubmissionText));
 
     function clearArchive(): void {
         form.setData('archive', null);
@@ -204,6 +225,19 @@ export function ChallengeSubmissionPanel({ challenge, mySubmission, permissions 
                         )}
                     </div>
 
+                    {challenge.blind_review && (
+                        <div className="nb-card-muted flex items-start gap-2.5 bg-sky-100 p-3 text-xs text-neutral-950">
+                            <EyeOff className="mt-0.5 size-4 shrink-0" />
+                            <div className="space-y-0.5">
+                                <p className="font-black uppercase">Avaliação cega ativada</p>
+                                <p className="font-semibold opacity-85">
+                                    Não inclua seu nome, e-mail ou identificadores pessoais no título da entrega, nas observações, em links ou dentro
+                                    dos arquivos do .zip
+                                </p>
+                            </div>
+                        </div>
+                    )}
+
                     {errors.submission && <div className="nb-card-muted bg-rose-200 p-3 text-xs font-bold text-black">{errors.submission}</div>}
 
                     <form onSubmit={handleRequestConfirm} className="flex flex-col gap-4">
@@ -240,7 +274,7 @@ export function ChallengeSubmissionPanel({ challenge, mySubmission, permissions 
                             </div>
                         </div>
 
-                        <div className="grid gap-4 md:grid-cols-2">
+                        <div className={allowsRepository ? 'grid gap-4 md:grid-cols-2' : 'flex flex-col gap-4'}>
                             {allowsRepository && (
                                 <div className="flex flex-col gap-1">
                                     <label htmlFor="submission-repo" className="text-xs font-extrabold uppercase">
@@ -340,6 +374,16 @@ export function ChallengeSubmissionPanel({ challenge, mySubmission, permissions 
                             />
                             {errors.notes && <p className="text-xs font-bold text-rose-600">{errors.notes}</p>}
                         </div>
+
+                        {possibleIdentityLeak && (
+                            <div className="nb-card-muted flex items-start gap-2 bg-amber-100 p-3 text-xs font-semibold text-neutral-950">
+                                <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+                                <span>
+                                    Encontramos parte do seu nome no título ou nas observações — como este desafio usa avaliação cega, vale remover
+                                    para evitar identificação pela banca
+                                </span>
+                            </div>
+                        )}
 
                         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                             <p className="text-xs font-semibold opacity-65">Envio único — você poderá revisar os dados antes de confirmar</p>
