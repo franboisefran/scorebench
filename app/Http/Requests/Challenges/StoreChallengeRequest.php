@@ -57,6 +57,8 @@ class StoreChallengeRequest extends FormRequest
      */
     public function rules(): array
     {
+        $blindReview = $this->boolean('blind_review');
+
         return [
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:5000'],
@@ -64,7 +66,9 @@ class StoreChallengeRequest extends FormRequest
             'difficulty' => ['nullable', Rule::enum(ChallengeDifficulty::class)],
             'allowed_languages' => ['nullable', 'array', 'max:15'],
             'allowed_languages.*' => ['string', 'max:40'],
-            'submission_format' => ['sometimes', Rule::enum(SubmissionFormat::class)],
+            'submission_format' => $blindReview
+                ? ['required', Rule::in([SubmissionFormat::ARCHIVE->value])]
+                : ['sometimes', Rule::enum(SubmissionFormat::class)],
             'submission_deadline' => ['nullable', 'date', 'after:now', 'before_or_equal:2099-12-31 23:59:59'],
             'invitation_deadline' => ['nullable', 'date', 'after:now', 'before_or_equal:2099-12-31 23:59:59'],
             'starter_url' => ['nullable', 'url:http,https', 'max:2048'],
@@ -91,6 +95,17 @@ class StoreChallengeRequest extends FormRequest
             'external_invitations' => ['sometimes', 'array', 'max:30'],
             'external_invitations.*.name' => ['nullable', 'string', 'max:255'],
             'external_invitations.*.email' => ['required', 'string', 'email', 'max:255'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'submission_format.required' => 'Desafios com avaliação cega exigem entrega exclusiva em arquivo .zip',
+            'submission_format.in' => 'Desafios com avaliação cega exigem entrega exclusiva em arquivo .zip para preservar o anonimato do candidato',
         ];
     }
 }

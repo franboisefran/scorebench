@@ -208,7 +208,7 @@ export function ResolveAppealModal({ submission, processing, onClose, onResolve 
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-[2px]"
             role="dialog"
             aria-modal="true"
-            onClick={() => !decision && onClose()}
+            onClick={() => !processing && onClose()}
         >
             <div className="nb-card max-h-[90vh] w-full max-w-2xl overflow-y-auto p-0" onClick={(e) => e.stopPropagation()}>
                 <div className="flex items-center justify-between gap-2 border-b-2 border-black bg-amber-200 px-5 py-2.5 text-neutral-950">

@@ -70,6 +70,7 @@ export default function ChallengesCreate({ difficultyOptions, submissionFormatOp
         window.sessionStorage.setItem('scorebench:focus-board', '1');
         transform((formData) => ({
             ...formData,
+            submission_format: formData.blind_review ? 'archive' : formData.submission_format,
             submission_deadline: localDateTimeToIso(formData.submission_deadline),
             invitation_deadline: localDateTimeToIso(formData.invitation_deadline),
             passing_score: formData.passing_score === '' ? null : Number(formData.passing_score),
@@ -127,6 +128,7 @@ export default function ChallengesCreate({ difficultyOptions, submissionFormatOp
 
                     <ChallengeDeliverySection
                         submissionFormat={data.submission_format}
+                        blindReview={data.blind_review}
                         submissionDeadline={data.submission_deadline}
                         invitationDeadline={data.invitation_deadline}
                         starterUrl={data.starter_url}
@@ -157,7 +159,13 @@ export default function ChallengesCreate({ difficultyOptions, submissionFormatOp
                         divergenceThreshold={data.divergence_threshold}
                         errors={errorMap}
                         onPassingScoreChange={(value) => setData('passing_score', value)}
-                        onBlindReviewChange={(value) => setData('blind_review', value)}
+                        onBlindReviewChange={(value) =>
+                            setData((prev) => ({
+                                ...prev,
+                                blind_review: value,
+                                submission_format: value ? 'archive' : prev.submission_format,
+                            }))
+                        }
                         onDivergenceThresholdChange={(value) => setData('divergence_threshold', value)}
                     />
 

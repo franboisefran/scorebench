@@ -41,6 +41,9 @@ class UpdateChallengeRequest extends FormRequest
     {
         $challenge = $this->route('challenge');
         $isDraft = $challenge instanceof Challenge && $challenge->status === ChallengeStatus::DRAFT;
+        $effectiveBlindReview = $isDraft && $this->has('blind_review')
+            ? $this->boolean('blind_review')
+            : ($challenge instanceof Challenge && $challenge->blind_review);
 
         $rules = [
             'title' => ['required', 'string', 'max:255'],
@@ -49,7 +52,9 @@ class UpdateChallengeRequest extends FormRequest
             'difficulty' => ['nullable', Rule::enum(ChallengeDifficulty::class)],
             'allowed_languages' => ['nullable', 'array', 'max:15'],
             'allowed_languages.*' => ['string', 'max:40'],
-            'submission_format' => ['required', Rule::enum(SubmissionFormat::class)],
+            'submission_format' => $effectiveBlindReview
+                ? ['required', Rule::in([SubmissionFormat::ARCHIVE->value])]
+                : ['required', Rule::enum(SubmissionFormat::class)],
             'submission_deadline' => ['nullable', 'date', 'after_or_equal:2020-01-01 00:00:00', 'before_or_equal:2099-12-31 23:59:59'],
             'invitation_deadline' => ['nullable', 'date', 'after_or_equal:2020-01-01 00:00:00', 'before_or_equal:2099-12-31 23:59:59'],
             'starter_url' => ['nullable', 'url:http,https', 'max:2048'],
@@ -78,5 +83,15 @@ class UpdateChallengeRequest extends FormRequest
         }
 
         return $rules;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'submission_format.in' => 'Desafios com avaliação cega exigem entrega exclusiva em arquivo .zip para preservar o anonimato do candidato',
+        ];
     }
 }
