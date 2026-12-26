@@ -6,9 +6,11 @@ namespace App\Http\Controllers;
 
 use App\Actions\Challenges\SubmitChallengeEntryAction;
 use App\Domain\Evaluation\Exceptions\ChallengeException;
+use App\Enums\SubmissionFormat;
 use App\Http\Requests\Submissions\StoreSubmissionRequest;
 use App\Models\Challenge;
 use App\Models\Submission;
+use App\Models\SubmissionHomologationEvent;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -66,9 +68,15 @@ class SubmissionController extends Controller
     {
         Gate::authorize('view', $submission);
 
-        $submission->load(['challenge:id,title,slug,status,blind_review', 'candidate:id,name,email']);
+        $submission->load([
+            'challenge:id,title,slug,status,blind_review,submission_format',
+            'candidate:id,name,email',
+            'homologationEvents.actor:id,name',
+        ]);
 
-        $isBlind = $submission->challenge->isBlindFor($request->user());
+        $user = $request->user();
+        $isBlind = $submission->challenge->isBlindFor($user);
+        $canViewAppealDetails = ! $isBlind && ($user->isAdmin() || $submission->candidate_id === $user->id);
 
         return Inertia::render('submissions/show', [
             'submission' => [
@@ -88,8 +96,34 @@ class SubmissionController extends Controller
                 'submitted_at' => $submission->submitted_at->toIso8601String(),
                 'homologation_status' => $submission->homologation_status->value,
                 'homologation_status_label' => $submission->homologation_status->label(),
-                'homologation_notes' => $submission->homologation_notes,
+                'homologation_notes' => $canViewAppealDetails ? $submission->homologation_notes : null,
                 'homologated_at' => $submission->homologated_at?->toIso8601String(),
+                'appeal_status' => $canViewAppealDetails ? $submission->appealStatus()->value : 'none',
+                'appeal_status_label' => $canViewAppealDetails ? $submission->appealStatus()->label() : null,
+                'appeal_allowed' => $canViewAppealDetails && $submission->homologation_appeal_allowed,
+                'allow_resubmission' => $canViewAppealDetails && $submission->homologation_allow_resubmission,
+                'appeal_deadline' => $canViewAppealDetails ? $submission->homologation_appeal_deadline?->toIso8601String() : null,
+                'appeal_window_expired' => $canViewAppealDetails && $submission->isAppealWindowExpired(),
+                'can_submit_appeal' => $user->can('appeal', $submission) && $submission->canSubmitAppeal(),
+                'is_definitively_rejected' => $canViewAppealDetails && $submission->isDefinitivelyRejected(),
+                'appeal_reason' => $canViewAppealDetails ? $submission->homologation_appeal_reason : null,
+                'appealed_at' => $canViewAppealDetails ? $submission->homologation_appealed_at?->toIso8601String() : null,
+                'appeal_decision_notes' => $canViewAppealDetails ? $submission->homologation_appeal_decision_notes : null,
+                'appeal_resolved_at' => $canViewAppealDetails ? $submission->homologation_appeal_resolved_at?->toIso8601String() : null,
+                'homologation_events' => $canViewAppealDetails
+                    ? $submission->homologationEvents
+                        ->map(static fn (SubmissionHomologationEvent $event): array => [
+                            'id' => $event->id,
+                            'action' => $event->action->value,
+                            'action_label' => $event->action->label(),
+                            'actor_name' => $event->actor?->name,
+                            'notes' => $event->notes,
+                            'metadata' => $event->metadata,
+                            'created_at' => $event->created_at?->toIso8601String(),
+                        ])
+                        ->values()
+                        ->all()
+                    : [],
                 'is_blind' => $isBlind,
                 'candidate' => [
                     'id' => $isBlind ? null : $submission->candidate->id,
@@ -102,6 +136,7 @@ class SubmissionController extends Controller
                     'slug' => $submission->challenge->slug,
                     'status' => $submission->challenge->status->value,
                     'status_label' => $submission->challenge->status->label(),
+                    'submission_format' => ($submission->challenge->submission_format ?? SubmissionFormat::BOTH)->value,
                 ],
             ],
         ]);

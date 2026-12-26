@@ -70,4 +70,61 @@ final class EvaluationWorkflowException extends DomainException
     {
         return new self('Não há submissões homologadas disponíveis para alocar avaliadores');
     }
+
+    public static function pendingAppealsExist(int $count): self
+    {
+        return new self(
+            "Ainda há {$count} recurso(s) de homologação aguardando análise. Julgue todos os recursos antes de alocar avaliadores"
+        );
+    }
+
+    public static function reversionRequiresNotes(): self
+    {
+        return new self('Informe a justificativa para reverter a decisão de homologação');
+    }
+
+    public static function pendingAppealBlocksDirectHomologation(): self
+    {
+        return new self('Esta submissão possui um recurso pendente — utilize a opção "Analisar recurso" para registrar a decisão');
+    }
+
+    public static function appealNotAllowed(): self
+    {
+        return new self('Esta submissão não está habilitada para interposição de recurso');
+    }
+
+    public static function appealAlreadySubmitted(): self
+    {
+        return new self('Já existe um recurso registrado para esta submissão');
+    }
+
+    public static function appealDeadlinePassed(): self
+    {
+        return new self('O prazo para interposição de recurso já foi encerrado');
+    }
+
+    public static function appealChallengeNotOpen(): self
+    {
+        return new self('Recursos só podem ser enviados enquanto o desafio estiver aberto');
+    }
+
+    public static function appealReasonRequired(): self
+    {
+        return new self('Informe a justificativa do recurso');
+    }
+
+    public static function noPendingAppealToResolve(): self
+    {
+        return new self('Não há recurso pendente de análise para esta submissão');
+    }
+
+    public static function appealDenialRequiresNotes(): self
+    {
+        return new self('Informe a justificativa ao manter o indeferimento do recurso');
+    }
+
+    public static function resubmissionRequiresDeliveryArtifact(): self
+    {
+        return new self('A entrega precisa manter ao menos a URL do repositório ou um arquivo .zip');
+    }
 }

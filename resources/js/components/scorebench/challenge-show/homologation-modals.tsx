@@ -1,0 +1,471 @@
+import { HomologationTimeline } from '@/components/scorebench/homologation-timeline';
+import { formatDateTime } from '@/lib/scorebench';
+import { type AdminSubmissionItem, type HomologationRejectionMode, type HomologationStatus } from '@/types/scorebench';
+import { AlertTriangle, Check, Gavel, RotateCcw, ShieldAlert, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+
+interface RejectionModeSelectorProps {
+    value: HomologationRejectionMode;
+    onChange: (mode: HomologationRejectionMode) => void;
+    appealWindowHours: number;
+}
+
+function RejectionModeSelector({ value, onChange, appealWindowHours }: RejectionModeSelectorProps) {
+    const options: { value: HomologationRejectionMode; title: string; description: string }[] = [
+        {
+            value: 'with_appeal',
+            title: `Indeferir com recurso (${appealWindowHours}h — entrega congelada)`,
+            description: 'Candidato pode enviar uma justificativa (ex.: liberar acesso a repositório privado) sem trocar arquivos ou links',
+        },
+        {
+            value: 'with_resubmission',
+            title: `Indeferir com autorização de ajuste (${appealWindowHours}h)`,
+            description:
+                'Permite um recurso com atualização de links ou substituição do arquivo .zip (ideal para falha sanável ou arquivo corrompido)',
+        },
+        {
+            value: 'definitive',
+            title: 'Indeferimento definitivo (sem recurso)',
+            description: 'Encerra a possibilidade de recurso imediatamente para o candidato (casos de fraude, plágio ou entrega inválida)',
+        },
+    ];
+
+    return (
+        <div className="flex flex-col gap-2">
+            <span className="text-xs font-extrabold uppercase">Modalidade do indeferimento</span>
+            <div className="flex flex-col gap-2">
+                {options.map((option) => {
+                    const selected = value === option.value;
+
+                    return (
+                        <label
+                            key={option.value}
+                            className={`flex cursor-pointer items-start gap-2.5 rounded-md border-2 border-black p-3 text-xs transition-colors ${
+                                selected
+                                    ? option.value === 'definitive'
+                                        ? 'bg-rose-200 text-neutral-950'
+                                        : 'bg-amber-200 text-neutral-950'
+                                    : 'bg-[#fbf8f2] text-neutral-950 hover:bg-amber-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100'
+                            }`}
+                        >
+                            <input
+                                type="radio"
+                                name="rejection_mode"
+                                value={option.value}
+                                checked={selected}
+                                onChange={() => onChange(option.value)}
+                                className="mt-0.5 accent-black"
+                            />
+                            <div className="space-y-0.5">
+                                <p className="font-black">{option.title}</p>
+                                <p className="leading-relaxed opacity-80">{option.description}</p>
+                            </div>
+                        </label>
+                    );
+                })}
+            </div>
+        </div>
+    );
+}
+
+/* 1. MODAL DE INDEFERIMENTO (ENTREGA PENDENTE) */
+
+interface RejectSubmissionModalProps {
+    submission: AdminSubmissionItem | null;
+    appealWindowHours: number;
+    processing: boolean;
+    onClose: () => void;
+    onConfirm: (submissionId: number, mode: HomologationRejectionMode, notes: string) => void;
+}
+
+export function RejectSubmissionModal({ submission, appealWindowHours, processing, onClose, onConfirm }: RejectSubmissionModalProps) {
+    const [mode, setMode] = useState<HomologationRejectionMode>('with_appeal');
+    const [notes, setNotes] = useState('');
+
+    useEffect(() => {
+        if (!submission) {
+            return;
+        }
+
+        function handleKeyDown(event: KeyboardEvent): void {
+            if (event.key === 'Escape' && !processing) {
+                onClose();
+            }
+        }
+
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [submission, processing, onClose]);
+
+    if (!submission) {
+        return null;
+    }
+
+    return (
+        <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-[2px]"
+            role="dialog"
+            aria-modal="true"
+            onClick={() => !processing && onClose()}
+        >
+            <div className="nb-card max-h-[90vh] w-full max-w-xl overflow-y-auto p-0" onClick={(e) => e.stopPropagation()}>
+                <div className="flex items-center justify-between gap-2 border-b-2 border-black bg-[#fbf8f2] px-5 py-2.5 dark:border-neutral-700 dark:bg-neutral-900">
+                    <span className="font-mono text-[11px] font-black tracking-widest uppercase opacity-75">SCOREBENCH // INDEFERIR SUBMISSÃO</span>
+                    <button
+                        type="button"
+                        disabled={processing}
+                        onClick={onClose}
+                        aria-label="Fechar"
+                        className="rounded-sm p-1 opacity-70 hover:opacity-100"
+                    >
+                        <X className="size-4" />
+                    </button>
+                </div>
+
+                <div className="flex flex-col gap-4 p-5">
+                    <div>
+                        <p className="text-sm font-black">{submission.title}</p>
+                        <p className="text-xs font-semibold opacity-75">
+                            {submission.candidate_name} ({submission.candidate_email})
+                        </p>
+                    </div>
+
+                    <RejectionModeSelector value={mode} onChange={setMode} appealWindowHours={appealWindowHours} />
+
+                    <div className="flex flex-col gap-1">
+                        <label htmlFor="modal-reject-notes" className="text-xs font-extrabold uppercase">
+                            Justificativa do indeferimento <span className="text-rose-600">*</span>
+                        </label>
+                        <textarea
+                            id="modal-reject-notes"
+                            rows={3}
+                            className="nb-input"
+                            value={notes}
+                            onChange={(e) => setNotes(e.target.value)}
+                            placeholder="Ex.: Repositório privado ou arquivo .zip corrompido fora do edital"
+                            required
+                        />
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+                        <button type="button" disabled={processing} onClick={onClose} className="nb-btn nb-btn-secondary text-xs">
+                            Cancelar
+                        </button>
+                        <button
+                            type="button"
+                            disabled={processing || notes.trim() === ''}
+                            onClick={() => onConfirm(submission.id, mode, notes)}
+                            className="nb-btn nb-btn-danger text-xs"
+                        >
+                            <X className="size-3.5" />
+                            {processing ? 'Salvando...' : 'Confirmar indeferimento'}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+/* 2. MODAL DE ANÁLISE DE RECURSO (RECURSO PENDENTE) */
+
+interface ResolveAppealModalProps {
+    submission: AdminSubmissionItem | null;
+    processing: boolean;
+    onClose: () => void;
+    onResolve: (submissionId: number, decision: 'grant' | 'deny', notes: string) => void;
+}
+
+export function ResolveAppealModal({ submission, processing, onClose, onResolve }: ResolveAppealModalProps) {
+    const [decision, setDecision] = useState<'grant' | 'deny'>('grant');
+    const [notes, setNotes] = useState('');
+
+    useEffect(() => {
+        if (!submission) {
+            return;
+        }
+
+        function handleKeyDown(event: KeyboardEvent): void {
+            if (event.key === 'Escape' && !processing) {
+                onClose();
+            }
+        }
+
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [submission, processing, onClose]);
+
+    if (!submission) {
+        return null;
+    }
+
+    const requiresNotes = decision === 'deny';
+
+    return (
+        <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-[2px]"
+            role="dialog"
+            aria-modal="true"
+            onClick={() => !processing && onClose()}
+        >
+            <div className="nb-card max-h-[90vh] w-full max-w-2xl overflow-y-auto p-0" onClick={(e) => e.stopPropagation()}>
+                <div className="flex items-center justify-between gap-2 border-b-2 border-black bg-amber-200 px-5 py-2.5 text-neutral-950">
+                    <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-black tracking-widest uppercase">
+                        <Gavel className="size-3.5" />
+                        SCOREBENCH // ANÁLISE DE RECURSO
+                    </span>
+                    <button
+                        type="button"
+                        disabled={processing}
+                        onClick={onClose}
+                        aria-label="Fechar"
+                        className="rounded-sm p-1 opacity-70 hover:opacity-100"
+                    >
+                        <X className="size-4" />
+                    </button>
+                </div>
+
+                <div className="flex flex-col gap-4 p-5">
+                    <div>
+                        <p className="text-sm font-black">{submission.title}</p>
+                        <p className="text-xs font-semibold opacity-75">
+                            {submission.candidate_name} ({submission.candidate_email})
+                        </p>
+                    </div>
+
+                    {submission.homologation_notes && (
+                        <div className="nb-card-muted bg-rose-100 p-3 text-xs text-neutral-950">
+                            <p className="font-black uppercase">Motivo do indeferimento original</p>
+                            <p className="mt-1 leading-relaxed whitespace-pre-wrap">{submission.homologation_notes}</p>
+                        </div>
+                    )}
+
+                    <div className="nb-card-muted bg-amber-100 p-3 text-xs text-neutral-950">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <p className="font-black uppercase">Recurso enviado pelo candidato</p>
+                            {submission.appealed_at && (
+                                <span className="font-mono text-[10px] font-bold opacity-75">{formatDateTime(submission.appealed_at)}</span>
+                            )}
+                        </div>
+                        <p className="mt-1 leading-relaxed whitespace-pre-wrap">{submission.appeal_reason}</p>
+                    </div>
+
+                    <HomologationTimeline events={submission.homologation_events} />
+
+                    <div className="flex flex-col gap-2 border-t border-black/15 pt-3 dark:border-white/15">
+                        <span className="text-xs font-extrabold uppercase">Decisão da coordenação</span>
+                        <div className="grid gap-2 sm:grid-cols-2">
+                            <button
+                                type="button"
+                                onClick={() => setDecision('grant')}
+                                className={`flex items-center gap-2 rounded-md border-2 border-black p-3 text-left text-xs font-black ${
+                                    decision === 'grant'
+                                        ? 'bg-emerald-200 text-neutral-950'
+                                        : 'bg-[#fbf8f2] text-neutral-950 dark:bg-neutral-900 dark:text-neutral-100'
+                                }`}
+                            >
+                                <Check className="size-4 shrink-0" />
+                                Deferir e homologar
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setDecision('deny')}
+                                className={`flex items-center gap-2 rounded-md border-2 border-black p-3 text-left text-xs font-black ${
+                                    decision === 'deny'
+                                        ? 'bg-rose-200 text-neutral-950'
+                                        : 'bg-[#fbf8f2] text-neutral-950 dark:bg-neutral-900 dark:text-neutral-100'
+                                }`}
+                            >
+                                <ShieldAlert className="size-4 shrink-0" />
+                                Manter indeferimento (definitivo)
+                            </button>
+                        </div>
+                    </div>
+
+                    <div className="flex flex-col gap-1">
+                        <label htmlFor="modal-appeal-decision-notes" className="text-xs font-extrabold uppercase">
+                            Parecer da coordenação{' '}
+                            {requiresNotes ? (
+                                <span className="text-rose-600">*</span>
+                            ) : (
+                                <span className="font-semibold normal-case opacity-60">(opcional)</span>
+                            )}
+                        </label>
+                        <textarea
+                            id="modal-appeal-decision-notes"
+                            rows={3}
+                            className="nb-input"
+                            value={notes}
+                            onChange={(e) => setNotes(e.target.value)}
+                            placeholder={
+                                decision === 'grant'
+                                    ? 'Ex.: Acesso ao repositório verificado; entrega homologada'
+                                    : 'Explique por que o indeferimento está sendo mantido definitivamente...'
+                            }
+                            required={requiresNotes}
+                        />
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+                        <button type="button" disabled={processing} onClick={onClose} className="nb-btn nb-btn-secondary text-xs">
+                            Cancelar
+                        </button>
+                        <button
+                            type="button"
+                            disabled={processing || (requiresNotes && notes.trim() === '')}
+                            onClick={() => onResolve(submission.id, decision, notes)}
+                            className={`nb-btn text-xs ${decision === 'grant' ? 'nb-btn-primary' : 'nb-btn-danger'}`}
+                        >
+                            {decision === 'grant' ? <Check className="size-3.5" /> : <X className="size-3.5" />}
+                            {processing ? 'Registrando...' : decision === 'grant' ? 'Confirmar deferimento' : 'Confirmar indeferimento definitivo'}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+/* 3. MODAL DE REVERSÃO MANUAL (DECISÃO JÁ TOMADA) */
+
+interface RevertHomologationModalProps {
+    submission: AdminSubmissionItem | null;
+    appealWindowHours: number;
+    processing: boolean;
+    onClose: () => void;
+    onConfirm: (submissionId: number, targetStatus: HomologationStatus, mode: HomologationRejectionMode, notes: string) => void;
+}
+
+export function RevertHomologationModal({ submission, appealWindowHours, processing, onClose, onConfirm }: RevertHomologationModalProps) {
+    const defaultTarget: HomologationStatus = submission?.homologation_status === 'approved' ? 'rejected' : 'approved';
+    const [targetStatus, setTargetStatus] = useState<HomologationStatus>(defaultTarget);
+    const [mode, setMode] = useState<HomologationRejectionMode>('with_appeal');
+    const [notes, setNotes] = useState('');
+
+    useEffect(() => {
+        if (!submission) {
+            return;
+        }
+
+        function handleKeyDown(event: KeyboardEvent): void {
+            if (event.key === 'Escape' && !processing) {
+                onClose();
+            }
+        }
+
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [submission, processing, onClose]);
+
+    if (!submission) {
+        return null;
+    }
+
+    return (
+        <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-[2px]"
+            role="dialog"
+            aria-modal="true"
+            onClick={() => !processing && onClose()}
+        >
+            <div className="nb-card max-h-[90vh] w-full max-w-2xl overflow-y-auto p-0" onClick={(e) => e.stopPropagation()}>
+                <div className="flex items-center justify-between gap-2 border-b-2 border-black bg-[#fbf8f2] px-5 py-2.5 dark:border-neutral-700 dark:bg-neutral-900">
+                    <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-black tracking-widest uppercase opacity-75">
+                        <RotateCcw className="size-3.5" />
+                        SCOREBENCH // REVERTER HOMOLOGAÇÃO
+                    </span>
+                    <button
+                        type="button"
+                        disabled={processing}
+                        onClick={onClose}
+                        aria-label="Fechar"
+                        className="rounded-sm p-1 opacity-70 hover:opacity-100"
+                    >
+                        <X className="size-4" />
+                    </button>
+                </div>
+
+                <div className="flex flex-col gap-4 p-5">
+                    <div>
+                        <p className="text-sm font-black">{submission.title}</p>
+                        <p className="text-xs font-semibold opacity-75">
+                            {submission.candidate_name} • Situação atual: <strong>{submission.homologation_status_label}</strong>
+                        </p>
+                    </div>
+
+                    <div className="flex items-start gap-2 rounded-md border-2 border-black bg-amber-100 p-3 text-xs font-semibold text-neutral-950">
+                        <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+                        <span>
+                            Toda reversão fica registrada no histórico de auditoria com justificativa obrigatória! Reverter para indeferida também
+                            remove alocações pendentes desta entrega
+                        </span>
+                    </div>
+
+                    <HomologationTimeline events={submission.homologation_events} />
+
+                    <div className="flex flex-col gap-2 border-t border-black/15 pt-3 dark:border-white/15">
+                        <span className="text-xs font-extrabold uppercase">Nova situação</span>
+                        <div className="grid gap-2 sm:grid-cols-2">
+                            <button
+                                type="button"
+                                onClick={() => setTargetStatus('approved')}
+                                className={`flex items-center gap-2 rounded-md border-2 border-black p-3 text-left text-xs font-black ${
+                                    targetStatus === 'approved'
+                                        ? 'bg-emerald-200 text-neutral-950'
+                                        : 'bg-[#fbf8f2] text-neutral-950 dark:bg-neutral-900 dark:text-neutral-100'
+                                }`}
+                            >
+                                <Check className="size-4 shrink-0" />
+                                Homologar entrega
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setTargetStatus('rejected')}
+                                className={`flex items-center gap-2 rounded-md border-2 border-black p-3 text-left text-xs font-black ${
+                                    targetStatus === 'rejected'
+                                        ? 'bg-rose-200 text-neutral-950'
+                                        : 'bg-[#fbf8f2] text-neutral-950 dark:bg-neutral-900 dark:text-neutral-100'
+                                }`}
+                            >
+                                <X className="size-4 shrink-0" />
+                                Indeferir entrega
+                            </button>
+                        </div>
+                    </div>
+
+                    {targetStatus === 'rejected' && <RejectionModeSelector value={mode} onChange={setMode} appealWindowHours={appealWindowHours} />}
+
+                    <div className="flex flex-col gap-1">
+                        <label htmlFor="modal-revert-notes" className="text-xs font-extrabold uppercase">
+                            Justificativa da reversão <span className="text-rose-600">*</span>
+                        </label>
+                        <textarea
+                            id="modal-revert-notes"
+                            rows={3}
+                            className="nb-input"
+                            value={notes}
+                            onChange={(e) => setNotes(e.target.value)}
+                            placeholder="Registre o motivo da alteração de decisão para a trilha de auditoria..."
+                            required
+                        />
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+                        <button type="button" disabled={processing} onClick={onClose} className="nb-btn nb-btn-secondary text-xs">
+                            Cancelar
+                        </button>
+                        <button
+                            type="button"
+                            disabled={processing || notes.trim() === ''}
+                            onClick={() => onConfirm(submission.id, targetStatus, mode, notes)}
+                            className={`nb-btn text-xs ${targetStatus === 'approved' ? 'nb-btn-primary' : 'nb-btn-danger'}`}
+                        >
+                            <RotateCcw className="size-3.5" />
+                            {processing ? 'Salvando...' : 'Confirmar reversão'}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+}

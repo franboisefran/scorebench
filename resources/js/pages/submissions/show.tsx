@@ -1,4 +1,5 @@
-import { ChallengeStatusBadge, HomologationStatusBadge } from '@/components/scorebench/status-badge';
+import { AppealStatusBadge, ChallengeStatusBadge, HomologationStatusBadge } from '@/components/scorebench/status-badge';
+import { SubmissionAppealSection } from '@/components/scorebench/submission-appeal-section';
 import AppLayout from '@/layouts/app-layout';
 import { formatDateTime, formatFileSize } from '@/lib/scorebench';
 import { type BreadcrumbItem } from '@/types';
@@ -25,7 +26,13 @@ export default function SubmissionsShow({ submission }: SubmissionShowProps) {
             <Head title={submission.title} />
 
             <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 p-4 md:p-6">
-                <Link href={`/challenges/${submission.challenge.slug}`} className="nb-back-link">
+                <Link
+                    href={`/challenges/${submission.challenge.slug}`}
+                    className="nb-back-link"
+                    onStart={() => {
+                        window.sessionStorage.setItem('scorebench:focus-submissions', '1');
+                    }}
+                >
                     <ArrowLeft className="size-3.5" />
                     Voltar ao desafio
                 </Link>
@@ -50,6 +57,12 @@ export default function SubmissionsShow({ submission }: SubmissionShowProps) {
                                         label={submission.homologation_status_label ?? homologationStatus}
                                     />
                                 )}
+                                {submission.appeal_status && submission.appeal_status !== 'none' && (
+                                    <AppealStatusBadge
+                                        status={submission.appeal_status}
+                                        label={submission.appeal_status_label ?? submission.appeal_status}
+                                    />
+                                )}
                                 {submission.is_blind && (
                                     <span className="nb-badge bg-sky-200">
                                         <EyeOff className="size-3" />
@@ -60,10 +73,8 @@ export default function SubmissionsShow({ submission }: SubmissionShowProps) {
                             <h1 className="text-2xl font-black tracking-tight sm:text-3xl">{submission.title}</h1>
                         </div>
 
-                        {homologationStatus === 'rejected' && submission.homologation_notes && (
-                            <div className="nb-card-muted bg-rose-100 p-3.5 text-sm font-semibold text-neutral-950">
-                                <strong>Motivo do indeferimento:</strong> {submission.homologation_notes}
-                            </div>
+                        {!submission.is_blind && (
+                            <SubmissionAppealSection submission={submission} submissionFormat={submission.challenge.submission_format ?? 'both'} />
                         )}
 
                         <div className="grid gap-3 border-t border-black/15 pt-4 sm:grid-cols-3 dark:border-white/15">

@@ -34,6 +34,7 @@ const EMPTY_HOMOLOGATION_COUNTS: HomologationCounts = {
     pending: 0,
     approved: 0,
     rejected: 0,
+    pending_appeals: 0,
 };
 
 export default function ChallengesShow({
@@ -50,23 +51,36 @@ export default function ChallengesShow({
     const [activeTab, setActiveTab] = useState<AdminTab>(initialTab);
 
     const tabsSectionRef = useRef<HTMLDivElement>(null);
+    const showSubmissionsTab = permissions.canUpdate && challenge.status !== 'draft';
 
     useEffect(() => {
+        const scrollToTabs = () =>
+            window.setTimeout(() => {
+                tabsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 80);
+
         if (window.sessionStorage.getItem('scorebench:focus-board') === '1') {
             window.sessionStorage.removeItem('scorebench:focus-board');
             setActiveTab('board');
-            window.requestAnimationFrame(() => {
-                tabsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            });
+            const timer = scrollToTabs();
+            return () => window.clearTimeout(timer);
         }
-    }, []);
+
+        if (window.sessionStorage.getItem('scorebench:focus-submissions') === '1') {
+            window.sessionStorage.removeItem('scorebench:focus-submissions');
+
+            if (showSubmissionsTab) {
+                setActiveTab('submissions');
+                const timer = scrollToTabs();
+                return () => window.clearTimeout(timer);
+            }
+        }
+    }, [showSubmissionsTab]);
 
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Desafios', href: '/challenges' },
         { title: challenge.title, href: `/challenges/${challenge.slug}` },
     ];
-
-    const showSubmissionsTab = permissions.canUpdate && challenge.status !== 'draft';
 
     const criteriaSection = (
         <section className="nb-card flex flex-col gap-4 p-5">
@@ -149,6 +163,7 @@ export default function ChallengesShow({
                         });
                     }}
                     isBoardTabActive={activeTab === 'board'}
+                    pendingAppealsCount={homologationCounts.pending_appeals ?? 0}
                 />
 
                 {permissions.canUpdate ? (
@@ -178,6 +193,11 @@ export default function ChallengesShow({
                                     {homologationCounts.pending > 0 && (
                                         <span className="rounded-xs border border-black bg-orange-300 px-1.5 py-0.5 font-mono text-[10px] font-black text-neutral-950">
                                             {homologationCounts.pending} pend.
+                                        </span>
+                                    )}
+                                    {(homologationCounts.pending_appeals ?? 0) > 0 && (
+                                        <span className="rounded-xs border border-black bg-amber-300 px-1.5 py-0.5 font-mono text-[10px] font-black text-neutral-950">
+                                            {homologationCounts.pending_appeals} rec.
                                         </span>
                                     )}
                                 </button>
@@ -211,6 +231,7 @@ export default function ChallengesShow({
                                 counts={homologationCounts}
                                 evaluators={challenge.evaluators}
                                 evaluatorsPerSubmission={challenge.evaluators_per_submission}
+                                appealWindowHours={challenge.appeal_window_hours}
                             />
                         )}
 

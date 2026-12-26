@@ -1,5 +1,5 @@
 import { formatFileSize } from '@/lib/scorebench';
-import { AlertTriangle, FileArchive, Send, X } from 'lucide-react';
+import { FileArchive, Send, X } from 'lucide-react';
 import { useEffect } from 'react';
 
 export interface SubmissionConfirmSummary {
@@ -15,11 +15,12 @@ interface SubmissionConfirmModalProps {
     open: boolean;
     processing: boolean;
     summary: SubmissionConfirmSummary;
+    appealWindowHours?: number;
     onClose: () => void;
     onConfirm: () => void;
 }
 
-export function SubmissionConfirmModal({ open, processing, summary, onClose, onConfirm }: SubmissionConfirmModalProps) {
+export function SubmissionConfirmModal({ open, processing, summary, appealWindowHours = 48, onClose, onConfirm }: SubmissionConfirmModalProps) {
     useEffect(() => {
         if (!open) {
             return;
@@ -65,17 +66,16 @@ export function SubmissionConfirmModal({ open, processing, summary, onClose, onC
                     </button>
                 </div>
 
-                <div className="flex flex-col gap-4 p-5">
-                    <div className="flex items-start gap-3 rounded-md border-2 border-black bg-amber-200 p-3.5 text-neutral-950">
-                        <AlertTriangle className="mt-0.5 size-5 shrink-0" />
-                        <div className="space-y-0.5">
-                            <h2 id="confirm-submission-title" className="text-sm font-black uppercase">
-                                Envio único e definitivo
-                            </h2>
-                            <p className="text-xs leading-relaxed font-semibold">
-                                Após confirmar, sua submissão não poderá ser editada nem reenviada! Revise os dados abaixo antes de continuar!
-                            </p>
-                        </div>
+                <div className="space-y-4 p-5">
+                    <div className="space-y-1">
+                        <h2 id="confirm-submission-title" className="text-sm font-black uppercase">
+                            Envio único — revise antes de confirmar
+                        </h2>
+                        <p className="text-xs leading-relaxed font-semibold">
+                            Após confirmar, você não poderá editar nem reenviar sua entrega por conta própria: em caso de indeferimento na
+                            homologação, a coordenação poderá abrir uma janela de {appealWindowHours}h (enquanto o desafio estiver aberto) para um
+                            único recurso — com ou sem autorização de ajuste — ou aplicar indeferimento definitivo
+                        </p>
                     </div>
 
                     <dl className="nb-card-muted flex flex-col gap-2.5 p-4 text-xs">

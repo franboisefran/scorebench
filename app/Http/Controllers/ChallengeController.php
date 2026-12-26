@@ -26,6 +26,7 @@ use App\Models\Challenge;
 use App\Models\EvaluationAssignment;
 use App\Models\EvaluatorInvitation;
 use App\Models\Submission;
+use App\Models\SubmissionHomologationEvent;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -266,24 +267,12 @@ class ChallengeController extends Controller
 
         $mySubmission = $user->isCandidate()
             ? $challenge->submissions()
+                ->with(['homologationEvents.actor:id,name', 'appealResolver:id,name'])
                 ->where('candidate_id', $user->id)
-                ->first([
-                    'id',
-                    'title',
-                    'repository_url',
-                    'tech_stack',
-                    'demo_url',
-                    'archive_path',
-                    'archive_original_name',
-                    'archive_size',
-                    'notes',
-                    'submitted_at',
-                    'homologation_status',
-                    'homologation_notes',
-                    'homologated_at',
-                ])
+                ->first()
             : null;
 
+        $mySubmission?->setRelation('challenge', $challenge);
         $submissionFormat = $challenge->submission_format ?? SubmissionFormat::BOTH;
         $pendingInvitationsCount = $user->isAdmin() ? $challenge->activePendingInvitationsCount() : 0;
 
@@ -294,6 +283,7 @@ class ChallengeController extends Controller
             'pending' => 0,
             'approved' => 0,
             'rejected' => 0,
+            'pending_appeals' => 0,
         ];
 
         if ($user->isAdmin()) {
@@ -339,6 +329,7 @@ class ChallengeController extends Controller
                 'pending' => $submissionsCollection->where('homologation_status', HomologationStatus::PENDING)->count(),
                 'approved' => $submissionsCollection->where('homologation_status', HomologationStatus::APPROVED)->count(),
                 'rejected' => $submissionsCollection->where('homologation_status', HomologationStatus::REJECTED)->count(),
+                'pending_appeals' => $submissionsCollection->filter(static fn (Submission $s): bool => $s->hasPendingAppeal())->count(),
             ];
 
             $adminSubmissions = $submissionsCollection
@@ -355,6 +346,30 @@ class ChallengeController extends Controller
                     'homologation_notes' => $submission->homologation_notes,
                     'homologated_at' => $submission->homologated_at?->toIso8601String(),
                     'homologator_name' => $submission->homologator?->name,
+                    'appeal_status' => $submission->appealStatus()->value,
+                    'appeal_status_label' => $submission->appealStatus()->label(),
+                    'appeal_allowed' => $submission->homologation_appeal_allowed,
+                    'allow_resubmission' => $submission->homologation_allow_resubmission,
+                    'appeal_deadline' => $submission->homologation_appeal_deadline?->toIso8601String(),
+                    'appeal_window_expired' => $submission->isAppealWindowExpired(),
+                    'is_definitively_rejected' => $submission->isDefinitivelyRejected(),
+                    'appeal_reason' => $submission->homologation_appeal_reason,
+                    'appealed_at' => $submission->homologation_appealed_at?->toIso8601String(),
+                    'appeal_decision_notes' => $submission->homologation_appeal_decision_notes,
+                    'appeal_resolved_at' => $submission->homologation_appeal_resolved_at?->toIso8601String(),
+                    'appeal_resolver_name' => $submission->appealResolver?->name,
+                    'homologation_events' => $submission->homologationEvents
+                        ->map(static fn (SubmissionHomologationEvent $event): array => [
+                            'id' => $event->id,
+                            'action' => $event->action->value,
+                            'action_label' => $event->action->label(),
+                            'actor_name' => $event->actor?->name,
+                            'notes' => $event->notes,
+                            'metadata' => $event->metadata,
+                            'created_at' => $event->created_at?->toIso8601String(),
+                        ])
+                        ->values()
+                        ->all(),
                     'assignments_count' => $submission->assignments_count,
                     'has_completed_evaluations' => $submission->completed_assignments_count > 0,
                     'assignments' => $submission->assignments
@@ -474,6 +489,31 @@ class ChallengeController extends Controller
                 'homologation_status' => $mySubmission->homologation_status->value,
                 'homologation_status_label' => $mySubmission->homologation_status->label(),
                 'homologation_notes' => $mySubmission->homologation_notes,
+                'homologated_at' => $mySubmission->homologated_at?->toIso8601String(),
+                'appeal_status' => $mySubmission->appealStatus()->value,
+                'appeal_status_label' => $mySubmission->appealStatus()->label(),
+                'appeal_allowed' => $mySubmission->homologation_appeal_allowed,
+                'allow_resubmission' => $mySubmission->homologation_allow_resubmission,
+                'appeal_deadline' => $mySubmission->homologation_appeal_deadline?->toIso8601String(),
+                'appeal_window_expired' => $mySubmission->isAppealWindowExpired(),
+                'can_submit_appeal' => $mySubmission->canSubmitAppeal(),
+                'is_definitively_rejected' => $mySubmission->isDefinitivelyRejected(),
+                'appeal_reason' => $mySubmission->homologation_appeal_reason,
+                'appealed_at' => $mySubmission->homologation_appealed_at?->toIso8601String(),
+                'appeal_decision_notes' => $mySubmission->homologation_appeal_decision_notes,
+                'appeal_resolved_at' => $mySubmission->homologation_appeal_resolved_at?->toIso8601String(),
+                'homologation_events' => $mySubmission->homologationEvents
+                    ->map(static fn (SubmissionHomologationEvent $event): array => [
+                        'id' => $event->id,
+                        'action' => $event->action->value,
+                        'action_label' => $event->action->label(),
+                        'actor_name' => $event->actor?->name,
+                        'notes' => $event->notes,
+                        'metadata' => $event->metadata,
+                        'created_at' => $event->created_at?->toIso8601String(),
+                    ])
+                    ->values()
+                    ->all(),
             ] : null,
             'permissions' => [
                 'canUpdate' => $user->can('update', $challenge),
@@ -483,6 +523,7 @@ class ChallengeController extends Controller
                 'canViewRanking' => $user->can('viewRanking', $challenge),
                 'canDelete' => $user->can('delete', $challenge),
             ],
+            'appeal_window_hours' => max(1, (int) config('scorebench.homologation_appeal_window_hours', 48)),
         ]);
     }
 

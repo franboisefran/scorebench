@@ -1,5 +1,6 @@
 import { SubmissionConfirmModal } from '@/components/scorebench/challenge-show/submission-confirm-modal';
 import { HomologationStatusBadge } from '@/components/scorebench/status-badge';
+import { SubmissionAppealSection } from '@/components/scorebench/submission-appeal-section';
 import { formatDateTime, formatFileSize } from '@/lib/scorebench';
 import { type ChallengeDetail, type ChallengePermissions, type SubmissionSummary } from '@/types/scorebench';
 import { Link, useForm } from '@inertiajs/react';
@@ -84,11 +85,7 @@ export function ChallengeSubmissionPanel({ challenge, mySubmission, permissions 
                     <p className="text-base font-bold">{mySubmission.title}</p>
                     <p className="text-xs opacity-75">Enviada em {formatDateTime(mySubmission.submitted_at)}</p>
 
-                    {homologationStatus === 'rejected' && mySubmission.homologation_notes && (
-                        <div className="nb-card-muted bg-rose-100 p-3 text-xs font-semibold text-neutral-950">
-                            <strong>Motivo do indeferimento:</strong> {mySubmission.homologation_notes}
-                        </div>
-                    )}
+                    <SubmissionAppealSection submission={mySubmission} submissionFormat={challenge.submission_format} />
 
                     {mySubmission.repository_url && (
                         <a
@@ -293,6 +290,7 @@ export function ChallengeSubmissionPanel({ challenge, mySubmission, permissions 
                 summary={form.data}
                 onClose={() => setConfirmOpen(false)}
                 onConfirm={handleConfirmSubmission}
+                appealWindowHours={challenge.appeal_window_hours}
             />
         </>
     );

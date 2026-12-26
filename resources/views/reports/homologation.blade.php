@@ -208,7 +208,26 @@
                         <td>
                             <span class="badge {{ $badgeClass }}">{{ $submission->homologation_status->label() }}</span>
                         </td>
-                        <td>{{ $submission->homologation_notes ?: '—' }}</td>
+                        <td>
+                            @if ($submission->homologation_notes)
+                                {{ $submission->homologation_notes }}
+                            @else
+                                —
+                            @endif
+
+                            @if ($submission->appealStatus()->value !== 'none')
+                                <div style="margin-top: 4px; font-size: 8.5px; color: #333333;">
+                                    <strong>{{ $submission->appealStatus()->label() }}</strong>
+                                    @if ($submission->homologation_appeal_decision_notes)
+                                        — {{ $submission->homologation_appeal_decision_notes }}
+                                    @endif
+                                </div>
+                            @elseif ($submission->isRejected() && ! $submission->homologation_appeal_allowed)
+                                <div style="margin-top: 4px; font-size: 8.5px; color: #9f1239;">
+                                    <strong>Indeferimento definitivo</strong>
+                                </div>
+                            @endif
+                        </td>
                     </tr>
                 @endforeach
             </tbody>

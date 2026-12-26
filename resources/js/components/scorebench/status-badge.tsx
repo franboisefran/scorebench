@@ -1,4 +1,4 @@
-import type { AssignmentStatus, ChallengeStatus, HomologationStatus, InvitationStatus, UserRole } from '@/types/scorebench';
+import type { AssignmentStatus, ChallengeStatus, HomologationAppealStatus, HomologationStatus, InvitationStatus, UserRole } from '@/types/scorebench';
 
 export const CHALLENGE_STATUS_STYLES: Record<ChallengeStatus, string> = {
     draft: 'bg-zinc-200 text-neutral-950',
@@ -32,6 +32,13 @@ const ROLE_STYLES: Record<UserRole, string> = {
     candidate: 'bg-amber-200 text-neutral-950',
 };
 
+const APPEAL_STATUS_STYLES: Record<HomologationAppealStatus, string> = {
+    none: 'bg-zinc-200 text-neutral-950',
+    pending: 'bg-amber-300 text-neutral-950',
+    granted: 'bg-emerald-200 text-neutral-950',
+    denied: 'bg-rose-300 text-neutral-950',
+};
+
 export function ChallengeStatusBadge({ status, label }: { status: ChallengeStatus; label: string }) {
     return <span className={`nb-badge ${CHALLENGE_STATUS_STYLES[status]}`}>{label}</span>;
 }
@@ -50,4 +57,8 @@ export function InvitationStatusBadge({ status, label }: { status: InvitationSta
 
 export function RoleBadge({ role, label }: { role: UserRole; label: string }) {
     return <span className={`nb-badge ${ROLE_STYLES[role]}`}>{label}</span>;
+}
+
+export function AppealStatusBadge({ status, label }: { status: HomologationAppealStatus; label: string }) {
+    return <span className={`nb-badge ${APPEAL_STATUS_STYLES[status]}`}>{label}</span>;
 }
