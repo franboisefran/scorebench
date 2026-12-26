@@ -51,4 +51,9 @@ class SubmissionPolicy
 
         return $user->isAdmin() || $submission->candidate_id === $user->id;
     }
+
+    public function appeal(User $user, Submission $submission): bool
+    {
+        return $user->isCandidate() && $submission->candidate_id === $user->id;
+    }
 }

@@ -12,6 +12,20 @@ export type InvitationStatus = 'pending' | 'accepted' | 'declined' | 'revoked' |
 
 export type HomologationStatus = 'pending' | 'approved' | 'rejected';
 
+export type HomologationAppealStatus = 'none' | 'pending' | 'granted' | 'denied';
+
+export type HomologationRejectionMode = 'with_appeal' | 'with_resubmission' | 'definitive';
+
+export interface HomologationEventItem {
+    id: number;
+    action: string;
+    action_label: string;
+    actor_name: string | null;
+    notes: string | null;
+    metadata: Record<string, unknown> | null;
+    created_at: string | null;
+}
+
 export interface StatusOption {
     value: ChallengeStatus;
     label: string;
@@ -84,6 +98,19 @@ export interface AdminSubmissionItem {
     homologation_notes: string | null;
     homologated_at: string | null;
     homologator_name: string | null;
+    appeal_status: HomologationAppealStatus;
+    appeal_status_label: string;
+    appeal_allowed: boolean;
+    allow_resubmission: boolean;
+    appeal_deadline: string | null;
+    appeal_window_expired: boolean;
+    is_definitively_rejected: boolean;
+    appeal_reason: string | null;
+    appealed_at: string | null;
+    appeal_decision_notes: string | null;
+    appeal_resolved_at: string | null;
+    appeal_resolver_name: string | null;
+    homologation_events: HomologationEventItem[];
     assignments_count: number;
     has_completed_evaluations: boolean;
     assignments: SubmissionAssignmentSummary[];
@@ -94,6 +121,7 @@ export interface HomologationCounts {
     pending: number;
     approved: number;
     rejected: number;
+    pending_appeals?: number;
 }
 
 export interface CriterionItem {
@@ -171,6 +199,7 @@ export interface ChallengeDetail {
     deletable_after?: string | null;
     can_delete_now?: boolean;
     delete_cooldown_days?: number;
+    appeal_window_hours?: number;
 }
 
 export interface ChallengePermissions {
@@ -194,6 +223,20 @@ export interface SubmissionSummary {
     homologation_status?: HomologationStatus;
     homologation_status_label?: string;
     homologation_notes?: string | null;
+    homologated_at?: string | null;
+    appeal_status?: HomologationAppealStatus;
+    appeal_status_label?: string | null;
+    appeal_allowed?: boolean;
+    allow_resubmission?: boolean;
+    appeal_deadline?: string | null;
+    appeal_window_expired?: boolean;
+    can_submit_appeal?: boolean;
+    is_definitively_rejected?: boolean;
+    appeal_reason?: string | null;
+    appealed_at?: string | null;
+    appeal_decision_notes?: string | null;
+    appeal_resolved_at?: string | null;
+    homologation_events?: HomologationEventItem[];
 }
 
 export interface SubmissionDetail extends SubmissionSummary {
@@ -210,6 +253,7 @@ export interface SubmissionDetail extends SubmissionSummary {
         slug: string;
         status: ChallengeStatus;
         status_label: string;
+        submission_format?: SubmissionFormat;
     };
 }
 

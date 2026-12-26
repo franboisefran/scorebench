@@ -10,4 +10,6 @@ return [
     ],
 
     'closed_challenge_delete_after_days' => max(0, (int) env('SCOREBENCH_CLOSED_DELETE_AFTER_DAYS', 30)),
+
+    'homologation_appeal_window_hours' => max(1, (int) env('SCOREBENCH_APPEAL_WINDOW_HOURS', 48)),
 ];

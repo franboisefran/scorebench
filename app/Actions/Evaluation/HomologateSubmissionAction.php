@@ -7,9 +7,13 @@ namespace App\Actions\Evaluation;
 use App\Domain\Evaluation\Exceptions\EvaluationWorkflowException;
 use App\Enums\AssignmentStatus;
 use App\Enums\ChallengeStatus;
+use App\Enums\HomologationAppealStatus;
+use App\Enums\HomologationEventAction;
+use App\Enums\HomologationRejectionMode;
 use App\Enums\HomologationStatus;
 use App\Models\Challenge;
 use App\Models\Submission;
+use App\Models\SubmissionHomologationEvent;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
@@ -20,6 +24,8 @@ final readonly class HomologateSubmissionAction
         Submission $submission,
         HomologationStatus $status,
         ?string $notes = null,
+        HomologationRejectionMode $rejectionMode = HomologationRejectionMode::WITH_APPEAL,
+        bool $isReversion = false,
     ): Submission {
         $submission->loadMissing('challenge');
         $challenge = $submission->challenge;
@@ -36,19 +42,95 @@ final readonly class HomologateSubmissionAction
             throw EvaluationWorkflowException::cannotHomologateEvaluatedSubmission();
         }
 
+        if ($submission->hasPendingAppeal()) {
+            throw EvaluationWorkflowException::pendingAppealBlocksDirectHomologation();
+        }
+
         $cleanNotes = $notes !== null && trim($notes) !== '' ? trim($notes) : null;
 
         if ($status === HomologationStatus::REJECTED && $cleanNotes === null) {
             throw EvaluationWorkflowException::homologationRejectionRequiresNotes();
         }
 
-        return DB::transaction(function () use ($admin, $submission, $status, $cleanNotes): Submission {
-            $submission->update([
+        if ($isReversion && $cleanNotes === null) {
+            throw EvaluationWorkflowException::reversionRequiresNotes();
+        }
+
+        $previousStatus = $submission->homologation_status;
+        $wasAlreadyDecided = $previousStatus !== HomologationStatus::PENDING;
+        $appealWindowHours = max(1, (int) config('scorebench.homologation_appeal_window_hours', 48));
+
+        return DB::transaction(function () use (
+            $admin,
+            $submission,
+            $status,
+            $cleanNotes,
+            $rejectionMode,
+            $isReversion,
+            $wasAlreadyDecided,
+            $previousStatus,
+            $appealWindowHours,
+        ): Submission {
+            $attributes = [
                 'homologation_status' => $status,
                 'homologation_notes' => $cleanNotes,
                 'homologated_at' => $status === HomologationStatus::PENDING ? null : now(),
                 'homologated_by' => $status === HomologationStatus::PENDING ? null : $admin->id,
-            ]);
+            ];
+
+            $eventAction = null;
+            $metadata = null;
+
+            if ($status === HomologationStatus::APPROVED) {
+                $attributes['homologation_appeal_allowed'] = false;
+                $attributes['homologation_allow_resubmission'] = false;
+                $attributes['homologation_appeal_deadline'] = null;
+
+                $eventAction = ($isReversion || $wasAlreadyDecided)
+                    ? HomologationEventAction::REVERTED_TO_APPROVED
+                    : HomologationEventAction::APPROVED;
+
+                if ($wasAlreadyDecided) {
+                    $metadata = ['from_status' => $previousStatus->value];
+                }
+            } elseif ($status === HomologationStatus::REJECTED) {
+                $appealAllowed = $rejectionMode !== HomologationRejectionMode::DEFINITIVE;
+                $allowResubmission = $rejectionMode === HomologationRejectionMode::WITH_RESUBMISSION;
+                $deadline = $appealAllowed ? now()->addHours($appealWindowHours) : null;
+
+                $attributes['homologation_appeal_status'] = HomologationAppealStatus::NONE;
+                $attributes['homologation_appeal_allowed'] = $appealAllowed;
+                $attributes['homologation_allow_resubmission'] = $allowResubmission;
+                $attributes['homologation_appeal_deadline'] = $deadline;
+                $attributes['homologation_appeal_reason'] = null;
+                $attributes['homologation_appealed_at'] = null;
+                $attributes['homologation_appeal_decision_notes'] = null;
+                $attributes['homologation_appeal_resolved_at'] = null;
+                $attributes['homologation_appeal_resolved_by'] = null;
+
+                $eventAction = ($isReversion || $wasAlreadyDecided)
+                    ? HomologationEventAction::REVERTED_TO_REJECTED
+                    : match ($rejectionMode) {
+                        HomologationRejectionMode::WITH_APPEAL => HomologationEventAction::REJECTED_WITH_APPEAL,
+                        HomologationRejectionMode::WITH_RESUBMISSION => HomologationEventAction::REJECTED_WITH_RESUBMISSION,
+                        HomologationRejectionMode::DEFINITIVE => HomologationEventAction::REJECTED_DEFINITIVE,
+                    };
+
+                $metadata = [
+                    'rejection_mode' => $rejectionMode->value,
+                    'appeal_allowed' => $appealAllowed,
+                    'allow_resubmission' => $allowResubmission,
+                    'appeal_deadline' => $deadline?->toIso8601String(),
+                    ...($wasAlreadyDecided ? ['from_status' => $previousStatus->value] : []),
+                ];
+            } else {
+                $attributes['homologation_appeal_status'] = HomologationAppealStatus::NONE;
+                $attributes['homologation_appeal_allowed'] = false;
+                $attributes['homologation_allow_resubmission'] = false;
+                $attributes['homologation_appeal_deadline'] = null;
+            }
+
+            $submission->update($attributes);
 
             if ($status === HomologationStatus::REJECTED) {
                 $submission->assignments()
@@ -56,7 +138,17 @@ final readonly class HomologateSubmissionAction
                     ->delete();
             }
 
-            return $submission->fresh(['homologator']);
+            if ($eventAction !== null) {
+                SubmissionHomologationEvent::create([
+                    'submission_id' => $submission->id,
+                    'actor_id' => $admin->id,
+                    'action' => $eventAction,
+                    'notes' => $cleanNotes,
+                    'metadata' => $metadata,
+                ]);
+            }
+
+            return $submission->fresh(['homologator', 'homologationEvents.actor']);
         });
     }
 
@@ -66,12 +158,36 @@ final readonly class HomologateSubmissionAction
             throw EvaluationWorkflowException::challengeNotAcceptingHomologation($challenge->status);
         }
 
-        return $challenge->submissions()
-            ->where('homologation_status', HomologationStatus::PENDING->value)
-            ->update([
-                'homologation_status' => HomologationStatus::APPROVED->value,
-                'homologated_at' => now(),
-                'homologated_by' => $admin->id,
-            ]);
+        return DB::transaction(function () use ($admin, $challenge): int {
+            $pendingSubmissions = $challenge->submissions()
+                ->where('homologation_status', HomologationStatus::PENDING->value)
+                ->get();
+
+            if ($pendingSubmissions->isEmpty()) {
+                return 0;
+            }
+
+            $now = now();
+
+            foreach ($pendingSubmissions as $submission) {
+                $submission->update([
+                    'homologation_status' => HomologationStatus::APPROVED->value,
+                    'homologated_at' => $now,
+                    'homologated_by' => $admin->id,
+                    'homologation_appeal_allowed' => false,
+                    'homologation_allow_resubmission' => false,
+                    'homologation_appeal_deadline' => null,
+                ]);
+
+                SubmissionHomologationEvent::create([
+                    'submission_id' => $submission->id,
+                    'actor_id' => $admin->id,
+                    'action' => HomologationEventAction::APPROVED,
+                    'notes' => 'Homologada em lote',
+                ]);
+            }
+
+            return $pendingSubmissions->count();
+        });
     }
 }
