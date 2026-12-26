@@ -23,7 +23,7 @@ type AppealFormData = {
 
 export function SubmissionAppealSection({ submission, submissionFormat, showTimeline = true }: SubmissionAppealSectionProps) {
     const archiveInputRef = useRef<HTMLInputElement>(null);
-    const [formOpen, setFormOpen] = useState(false);
+    const [formOpen, setFormOpen] = useState(() => typeof window !== 'undefined' && window.location.hash === '#recurso');
 
     const form = useForm<AppealFormData>({
         reason: '',
@@ -170,17 +170,22 @@ export function SubmissionAppealSection({ submission, submissionFormat, showTime
 
             {/* Janela de recurso aberta para o candidato */}
             {submission.can_submit_appeal && (
-                <div className="nb-card-muted flex flex-col gap-3 bg-amber-50 p-4 text-neutral-950 dark:bg-amber-950/30 dark:text-amber-50">
+                <div
+                    id="recurso"
+                    className="nb-card-muted flex scroll-mt-6 flex-col gap-3 bg-amber-50 p-4 text-neutral-950 dark:bg-amber-950/30 dark:text-amber-50"
+                >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                         <div className="space-y-1">
                             <p className="inline-flex items-center gap-1.5 text-xs font-black uppercase">
                                 <Gavel className="size-3.5" />
-                                {allowResubmission ? 'Recurso aberto com autorização de ajuste' : 'Recurso de homologação aberto'}
+                                {allowResubmission
+                                    ? 'Você pode interpor recurso (com ajuste autorizado)'
+                                    : 'Você pode interpor recurso desta decisão'}
                             </p>
                             <p className="text-xs leading-relaxed font-semibold opacity-85">
                                 {allowResubmission
-                                    ? 'A coordenação autorizou o ajuste da sua entrega (links e/ou arquivo .zip) junto com a justificativa do recurso.'
-                                    : 'Você pode enviar uma única justificativa contestando o indeferimento ou informando a regularização do acesso (sem alterar os arquivos enviados).'}
+                                    ? 'Nenhum recurso foi enviado ainda - a coordenação autorizou que você ajuste sua entrega (links e/ou arquivo .zip) junto com sua justificativa'
+                                    : 'Nenhum recurso foi enviado ainda - você pode protocolar uma única justificativa contestando o indeferimento ou informando a regularização do acesso (sem alterar os arquivos enviados)'}
                             </p>
                             {submission.appeal_deadline && (
                                 <p className="inline-flex items-center gap-1 font-mono text-[11px] font-bold">
@@ -204,7 +209,7 @@ export function SubmissionAppealSection({ submission, submissionFormat, showTime
                         <form onSubmit={handleSubmitAppeal} className="flex flex-col gap-3 border-t border-black/15 pt-3 dark:border-white/15">
                             <div className="flex items-start gap-2 rounded-sm border border-black/25 bg-amber-200/80 p-2.5 text-[11px] font-bold text-neutral-950">
                                 <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
-                                <span>Atenção: você pode interpor apenas 1 recurso para esta submissão. Revise as informações antes de enviar.</span>
+                                <span>Atenção: você pode interpor apenas um recurso para esta submissão - revise as informações antes de enviar</span>
                             </div>
 
                             <div className="flex flex-col gap-1">

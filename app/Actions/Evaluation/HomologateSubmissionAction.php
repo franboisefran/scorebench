@@ -46,6 +46,10 @@ final readonly class HomologateSubmissionAction
             throw EvaluationWorkflowException::pendingAppealBlocksDirectHomologation();
         }
 
+        if ($submission->isDefinitivelyRejected()) {
+            throw EvaluationWorkflowException::cannotRevertDefinitiveRejection();
+        }
+
         $cleanNotes = $notes !== null && trim($notes) !== '' ? trim($notes) : null;
 
         if ($status === HomologationStatus::REJECTED && $cleanNotes === null) {

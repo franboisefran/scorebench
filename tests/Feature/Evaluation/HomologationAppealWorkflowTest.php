@@ -72,6 +72,15 @@ it('supports the 3 rejection modes, blocks allocation during pending appeal, and
     expect($submissionB->homologation_appeal_allowed)->toBeFalse()
         ->and($submissionB->isDefinitivelyRejected())->toBeTrue();
 
+    // Nem o admin consegue reverter um indeferimento definitivo
+    $this->actingAs($admin)
+        ->patch(route('challenges.submissions.homologation.update', [$challenge, $submissionB]), [
+            'status' => HomologationStatus::APPROVED->value,
+            'notes' => 'Tentativa de reverter decisão definitiva',
+            'is_reversion' => true,
+        ])
+        ->assertSessionHasErrors('homologation');
+
     // Candidato B tenta recorrer -> bloqueado
     $this->actingAs($candidateB)
         ->post(route('submissions.appeal.store', $submissionB), [

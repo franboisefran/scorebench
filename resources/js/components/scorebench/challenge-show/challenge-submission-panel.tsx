@@ -1,10 +1,22 @@
 import { SubmissionConfirmModal } from '@/components/scorebench/challenge-show/submission-confirm-modal';
-import { HomologationStatusBadge } from '@/components/scorebench/status-badge';
-import { SubmissionAppealSection } from '@/components/scorebench/submission-appeal-section';
+import { AppealStatusBadge, HomologationStatusBadge } from '@/components/scorebench/status-badge';
 import { formatDateTime, formatFileSize } from '@/lib/scorebench';
 import { type ChallengeDetail, type ChallengePermissions, type SubmissionSummary } from '@/types/scorebench';
 import { Link, useForm } from '@inertiajs/react';
-import { AlertTriangle, Award, ExternalLink, FileArchive, FileCheck2, Send, Trash2, Upload } from 'lucide-react';
+import {
+    AlertTriangle,
+    Award,
+    CheckCircle2,
+    Clock,
+    ExternalLink,
+    FileArchive,
+    FileCheck2,
+    Gavel,
+    Send,
+    ShieldAlert,
+    Trash2,
+    Upload,
+} from 'lucide-react';
 import { type SubmitEvent, useRef, useState } from 'react';
 
 interface ChallengeSubmissionPanelProps {
@@ -62,6 +74,7 @@ export function ChallengeSubmissionPanel({ challenge, mySubmission, permissions 
     }
 
     const homologationStatus = mySubmission?.homologation_status;
+    const appealStatus = mySubmission?.appeal_status ?? 'none';
 
     return (
         <>
@@ -72,20 +85,65 @@ export function ChallengeSubmissionPanel({ challenge, mySubmission, permissions 
                             <FileCheck2 className="size-4" />
                             <h2 className="text-base font-black uppercase">Sua submissão</h2>
                         </div>
-                        {homologationStatus ? (
-                            <HomologationStatusBadge
-                                status={homologationStatus}
-                                label={mySubmission.homologation_status_label ?? homologationStatus}
-                            />
-                        ) : (
-                            <span className="nb-badge bg-emerald-200">Enviada</span>
-                        )}
+                        <div className="flex flex-wrap items-center gap-1.5">
+                            {homologationStatus ? (
+                                <HomologationStatusBadge
+                                    status={homologationStatus}
+                                    label={mySubmission.homologation_status_label ?? homologationStatus}
+                                />
+                            ) : (
+                                <span className="nb-badge bg-emerald-200">Enviada</span>
+                            )}
+                            {appealStatus !== 'none' && (
+                                <AppealStatusBadge status={appealStatus} label={mySubmission.appeal_status_label ?? appealStatus} />
+                            )}
+                        </div>
                     </div>
 
                     <p className="text-base font-bold">{mySubmission.title}</p>
                     <p className="text-xs opacity-75">Enviada em {formatDateTime(mySubmission.submitted_at)}</p>
 
-                    <SubmissionAppealSection submission={mySubmission} submissionFormat={challenge.submission_format} />
+                    {homologationStatus === 'rejected' && mySubmission.homologation_notes && (
+                        <div className="nb-card-muted bg-rose-100 p-3 text-xs font-semibold text-neutral-950">
+                            <strong>Motivo do indeferimento:</strong> {mySubmission.homologation_notes}
+                        </div>
+                    )}
+
+                    {mySubmission.can_submit_appeal && (
+                        <div className="nb-card-muted flex flex-col gap-1.5 bg-amber-100 p-3 text-xs text-neutral-950">
+                            <p className="inline-flex items-center gap-1.5 font-black uppercase">
+                                <Gavel className="size-3.5 shrink-0" />
+                                {mySubmission.allow_resubmission ? 'Direito a recurso com ajuste' : 'Direito a recurso disponível'}
+                            </p>
+                            {mySubmission.appeal_deadline && (
+                                <p className="inline-flex items-center gap-1 font-mono text-[11px] font-bold">
+                                    <Clock className="size-3 shrink-0" />
+                                    Até {formatDateTime(mySubmission.appeal_deadline)}
+                                </p>
+                            )}
+                        </div>
+                    )}
+
+                    {appealStatus === 'pending' && (
+                        <div className="nb-card-muted flex items-center gap-2 bg-amber-100 p-3 text-xs font-bold text-neutral-950">
+                            <Clock className="size-4 shrink-0" />
+                            <span>Seu recurso foi enviado e aguarda análise da coordenação</span>
+                        </div>
+                    )}
+
+                    {homologationStatus === 'approved' && appealStatus === 'granted' && (
+                        <div className="nb-card-muted flex items-center gap-2 bg-emerald-100 p-3 text-xs font-bold text-neutral-950">
+                            <CheckCircle2 className="size-4 shrink-0" />
+                            <span>Recurso deferido — sua submissão foi homologada</span>
+                        </div>
+                    )}
+
+                    {homologationStatus === 'rejected' && appealStatus !== 'pending' && mySubmission.is_definitively_rejected && (
+                        <div className="nb-card-muted flex items-center gap-2 bg-zinc-200 p-3 text-xs font-bold text-neutral-950">
+                            <ShieldAlert className="size-4 shrink-0" />
+                            <span>Indeferimento definitivo — não há mais possibilidade de recurso</span>
+                        </div>
+                    )}
 
                     {mySubmission.repository_url && (
                         <a
@@ -94,12 +152,19 @@ export function ChallengeSubmissionPanel({ challenge, mySubmission, permissions 
                             rel="noopener noreferrer"
                             className="inline-flex items-center gap-1.5 text-xs font-bold underline"
                         >
-                            <ExternalLink className="size-3.5" />
-                            {mySubmission.repository_url}
+                            <ExternalLink className="size-3.5 shrink-0" />
+                            <span className="truncate">{mySubmission.repository_url}</span>
                         </a>
                     )}
 
                     <div className="mt-1 flex flex-wrap gap-2">
+                        {mySubmission.can_submit_appeal && (
+                            <Link href={`/submissions/${mySubmission.id}#recurso`} className="nb-btn nb-btn-primary">
+                                <Gavel className="size-4" />
+                                Interpor recurso
+                            </Link>
+                        )}
+
                         <Link href={`/submissions/${mySubmission.id}`} className="nb-btn nb-btn-secondary">
                             Ver detalhes da submissão
                         </Link>
@@ -141,60 +206,79 @@ export function ChallengeSubmissionPanel({ challenge, mySubmission, permissions 
 
                     {errors.submission && <div className="nb-card-muted bg-rose-200 p-3 text-xs font-bold text-black">{errors.submission}</div>}
 
-                    <form onSubmit={handleRequestConfirm} className="flex flex-col gap-3">
-                        <div className="flex flex-col gap-1">
-                            <label htmlFor="submission-title" className="text-xs font-extrabold uppercase">
-                                Título da entrega <span className="text-rose-600">*</span>
-                            </label>
-                            <input
-                                id="submission-title"
-                                type="text"
-                                className="nb-input"
-                                value={form.data.title}
-                                onChange={(e) => form.setData('title', e.target.value)}
-                                placeholder="Ex.: API de Agendamento em Laravel + Docker"
-                                required
-                            />
-                            {errors.title && <p className="text-xs font-bold text-rose-600">{errors.title}</p>}
-                        </div>
-
-                        <div className="flex flex-col gap-1">
-                            <label htmlFor="submission-stack" className="text-xs font-extrabold uppercase">
-                                Stack utilizada <span className="font-semibold normal-case opacity-60">(opcional)</span>
-                            </label>
-                            <input
-                                id="submission-stack"
-                                type="text"
-                                className="nb-input"
-                                value={form.data.tech_stack}
-                                onChange={(e) => form.setData('tech_stack', e.target.value)}
-                                placeholder="Ex.: PHP 8.3, Laravel 11, PostgreSQL, Docker"
-                            />
-                            {errors.tech_stack && <p className="text-xs font-bold text-rose-600">{errors.tech_stack}</p>}
-                        </div>
-
-                        {allowsRepository && (
+                    <form onSubmit={handleRequestConfirm} className="flex flex-col gap-4">
+                        <div className="grid gap-4 md:grid-cols-2">
                             <div className="flex flex-col gap-1">
-                                <label htmlFor="submission-repo" className="text-xs font-extrabold uppercase">
-                                    URL do repositório{' '}
-                                    {requiresRepository ? (
-                                        <span className="text-rose-600">*</span>
-                                    ) : (
-                                        <span className="font-semibold normal-case opacity-60">(opcional se enviar .zip)</span>
-                                    )}
+                                <label htmlFor="submission-title" className="text-xs font-extrabold uppercase">
+                                    Título da entrega <span className="text-rose-600">*</span>
                                 </label>
                                 <input
-                                    id="submission-repo"
+                                    id="submission-title"
+                                    type="text"
+                                    className="nb-input"
+                                    value={form.data.title}
+                                    onChange={(e) => form.setData('title', e.target.value)}
+                                    placeholder="Ex.: API de Agendamento em Laravel + Docker"
+                                    required
+                                />
+                                {errors.title && <p className="text-xs font-bold text-rose-600">{errors.title}</p>}
+                            </div>
+
+                            <div className="flex flex-col gap-1">
+                                <label htmlFor="submission-stack" className="text-xs font-extrabold uppercase">
+                                    Stack utilizada <span className="font-semibold normal-case opacity-60">(opcional)</span>
+                                </label>
+                                <input
+                                    id="submission-stack"
+                                    type="text"
+                                    className="nb-input"
+                                    value={form.data.tech_stack}
+                                    onChange={(e) => form.setData('tech_stack', e.target.value)}
+                                    placeholder="Ex.: PHP 8.3, Laravel 11, PostgreSQL, Docker"
+                                />
+                                {errors.tech_stack && <p className="text-xs font-bold text-rose-600">{errors.tech_stack}</p>}
+                            </div>
+                        </div>
+
+                        <div className="grid gap-4 md:grid-cols-2">
+                            {allowsRepository && (
+                                <div className="flex flex-col gap-1">
+                                    <label htmlFor="submission-repo" className="text-xs font-extrabold uppercase">
+                                        URL do repositório{' '}
+                                        {requiresRepository ? (
+                                            <span className="text-rose-600">*</span>
+                                        ) : (
+                                            <span className="font-semibold normal-case opacity-60">(opcional se enviar .zip)</span>
+                                        )}
+                                    </label>
+                                    <input
+                                        id="submission-repo"
+                                        type="url"
+                                        className="nb-input"
+                                        value={form.data.repository_url}
+                                        onChange={(e) => form.setData('repository_url', e.target.value)}
+                                        placeholder="https://github.com/..."
+                                        required={requiresRepository}
+                                    />
+                                    {errors.repository_url && <p className="text-xs font-bold text-rose-600">{errors.repository_url}</p>}
+                                </div>
+                            )}
+
+                            <div className="flex flex-col gap-1">
+                                <label htmlFor="submission-demo" className="text-xs font-extrabold uppercase">
+                                    Link de demonstração/Swagger <span className="font-semibold normal-case opacity-60">(opcional)</span>
+                                </label>
+                                <input
+                                    id="submission-demo"
                                     type="url"
                                     className="nb-input"
-                                    value={form.data.repository_url}
-                                    onChange={(e) => form.setData('repository_url', e.target.value)}
-                                    placeholder="https://github.com/..."
-                                    required={requiresRepository}
+                                    value={form.data.demo_url}
+                                    onChange={(e) => form.setData('demo_url', e.target.value)}
+                                    placeholder="https://..."
                                 />
-                                {errors.repository_url && <p className="text-xs font-bold text-rose-600">{errors.repository_url}</p>}
+                                {errors.demo_url && <p className="text-xs font-bold text-rose-600">{errors.demo_url}</p>}
                             </div>
-                        )}
+                        </div>
 
                         {allowsArchive && (
                             <div className="flex flex-col gap-1">
@@ -243,21 +327,6 @@ export function ChallengeSubmissionPanel({ challenge, mySubmission, permissions 
                         )}
 
                         <div className="flex flex-col gap-1">
-                            <label htmlFor="submission-demo" className="text-xs font-extrabold uppercase">
-                                Link de demonstração/Swagger <span className="font-semibold normal-case opacity-60">(opcional)</span>
-                            </label>
-                            <input
-                                id="submission-demo"
-                                type="url"
-                                className="nb-input"
-                                value={form.data.demo_url}
-                                onChange={(e) => form.setData('demo_url', e.target.value)}
-                                placeholder="https://..."
-                            />
-                            {errors.demo_url && <p className="text-xs font-bold text-rose-600">{errors.demo_url}</p>}
-                        </div>
-
-                        <div className="flex flex-col gap-1">
                             <label htmlFor="submission-notes" className="text-xs font-extrabold uppercase">
                                 Observações <span className="font-semibold normal-case opacity-60">(opcional)</span>
                             </label>
@@ -272,14 +341,13 @@ export function ChallengeSubmissionPanel({ challenge, mySubmission, permissions 
                             {errors.notes && <p className="text-xs font-bold text-rose-600">{errors.notes}</p>}
                         </div>
 
-                        <button type="submit" disabled={form.processing} className="nb-btn nb-btn-primary mt-1">
-                            <Send className="size-4" />
-                            Enviar submissão
-                        </button>
-
-                        <p className="text-center text-[11px] font-semibold opacity-65">
-                            Envio único — você poderá revisar os dados antes de confirmar
-                        </p>
+                        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                            <p className="text-xs font-semibold opacity-65">Envio único — você poderá revisar os dados antes de confirmar</p>
+                            <button type="submit" disabled={form.processing} className="nb-btn nb-btn-primary">
+                                <Send className="size-4" />
+                                Enviar submissão
+                            </button>
+                        </div>
                     </form>
                 </section>
             )}
@@ -288,9 +356,9 @@ export function ChallengeSubmissionPanel({ challenge, mySubmission, permissions 
                 open={confirmOpen}
                 processing={form.processing}
                 summary={form.data}
+                appealWindowHours={challenge.appeal_window_hours}
                 onClose={() => setConfirmOpen(false)}
                 onConfirm={handleConfirmSubmission}
-                appealWindowHours={challenge.appeal_window_hours}
             />
         </>
     );

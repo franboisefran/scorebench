@@ -127,4 +127,9 @@ final class EvaluationWorkflowException extends DomainException
     {
         return new self('A entrega precisa manter ao menos a URL do repositório ou um arquivo .zip');
     }
+
+    public static function cannotRevertDefinitiveRejection(): self
+    {
+        return new self('Esta submissão possui indeferimento definitivo e não pode mais ser revertida');
+    }
 }
