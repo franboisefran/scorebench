@@ -283,15 +283,17 @@ export default function ChallengesShow({
                             </div>
                         )}
                     </div>
-                ) : (
+                ) : mySubmission ? (
                     <div className="grid gap-6 lg:grid-cols-12">
-                        <div className={permissions.canSubmit || mySubmission ? 'lg:col-span-7' : 'lg:col-span-12'}>{criteriaSection}</div>
-
-                        {(permissions.canSubmit || mySubmission) && (
-                            <div className="lg:col-span-5">
-                                <ChallengeSubmissionPanel challenge={challenge} mySubmission={mySubmission} permissions={permissions} />
-                            </div>
-                        )}
+                        <div className="lg:col-span-7">{criteriaSection}</div>
+                        <div className="lg:col-span-5">
+                            <ChallengeSubmissionPanel challenge={challenge} mySubmission={mySubmission} permissions={permissions} />
+                        </div>
+                    </div>
+                ) : (
+                    <div className="flex flex-col gap-6">
+                        {criteriaSection}
+                        {permissions.canSubmit && <ChallengeSubmissionPanel challenge={challenge} mySubmission={null} permissions={permissions} />}
                     </div>
                 )}
             </div>

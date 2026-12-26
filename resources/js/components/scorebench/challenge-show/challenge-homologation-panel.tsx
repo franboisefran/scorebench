@@ -275,7 +275,7 @@ export function ChallengeHomologationPanel({
                     <div className="flex flex-col gap-3">
                         {filtered.map((submission) => {
                             const isBusy = processingId === submission.id;
-                            const lockedByEvaluation = submission.has_completed_evaluations;
+                            const isLocked = submission.has_completed_evaluations || submission.is_definitively_rejected;
                             const hasPendingAppeal = submission.appeal_status === 'pending';
                             const isDecided = submission.homologation_status !== 'pending';
                             const historyOpen = Boolean(expandedHistoryIds[submission.id]);
@@ -338,8 +338,13 @@ export function ChallengeHomologationPanel({
                                             </p>
 
                                             {submission.homologation_notes && (
-                                                <p className="rounded-xs border border-black/20 bg-rose-100 px-2.5 py-1 text-xs font-semibold text-neutral-950">
-                                                    Motivo: {submission.homologation_notes}
+                                                <p
+                                                    className={`rounded-xs border border-black/20 px-2.5 py-1 text-xs font-semibold text-neutral-950 ${
+                                                        submission.homologation_status === 'rejected' ? 'bg-rose-100' : 'bg-emerald-100'
+                                                    }`}
+                                                >
+                                                    {submission.homologation_status === 'rejected' ? 'Motivo: ' : 'Observação: '}
+                                                    {submission.homologation_notes}
                                                 </p>
                                             )}
 
@@ -377,7 +382,7 @@ export function ChallengeHomologationPanel({
                                                 </button>
                                             )}
 
-                                            {canManage && !lockedByEvaluation && (
+                                            {canManage && !isLocked && (
                                                 <>
                                                     {hasPendingAppeal ? (
                                                         <button

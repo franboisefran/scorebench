@@ -258,10 +258,10 @@ export function ResolveAppealModal({ submission, processing, onClose, onResolve 
                             <button
                                 type="button"
                                 onClick={() => setDecision('grant')}
-                                className={`flex items-center gap-2 rounded-md border-2 border-black p-3 text-left text-xs font-black ${
+                                className={`flex cursor-pointer items-center gap-2 rounded-md border-2 border-black p-3 text-left text-xs font-black transition-all ${
                                     decision === 'grant'
-                                        ? 'bg-emerald-200 text-neutral-950'
-                                        : 'bg-[#fbf8f2] text-neutral-950 dark:bg-neutral-900 dark:text-neutral-100'
+                                        ? 'bg-emerald-200 text-neutral-950 shadow-[2px_2px_0_0_#000]'
+                                        : 'bg-[#fbf8f2] text-neutral-950 opacity-70 hover:opacity-100 dark:bg-neutral-900 dark:text-neutral-100'
                                 }`}
                             >
                                 <Check className="size-4 shrink-0" />
@@ -270,10 +270,10 @@ export function ResolveAppealModal({ submission, processing, onClose, onResolve 
                             <button
                                 type="button"
                                 onClick={() => setDecision('deny')}
-                                className={`flex items-center gap-2 rounded-md border-2 border-black p-3 text-left text-xs font-black ${
+                                className={`flex cursor-pointer items-center gap-2 rounded-md border-2 border-black p-3 text-left text-xs font-black transition-all ${
                                     decision === 'deny'
-                                        ? 'bg-rose-200 text-neutral-950'
-                                        : 'bg-[#fbf8f2] text-neutral-950 dark:bg-neutral-900 dark:text-neutral-100'
+                                        ? 'bg-rose-200 text-neutral-950 shadow-[2px_2px_0_0_#000]'
+                                        : 'bg-[#fbf8f2] text-neutral-950 opacity-70 hover:opacity-100 dark:bg-neutral-900 dark:text-neutral-100'
                                 }`}
                             >
                                 <ShieldAlert className="size-4 shrink-0" />
@@ -337,8 +337,7 @@ interface RevertHomologationModalProps {
 }
 
 export function RevertHomologationModal({ submission, appealWindowHours, processing, onClose, onConfirm }: RevertHomologationModalProps) {
-    const defaultTarget: HomologationStatus = submission?.homologation_status === 'approved' ? 'rejected' : 'approved';
-    const [targetStatus, setTargetStatus] = useState<HomologationStatus>(defaultTarget);
+    const [targetStatus, setTargetStatus] = useState<HomologationStatus | null>(null);
     const [mode, setMode] = useState<HomologationRejectionMode>('with_appeal');
     const [notes, setNotes] = useState('');
 
@@ -395,10 +394,13 @@ export function RevertHomologationModal({ submission, appealWindowHours, process
 
                     <div className="flex items-start gap-2 rounded-md border-2 border-black bg-amber-100 p-3 text-xs font-semibold text-neutral-950">
                         <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-                        <span>
-                            Toda reversão fica registrada no histórico de auditoria com justificativa obrigatória! Reverter para indeferida também
-                            remove alocações pendentes desta entrega
-                        </span>
+                        <div className="flex items-start gap-2 rounded-md border-2 border-black bg-amber-100 p-3 text-xs font-semibold text-neutral-950">
+                            <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+                            <div className="space-y-1">
+                                <p>Toda reversão fica registrada no histórico de auditoria com justificativa obrigatória</p>
+                                <p>Reverter para indeferida também remove alocações pendentes desta entrega</p>
+                            </div>
+                        </div>
                     </div>
 
                     <HomologationTimeline events={submission.homologation_events} />
@@ -409,10 +411,10 @@ export function RevertHomologationModal({ submission, appealWindowHours, process
                             <button
                                 type="button"
                                 onClick={() => setTargetStatus('approved')}
-                                className={`flex items-center gap-2 rounded-md border-2 border-black p-3 text-left text-xs font-black ${
+                                className={`flex cursor-pointer items-center gap-2 rounded-md border-2 border-black p-3 text-left text-xs font-black transition-all ${
                                     targetStatus === 'approved'
-                                        ? 'bg-emerald-200 text-neutral-950'
-                                        : 'bg-[#fbf8f2] text-neutral-950 dark:bg-neutral-900 dark:text-neutral-100'
+                                        ? 'bg-emerald-200 text-neutral-950 shadow-[2px_2px_0_0_#000]'
+                                        : 'bg-[#fbf8f2] text-neutral-950 hover:bg-emerald-50 dark:bg-neutral-900 dark:text-neutral-100'
                                 }`}
                             >
                                 <Check className="size-4 shrink-0" />
@@ -421,10 +423,10 @@ export function RevertHomologationModal({ submission, appealWindowHours, process
                             <button
                                 type="button"
                                 onClick={() => setTargetStatus('rejected')}
-                                className={`flex items-center gap-2 rounded-md border-2 border-black p-3 text-left text-xs font-black ${
+                                className={`flex cursor-pointer items-center gap-2 rounded-md border-2 border-black p-3 text-left text-xs font-black transition-all ${
                                     targetStatus === 'rejected'
-                                        ? 'bg-rose-200 text-neutral-950'
-                                        : 'bg-[#fbf8f2] text-neutral-950 dark:bg-neutral-900 dark:text-neutral-100'
+                                        ? 'bg-rose-200 text-neutral-950 shadow-[2px_2px_0_0_#000]'
+                                        : 'bg-[#fbf8f2] text-neutral-950 hover:bg-rose-50 dark:bg-neutral-900 dark:text-neutral-100'
                                 }`}
                             >
                                 <X className="size-4 shrink-0" />
@@ -456,12 +458,18 @@ export function RevertHomologationModal({ submission, appealWindowHours, process
                         </button>
                         <button
                             type="button"
-                            disabled={processing || notes.trim() === ''}
-                            onClick={() => onConfirm(submission.id, targetStatus, mode, notes)}
-                            className={`nb-btn text-xs ${targetStatus === 'approved' ? 'nb-btn-primary' : 'nb-btn-danger'}`}
+                            disabled={processing || !targetStatus || notes.trim() === ''}
+                            onClick={() => targetStatus && onConfirm(submission.id, targetStatus, mode, notes)}
+                            className={`nb-btn text-xs ${targetStatus === 'rejected' ? 'nb-btn-danger' : 'nb-btn-primary'}`}
                         >
                             <RotateCcw className="size-3.5" />
-                            {processing ? 'Salvando...' : 'Confirmar reversão'}
+                            {processing
+                                ? 'Salvando...'
+                                : targetStatus === 'approved'
+                                  ? 'Confirmar homologação'
+                                  : targetStatus === 'rejected'
+                                    ? 'Confirmar indeferimento'
+                                    : 'Confirmar reversão'}
                         </button>
                     </div>
                 </div>
