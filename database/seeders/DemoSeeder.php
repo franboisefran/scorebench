@@ -52,9 +52,9 @@ class DemoSeeder extends Seeder
         $sampleCertificateCode = '';
 
         DB::transaction(function () use ($formulaEngine, $certificateAction, $externalInviteToken, &$sampleCertificateCode): void {
-            Challenge::query()->whereIn('slug', self::DEMO_SLUGS)->delete();
+            Challenge::withTrashed()->whereIn('slug', self::DEMO_SLUGS)->forceDelete();
 
-            // 1. Usuários de demonstração (Admin, 3 Avaliadores e 4 Candidatos)
+            // 1. Usuários de demonstração (preserva contas já existentes no banco)
             $admin = $this->upsertUser('Coordenação ScoreBench', 'admin@scorebench.test', UserRole::ADMIN);
 
             $evalAna = $this->upsertUser('Ana Beatriz (Back-end)', 'avaliador1@scorebench.test', UserRole::EVALUATOR);
@@ -222,20 +222,20 @@ MD;
                 'homologated_by' => $admin->id,
             ]);
 
-            // Beatriz ainda NÃO enviou neste desafio -> perfeita para testar o formulário de submissão!
+            // Beatriz ainda NÃO enviou neste desafio -> perfeita para testar o formulário de submissão
 
             // =========================================================================
-            // DESAFIO 3 (EVALUATING): Avaliação Cega + Alerta de Divergência + Fila ativa
+            // DESAFIO 3 (EVALUATING): Avaliação Cega (.zip exclusivo) + Alerta de Divergência
             // =========================================================================
             $evaluating = Challenge::create([
                 'created_by' => $admin->id,
                 'title' => 'ScoreBench Lab 03: Avaliação Cega e Detecção de Divergência',
                 'slug' => 'demo-avaliacao-cega-divergencia',
-                'description' => 'Desenvolva o painel de avaliação técnica com anonimização de candidatos (Blind Review), alocação balanceada por carga e alerta automático de discrepância entre notas da banca.',
+                'description' => 'Desenvolva o painel de avaliação técnica com anonimização de candidatos (Blind Review), entrega exclusiva em pacote .zip, alocação balanceada por carga e alerta automático de discrepância entre notas da banca.',
                 'track' => 'Arquitetura',
                 'difficulty' => ChallengeDifficulty::ADVANCED,
                 'allowed_languages' => ['PHP', 'Laravel', 'React', 'TypeScript', 'Docker'],
-                'submission_format' => SubmissionFormat::BOTH,
+                'submission_format' => SubmissionFormat::ARCHIVE,
                 'invitation_deadline' => now()->subDays(8),
                 'submission_deadline' => now()->subDays(2),
                 'formula' => '(dominio * 0.5) + (ux_neobrutalista * 0.3) + (testes * 0.2)',
@@ -257,19 +257,23 @@ MD;
             $this->createInvitation($evaluating, $admin, $evalCarlos->email, $evalCarlos->name, InvitationStatus::ACCEPTED, $evalCarlos);
             $this->createInvitation($evaluating, $admin, $evalMarina->email, $evalMarina->name, InvitationStatus::ACCEPTED, $evalMarina);
 
-            $blindArchivePath = 'submissions/archives/demo-blind-lucas.zip';
-            Storage::put($blindArchivePath, $minimalZipBinary);
+            $blindArchive1 = 'submissions/archives/demo-blind-engine.zip';
+            $blindArchive2 = 'submissions/archives/demo-blind-allocator.zip';
+            $blindArchive3 = 'submissions/archives/demo-blind-divergence.zip';
+
+            Storage::put($blindArchive1, $minimalZipBinary);
+            Storage::put($blindArchive2, $minimalZipBinary);
+            Storage::put($blindArchive3, $minimalZipBinary);
 
             $subEval1 = Submission::create([
                 'challenge_id' => $evaluating->id,
                 'candidate_id' => $candLucas->id,
                 'title' => 'Engine de Avaliação Cega e Audit Log',
-                'repository_url' => 'https://github.com/demo-candidate/blind-review-engine',
                 'tech_stack' => 'PHP 8.4, Laravel 13, Pest, React 19',
-                'archive_path' => $blindArchivePath,
-                'archive_original_name' => 'lucas-mendes-blind-review.zip',
+                'archive_path' => $blindArchive1,
+                'archive_original_name' => 'blind-review-engine.zip',
                 'archive_size' => strlen($minimalZipBinary),
-                'notes' => 'Nomes e e-mails mascarados no backend e no download do .zip.',
+                'notes' => 'Nomes e e-mails mascarados no backend e download do .zip anonimizado.',
                 'submitted_at' => now()->subDays(4),
                 'homologation_status' => HomologationStatus::APPROVED,
                 'homologated_at' => now()->subDays(3),
@@ -280,8 +284,10 @@ MD;
                 'challenge_id' => $evaluating->id,
                 'candidate_id' => $candJuliana->id,
                 'title' => 'Alocador Round-Robin Balanceado',
-                'repository_url' => 'https://github.com/demo-candidate/balanced-allocator',
                 'tech_stack' => 'PHP 8.4, Laravel, PostgreSQL',
+                'archive_path' => $blindArchive2,
+                'archive_original_name' => 'balanced-allocator.zip',
+                'archive_size' => strlen($minimalZipBinary),
                 'notes' => 'Garante diferença máxima de 1 submissão por avaliador e idempotência na realocação.',
                 'submitted_at' => now()->subDays(3)->subHours(4),
                 'homologation_status' => HomologationStatus::APPROVED,
@@ -293,8 +299,10 @@ MD;
                 'challenge_id' => $evaluating->id,
                 'candidate_id' => $candRafael->id,
                 'title' => 'Monitor de Divergência de Banca',
-                'repository_url' => 'https://github.com/demo-candidate/divergence-watcher',
                 'tech_stack' => 'Laravel, Inertia, TypeScript',
+                'archive_path' => $blindArchive3,
+                'archive_original_name' => 'divergence-watcher.zip',
+                'archive_size' => strlen($minimalZipBinary),
                 'notes' => 'Cálculo de amplitude por submissão com alertas destacados no painel do admin.',
                 'submitted_at' => now()->subDays(3),
                 'homologation_status' => HomologationStatus::APPROVED,
@@ -434,7 +442,7 @@ MD;
                 'homologated_by' => $admin->id,
             ]);
 
-            // Ouro (8.70 — empata na média com Prata, vence no critério #1 arquitetura: 9.5 vs 8.5!)
+            // Ouro (8.70 — empata na média com Prata, vence no critério #1 arquitetura: 9.5 vs 8.5)
             foreach ([$evalAna, $evalCarlos] as $evaluator) {
                 $this->createCompletedEvaluation(
                     $closed,
@@ -490,7 +498,7 @@ MD;
         });
 
         $this->command?->newLine();
-        $this->command?->info('DemoSeeder concluído com sucesso! Senha padrão: '.self::DEMO_PASSWORD);
+        $this->command?->info('DemoSeeder concluído com sucesso! Senha padrão (novos usuários): '.self::DEMO_PASSWORD);
         $this->command?->line('  Admin:       admin@scorebench.test');
         $this->command?->line('  Avaliadores: avaliador1@scorebench.test | avaliador2@scorebench.test | avaliador3@scorebench.test');
         $this->command?->line('  Candidatos:  candidato1@scorebench.test | candidato2@scorebench.test | candidato3@scorebench.test | candidato4@scorebench.test');
@@ -504,7 +512,7 @@ MD;
 
     private function upsertUser(string $name, string $email, UserRole $role): User
     {
-        $user = User::query()->updateOrCreate(
+        $user = User::query()->firstOrCreate(
             ['email' => $email],
             [
                 'name' => $name,
