@@ -7,9 +7,11 @@ import { Code2, Download, ExternalLink, EyeOff, FileArchive, FileText, Globe, Pa
 interface EvaluationSubmissionCardProps {
     submission: EvaluationSubmissionSummary;
     briefing: FileAttachment | null;
+    assignmentId: number;
+    fromChallenge?: boolean;
 }
 
-export function EvaluationSubmissionCard({ submission, briefing }: EvaluationSubmissionCardProps) {
+export function EvaluationSubmissionCard({ submission, briefing, assignmentId, fromChallenge = false }: EvaluationSubmissionCardProps) {
     const archiveSize = formatFileSize(submission.archive?.size ?? null);
     const briefingSize = formatFileSize(briefing?.size ?? null);
 
@@ -130,7 +132,14 @@ export function EvaluationSubmissionCard({ submission, briefing }: EvaluationSub
                 )}
             </div>
 
-            <Link href={`/submissions/${submission.id}`} className="nb-btn nb-btn-secondary mt-auto">
+            <Link
+                href={
+                    fromChallenge
+                        ? `/submissions/${submission.id}?assignment=${assignmentId}&from=challenge`
+                        : `/submissions/${submission.id}?assignment=${assignmentId}`
+                }
+                className="nb-btn nb-btn-secondary mt-auto"
+            >
                 Abrir página da submissão
             </Link>
         </section>

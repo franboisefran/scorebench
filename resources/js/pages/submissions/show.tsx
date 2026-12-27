@@ -2,21 +2,44 @@ import { AppealStatusBadge, ChallengeStatusBadge, HomologationStatusBadge } from
 import { SubmissionAppealSection } from '@/components/scorebench/submission-appeal-section';
 import AppLayout from '@/layouts/app-layout';
 import { formatDateTime, formatFileSize } from '@/lib/scorebench';
-import { type BreadcrumbItem } from '@/types';
+import { type BreadcrumbItem, type SharedData } from '@/types';
 import { type SubmissionDetail } from '@/types/scorebench';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { ArrowLeft, Calendar, Code2, Download, ExternalLink, EyeOff, FileArchive, FileText, Globe, Trophy, User } from 'lucide-react';
 
 interface SubmissionShowProps {
     submission: SubmissionDetail;
+    returnAssignmentId?: number | null;
 }
 
-export default function SubmissionsShow({ submission }: SubmissionShowProps) {
-    const breadcrumbs: BreadcrumbItem[] = [
-        { title: 'Desafios', href: '/challenges' },
-        { title: submission.challenge.title, href: `/challenges/${submission.challenge.slug}` },
-        { title: submission.title, href: `/submissions/${submission.id}` },
-    ];
+export default function SubmissionsShow({ submission, returnAssignmentId = null }: SubmissionShowProps) {
+    const { url, props } = usePage<SharedData>();
+    const isCandidate = props.auth.user?.role === 'candidate';
+    const fromChallenge = new URLSearchParams(url.split('?')[1] ?? '').get('from') === 'challenge';
+    const backToEvaluationHref = returnAssignmentId
+        ? fromChallenge
+            ? `/evaluations/${returnAssignmentId}?from=challenge`
+            : `/evaluations/${returnAssignmentId}`
+        : null;
+
+    const breadcrumbs: BreadcrumbItem[] = backToEvaluationHref
+        ? fromChallenge
+            ? [
+                  { title: 'Desafios', href: '/challenges' },
+                  { title: submission.challenge.title, href: `/challenges/${submission.challenge.slug}` },
+                  { title: `Avaliação #${returnAssignmentId}`, href: backToEvaluationHref },
+                  { title: submission.title, href: `/submissions/${submission.id}` },
+              ]
+            : [
+                  { title: 'Avaliações', href: '/evaluations' },
+                  { title: `Avaliação #${returnAssignmentId}`, href: backToEvaluationHref },
+                  { title: submission.title, href: `/submissions/${submission.id}` },
+              ]
+        : [
+              { title: 'Desafios', href: '/challenges' },
+              { title: submission.challenge.title, href: `/challenges/${submission.challenge.slug}` },
+              { title: submission.title, href: `/submissions/${submission.id}` },
+          ];
 
     const archiveSize = formatFileSize(submission.archive?.size ?? null);
     const homologationStatus = submission.homologation_status;
@@ -26,16 +49,23 @@ export default function SubmissionsShow({ submission }: SubmissionShowProps) {
             <Head title={submission.title} />
 
             <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 p-4 md:p-6">
-                <Link
-                    href={`/challenges/${submission.challenge.slug}`}
-                    className="nb-back-link"
-                    onStart={() => {
-                        window.sessionStorage.setItem('scorebench:focus-submissions', '1');
-                    }}
-                >
-                    <ArrowLeft className="size-3.5" />
-                    Voltar ao desafio
-                </Link>
+                {backToEvaluationHref ? (
+                    <Link href={backToEvaluationHref} className="nb-back-link">
+                        <ArrowLeft className="size-3.5" />
+                        Voltar à avaliação
+                    </Link>
+                ) : (
+                    <Link
+                        href={`/challenges/${submission.challenge.slug}`}
+                        className="nb-back-link"
+                        onStart={() => {
+                            window.sessionStorage.setItem('scorebench:focus-submissions', '1');
+                        }}
+                    >
+                        <ArrowLeft className="size-3.5" />
+                        {isCandidate ? 'Voltar ao desafio' : 'Voltar para fila de avaliações'}
+                    </Link>
+                )}
 
                 {/* Cabeçalho editorial */}
                 <div className="nb-card overflow-hidden p-0">

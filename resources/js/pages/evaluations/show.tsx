@@ -7,7 +7,7 @@ import { AssignmentStatusBadge, ChallengeStatusBadge } from '@/components/scoreb
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { type AssignmentDetail } from '@/types/scorebench';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { ArrowLeft, EyeOff } from 'lucide-react';
 
 interface EvaluationShowProps {
@@ -18,20 +18,42 @@ interface EvaluationShowProps {
 }
 
 export default function EvaluationsShow({ assignment, challenge, submission, canEvaluate }: EvaluationShowProps) {
-    const breadcrumbs: BreadcrumbItem[] = [
-        { title: 'Avaliações', href: '/evaluations' },
-        { title: submission.title, href: `/evaluations/${assignment.id}` },
-    ];
+    const { url } = usePage();
+    const fromChallenge = new URLSearchParams(url.split('?')[1] ?? '').get('from') === 'challenge';
+
+    const breadcrumbs: BreadcrumbItem[] = fromChallenge
+        ? [
+              { title: 'Desafios', href: '/challenges' },
+              { title: challenge.title, href: `/challenges/${challenge.slug}` },
+              { title: submission.title, href: `/evaluations/${assignment.id}?from=challenge` },
+          ]
+        : [
+              { title: 'Avaliações', href: '/evaluations' },
+              { title: submission.title, href: `/evaluations/${assignment.id}` },
+          ];
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={`Avaliação — ${submission.title}`} />
 
             <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 p-4 md:p-6">
-                <Link href="/evaluations" className="nb-back-link">
-                    <ArrowLeft className="size-3.5" />
-                    Voltar para fila de avaliações
-                </Link>
+                {fromChallenge ? (
+                    <Link
+                        href={`/challenges/${challenge.slug}`}
+                        className="nb-back-link"
+                        onStart={() => {
+                            window.sessionStorage.setItem('scorebench:focus-submissions', '1');
+                        }}
+                    >
+                        <ArrowLeft className="size-3.5" />
+                        Voltar para fila de avaliações
+                    </Link>
+                ) : (
+                    <Link href="/evaluations" className="nb-back-link">
+                        <ArrowLeft className="size-3.5" />
+                        Voltar para avaliações
+                    </Link>
+                )}
 
                 <div className="nb-card overflow-hidden p-0">
                     <div className="nb-topbar">
@@ -70,7 +92,12 @@ export default function EvaluationsShow({ assignment, challenge, submission, can
                 </div>
 
                 <div className="grid gap-6 lg:grid-cols-12">
-                    <EvaluationSubmissionCard submission={submission} briefing={challenge.briefing} />
+                    <EvaluationSubmissionCard
+                        assignmentId={assignment.id}
+                        fromChallenge={fromChallenge}
+                        submission={submission}
+                        briefing={challenge.briefing}
+                    />
 
                     <section className="nb-card flex flex-col gap-4 p-5 lg:col-span-7">
                         {assignment.status === 'completed' ? (

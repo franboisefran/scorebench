@@ -9,6 +9,7 @@ use App\Domain\Evaluation\Exceptions\ChallengeException;
 use App\Enums\SubmissionFormat;
 use App\Http\Requests\Submissions\StoreSubmissionRequest;
 use App\Models\Challenge;
+use App\Models\EvaluationAssignment;
 use App\Models\Submission;
 use App\Models\SubmissionHomologationEvent;
 use Illuminate\Http\RedirectResponse;
@@ -77,6 +78,26 @@ class SubmissionController extends Controller
         $user = $request->user();
         $isBlind = $submission->challenge->isBlindFor($user);
         $canViewAppealDetails = ! $isBlind && ($user->isAdmin() || $submission->candidate_id === $user->id);
+        $returnAssignmentId = null;
+        $requestedAssignmentId = $request->integer('assignment');
+
+        if ($requestedAssignmentId > 0) {
+            $assignment = EvaluationAssignment::query()
+                ->whereKey($requestedAssignmentId)
+                ->where('submission_id', $submission->id)
+                ->first();
+
+            if ($assignment !== null && ($user->isAdmin() || $assignment->evaluator_id === $user->id)) {
+                $returnAssignmentId = $assignment->id;
+            }
+        } elseif ($user->isEvaluator()) {
+            $foundAssignmentId = EvaluationAssignment::query()
+                ->where('submission_id', $submission->id)
+                ->where('evaluator_id', $user->id)
+                ->value('id');
+
+            $returnAssignmentId = $foundAssignmentId !== null ? (int) $foundAssignmentId : null;
+        }
 
         return Inertia::render('submissions/show', [
             'submission' => [
@@ -139,6 +160,7 @@ class SubmissionController extends Controller
                     'submission_format' => ($submission->challenge->submission_format ?? SubmissionFormat::BOTH)->value,
                 ],
             ],
+            'returnAssignmentId' => $returnAssignmentId,
         ]);
     }
 

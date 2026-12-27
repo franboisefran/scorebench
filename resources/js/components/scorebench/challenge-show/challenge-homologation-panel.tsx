@@ -514,7 +514,7 @@ export function ChallengeHomologationPanel({
                                                                     <div className="flex shrink-0 items-center gap-2">
                                                                         {isCompleted ? (
                                                                             <Link
-                                                                                href={`/evaluations/${assignment.id}`}
+                                                                                href={`/evaluations/${assignment.id}?from=challenge`}
                                                                                 className="inline-flex items-center gap-1.5 font-mono text-xs font-black underline"
                                                                                 title="Avaliação concluída e travada"
                                                                             >
@@ -524,7 +524,7 @@ export function ChallengeHomologationPanel({
                                                                         ) : (
                                                                             <>
                                                                                 <Link
-                                                                                    href={`/evaluations/${assignment.id}`}
+                                                                                    href={`/evaluations/${assignment.id}?from=challenge`}
                                                                                     className="text-[11px] font-extrabold uppercase underline opacity-75 hover:opacity-100"
                                                                                 >
                                                                                     Ver
