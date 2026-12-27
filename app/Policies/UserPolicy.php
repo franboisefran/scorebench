@@ -7,7 +7,7 @@ namespace App\Policies;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
 
-class UserProfilePolicy
+class UserPolicy
 {
     public function view(?User $viewer, User $target): Response|bool
     {
