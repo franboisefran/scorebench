@@ -572,16 +572,16 @@ class ChallengeController extends Controller
             ],
             'appeal_window_hours' => max(1, (int) config('scorebench.homologation_appeal_window_hours', 48)),
             'amendments' => $challenge->amendments
-               ->map(static fn (ChallengeAmendment $amendment): array => [
-                   'id' => $amendment->id,
-                   'number' => $amendment->number,
-                   'reason' => $amendment->reason,
-                   'changes' => $amendment->changes ?? [],
-                   'author_name' => $amendment->author?->name,
-                   'created_at' => $amendment->created_at?->toIso8601String(),
-               ])
-               ->values()
-               ->all(),
+                ->map(static fn (ChallengeAmendment $amendment): array => [
+                    'id' => $amendment->id,
+                    'number' => $amendment->number,
+                    'reason' => $amendment->reason,
+                    'changes' => $amendment->changes ?? [],
+                    'author_name' => $amendment->author?->name,
+                    'created_at' => $amendment->created_at?->toIso8601String(),
+                ])
+                ->values()
+                ->all(),
         ]);
     }
 
