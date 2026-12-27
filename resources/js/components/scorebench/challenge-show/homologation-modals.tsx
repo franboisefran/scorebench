@@ -478,38 +478,54 @@ export function ResolveAppealModal({ submission, processing, onClose, onResolve 
                         <p className="mt-1 leading-relaxed whitespace-pre-wrap">{submission.appeal_reason}</p>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2 rounded-md border-2 border-black/20 bg-[#fbf8f2] p-3 dark:border-neutral-700 dark:bg-neutral-900">
-                        <span className="w-full text-[11px] font-black uppercase opacity-70">Entrega atual para conferência</span>
+                    {submission.allow_resubmission ? (
+                        <div className="flex flex-wrap items-center gap-2 rounded-md border-2 border-black/20 bg-[#fbf8f2] p-3 dark:border-neutral-700 dark:bg-neutral-900">
+                            <span className="w-full text-[11px] font-black uppercase opacity-70">Entrega atualizada para conferência</span>
 
-                        {submission.has_archive && (
-                            <a href={`/submissions/${submission.id}/archive`} className="nb-btn nb-btn-primary px-2.5 py-1 text-xs">
-                                <Download className="size-3.5" />
-                                Baixar arquivo .zip
-                            </a>
-                        )}
+                            {submission.has_archive && (
+                                <a href={`/submissions/${submission.id}/archive`} className="nb-btn nb-btn-primary px-2.5 py-1 text-xs">
+                                    <Download className="size-3.5" />
+                                    Baixar arquivo .zip
+                                </a>
+                            )}
 
-                        {submission.repository_url && (
+                            {submission.repository_url && (
+                                <a
+                                    href={submission.repository_url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="nb-btn nb-btn-secondary px-2.5 py-1 text-xs"
+                                >
+                                    <ExternalLink className="size-3.5" />
+                                    Abrir repositório
+                                </a>
+                            )}
+
                             <a
-                                href={submission.repository_url}
+                                href={`/submissions/${submission.id}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="nb-btn nb-btn-secondary px-2.5 py-1 text-xs"
                             >
-                                <ExternalLink className="size-3.5" />
-                                Abrir repositório
+                                <FileArchive className="size-3.5" />
+                                Ver entrega completa
                             </a>
-                        )}
-
-                        <a
-                            href={`/submissions/${submission.id}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="nb-btn nb-btn-secondary px-2.5 py-1 text-xs"
-                        >
-                            <FileArchive className="size-3.5" />
-                            Ver entrega completa
-                        </a>
-                    </div>
+                        </div>
+                    ) : (
+                        submission.repository_url && (
+                            <div className="flex items-center">
+                                <a
+                                    href={submission.repository_url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="nb-btn nb-btn-secondary px-2.5 py-1 text-xs"
+                                >
+                                    <ExternalLink className="size-3.5" />
+                                    Abrir repositório
+                                </a>
+                            </div>
+                        )
+                    )}
 
                     <HomologationTimeline events={submission.homologation_events} />
 
@@ -656,8 +672,8 @@ export function RevertHomologationModal({ submission, appealWindowHours, process
                     <div className="flex items-start gap-2 rounded-md border-2 border-black bg-amber-100 p-3 text-xs font-semibold text-neutral-950">
                         <AlertTriangle className="mt-0.5 size-4 shrink-0" />
                         <div className="space-y-1">
-                            <p>Toda reversão fica registrada no histórico de auditoria com justificativa obrigatória.</p>
-                            <p>Ao homologar, a decisão torna-se definitiva e o status não poderá mais ser alterado.</p>
+                            <p>Toda reversão fica registrada no histórico de auditoria com justificativa obrigatória</p>
+                            <p>Ao homologar, a decisão torna-se definitiva e o status não poderá mais ser alterado</p>
                         </div>
                     </div>
 

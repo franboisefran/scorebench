@@ -1,5 +1,6 @@
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
+import { ConfirmActionModal } from '@/components/scorebench/confirm-action-modal';
 import { MetricCard } from '@/components/scorebench/metric-card';
 import { PasswordRequirements, generateStrongPassword } from '@/components/scorebench/password-requirements';
 import { RoleBadge } from '@/components/scorebench/status-badge';
@@ -7,7 +8,22 @@ import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { type UserRole } from '@/types/scorebench';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { Check, ChevronLeft, ChevronRight, Copy, Eye, KeyRound, LoaderCircle, Plus, Search, ShieldCheck, UserPlus, Users, X } from 'lucide-react';
+import {
+    Check,
+    ChevronLeft,
+    ChevronRight,
+    Copy,
+    Eye,
+    KeyRound,
+    LoaderCircle,
+    Plus,
+    Search,
+    ShieldCheck,
+    Trash2,
+    UserPlus,
+    Users,
+    X,
+} from 'lucide-react';
 import { type SubmitEvent, useEffect, useState } from 'react';
 
 interface ManagedUserStats {
@@ -26,6 +42,8 @@ interface ManagedUserItem {
     email_verified_at: string | null;
     created_at: string | null;
     updated_at: string | null;
+    can_delete: boolean;
+    delete_blocked_reason: string | null;
     stats: ManagedUserStats;
 }
 
@@ -83,11 +101,13 @@ function getActivityMetrics(user: ManagedUserItem): Array<{ label: string; value
 }
 
 export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
-    const { auth } = usePage<SharedData>().props;
+    const { auth, errors: pageErrors = {} } = usePage<SharedData & { errors?: Record<string, string> }>().props;
     const [roleFilter, setRoleFilter] = useState<'all' | UserRole>('all');
     const [searchQuery, setSearchQuery] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
     const [updatingUserId, setUpdatingUserId] = useState<number | null>(null);
+    const [deletingUserId, setDeletingUserId] = useState<number | null>(null);
+    const [userToDelete, setUserToDelete] = useState<ManagedUserItem | null>(null);
     const [createModalOpen, setCreateModalOpen] = useState(false);
     const [selectedUserId, setSelectedUserId] = useState<number | null>(null);
     const selectedUser = selectedUserId !== null ? (users.find((u) => u.id === selectedUserId) ?? null) : null;
@@ -113,7 +133,7 @@ export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
     const passwordsMatch = data.password !== '' && data.password === data.password_confirmation;
 
     useEffect(() => {
-        if (!createModalOpen && selectedUserId === null) {
+        if ((!createModalOpen && selectedUserId === null) || userToDelete !== null) {
             return;
         }
 
@@ -131,7 +151,7 @@ export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
 
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [createModalOpen, processing, selectedUserId]);
+    }, [createModalOpen, processing, selectedUserId, userToDelete]);
 
     function openCreateModal(): void {
         clearErrors();
@@ -205,6 +225,26 @@ export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
                 onFinish: () => setUpdatingUserId(null),
             },
         );
+    }
+
+    function handleConfirmDelete(): void {
+        if (!userToDelete) {
+            return;
+        }
+
+        const targetId = userToDelete.id;
+
+        router.delete(`/users/${targetId}`, {
+            preserveScroll: true,
+            onStart: () => setDeletingUserId(targetId),
+            onSuccess: () => {
+                setUserToDelete(null);
+                if (selectedUserId === targetId) {
+                    setSelectedUserId(null);
+                }
+            },
+            onFinish: () => setDeletingUserId(null),
+        });
     }
 
     function handleFilterChange(nextFilter: 'all' | UserRole): void {
@@ -289,6 +329,10 @@ export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
                     <MetricCard label="Administradores" value={counts.admin} hint="gestão total" tone="danger" />
                 </div>
 
+                {(pageErrors.delete || pageErrors.role) && (
+                    <div className="nb-card bg-rose-200 px-4 py-3 text-xs font-bold text-neutral-950">{pageErrors.delete ?? pageErrors.role}</div>
+                )}
+
                 {/* Listagem compacta com paginação */}
                 <section className="nb-card overflow-hidden p-0">
                     <div className="nb-topbar">
@@ -351,6 +395,7 @@ export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
                             <div className="divide-y divide-black/15 dark:divide-white/15">
                                 {paginatedUsers.map((user) => {
                                     const isCurrentUser = user.id === auth.user?.id;
+                                    const showDeleteAction = user.role !== 'admin' && !isCurrentUser;
 
                                     return (
                                         <div
@@ -388,7 +433,7 @@ export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
                                                     aria-label={`Perfil de ${user.name}`}
                                                     className="nb-input w-36 py-1 text-xs font-bold disabled:opacity-50"
                                                     value={user.role}
-                                                    disabled={isCurrentUser || updatingUserId === user.id}
+                                                    disabled={isCurrentUser || updatingUserId === user.id || deletingUserId === user.id}
                                                     onChange={(e) => handleRoleChange(user.id, e.target.value as UserRole)}
                                                 >
                                                     {roleOptions.map((option) => (
@@ -407,6 +452,19 @@ export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
                                                 >
                                                     <Eye className="size-3.5" />
                                                 </button>
+
+                                                {showDeleteAction && (
+                                                    <button
+                                                        type="button"
+                                                        disabled={!user.can_delete || deletingUserId === user.id}
+                                                        onClick={() => setUserToDelete(user)}
+                                                        aria-label={`Excluir ${user.name}`}
+                                                        title={user.delete_blocked_reason ?? 'Excluir usuário'}
+                                                        className="nb-btn nb-btn-danger px-2 py-1.5 text-xs disabled:opacity-40"
+                                                    >
+                                                        <Trash2 className="size-3.5" />
+                                                    </button>
+                                                )}
                                             </div>
                                         </div>
                                     );
@@ -592,7 +650,28 @@ export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
                                 )}
                             </div>
 
-                            <div className="flex items-center justify-end border-t border-black/15 pt-3 dark:border-white/15">
+                            {selectedUser.role !== 'admin' && selectedUser.id !== auth.user?.id && selectedUser.delete_blocked_reason && (
+                                <p className="rounded-sm border border-black/20 bg-[#faf7f0] px-3 py-2 text-[11px] font-semibold opacity-80 dark:border-white/20 dark:bg-neutral-900">
+                                    Exclusão indisponível: {selectedUser.delete_blocked_reason.toLowerCase()}.
+                                </p>
+                            )}
+
+                            <div className="flex items-center justify-between gap-2 border-t border-black/15 pt-3 dark:border-white/15">
+                                {selectedUser.role !== 'admin' && selectedUser.id !== auth.user?.id ? (
+                                    <button
+                                        type="button"
+                                        disabled={!selectedUser.can_delete || deletingUserId === selectedUser.id}
+                                        title={selectedUser.delete_blocked_reason ?? 'Excluir usuário'}
+                                        onClick={() => setUserToDelete(selectedUser)}
+                                        className="nb-btn nb-btn-danger text-xs disabled:opacity-40"
+                                    >
+                                        <Trash2 className="size-3.5" />
+                                        Excluir usuário
+                                    </button>
+                                ) : (
+                                    <span />
+                                )}
+
                                 <button type="button" onClick={closeDetailModal} className="nb-btn nb-btn-secondary text-xs">
                                     Fechar
                                 </button>
@@ -600,6 +679,26 @@ export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
                         </div>
                     </div>
                 </div>
+            )}
+
+            {/* Modal de confirmação de exclusão de usuário */}
+            {userToDelete && (
+                <ConfirmActionModal
+                    open={Boolean(userToDelete)}
+                    processing={deletingUserId === userToDelete.id}
+                    kicker="SCOREBENCH // EXCLUIR USUÁRIO"
+                    title={`Excluir ${userToDelete.name}?`}
+                    description={`A conta ${userToDelete.email} (${userToDelete.role_label}) será removida permanentemente da plataforma`}
+                    consequences={[
+                        'Inscrições, vínculos de banca sem avaliações lançadas, convites e notificações desta conta serão removidos',
+                        'Esta ação não pode ser desfeita',
+                    ]}
+                    confirmLabel="Excluir usuário"
+                    confirmStyle="nb-btn-danger"
+                    tone="rose"
+                    onClose={() => setUserToDelete(null)}
+                    onConfirm={handleConfirmDelete}
+                />
             )}
 
             {/* Modal de cadastro de novo usuário */}

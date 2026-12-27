@@ -20,6 +20,7 @@ interface ChallengeAdminControlsProps {
     approvedSubmissionsCount?: number;
     pendingHomologationCount?: number;
     pendingAppealsCount?: number;
+    assignmentsCount?: number;
 }
 
 type PendingAction = { type: 'allocate' } | { type: 'status'; targetStatus: ChallengeStatus } | { type: 'delete-draft' };
@@ -36,17 +37,14 @@ interface ActionModalConfig {
 
 const NEXT_STATUS_ACTIONS: Record<ChallengeStatus, Array<{ status: ChallengeStatus; label: string; style: string }>> = {
     draft: [{ status: 'open', label: 'Abrir para submissões', style: 'nb-btn-primary' }],
-    open: [
-        { status: 'evaluating', label: 'Iniciar avaliação', style: 'nb-btn-secondary' },
-        { status: 'closed', label: 'Encerrar desafio', style: 'nb-btn-danger' },
-    ],
+    open: [],
     evaluating: [{ status: 'closed', label: 'Encerrar desafio', style: 'nb-btn-danger' }],
     closed: [],
 };
 
 const STATUS_HINTS: Record<ChallengeStatus, string> = {
-    draft: 'Em rascunho até a formação da banca — aguarde a resposta dos convites para publicar o desafio.',
-    open: 'Recebendo submissões (homologue as entregas e clique em "Alocar avaliadores" para iniciar a correção)',
+    draft: 'Em rascunho até a formação da banca — aguarde a resposta dos convites para publicar o desafio',
+    open: 'Recebendo submissões — homologue as entregas para liberar a alocação da banca',
     evaluating: 'Submissões encerradas — a banca confirmada já pode lançar notas nas alocações criadas',
     closed: 'Ciclo concluído — o ranking final e os certificados estão consolidados',
 };
@@ -100,14 +98,14 @@ function getModalConfig(action: PendingAction): ActionModalConfig {
 
     if (action.targetStatus === 'evaluating') {
         return {
-            kicker: 'SCOREBENCH // INICIAR AVALIAÇÃO',
-            title: 'Encerrar submissões e iniciar avaliação?',
-            description: 'O recebimento de novas entregas será fechado para dar início à correção pela banca avaliadora',
+            kicker: 'SCOREBENCH // FECHAR SUBMISSÕES',
+            title: 'Fechar recebimento de novas submissões?',
+            description: 'O envio de novas entregas será bloqueado para você concluir a homologação e distribuir as entregas à banca',
             consequences: [
                 'Nenhum candidato poderá enviar novas submissões',
-                'Você poderá homologar e alocar avaliadores para as entregas já recebidas',
+                'Você poderá finalizar homologações e recursos pendentes antes de alocar os avaliadores',
             ],
-            confirmLabel: 'Confirmar início da avaliação',
+            confirmLabel: 'Fechar submissões',
             confirmStyle: 'nb-btn-primary',
             tone: 'amber',
         };
@@ -139,6 +137,7 @@ export function ChallengeAdminControls({
     approvedSubmissionsCount = 0,
     pendingHomologationCount = 0,
     pendingAppealsCount = 0,
+    assignmentsCount = 0,
 }: ChallengeAdminControlsProps) {
     const pageErrors = usePage<{ errors: Record<string, string> }>().props.errors ?? {};
     const [transitioning, setTransitioning] = useState(false);
@@ -176,11 +175,23 @@ export function ChallengeAdminControls({
     }, [earlyCloseOpen, deleteClosedOpen, isProcessing]);
 
     const statusActions = NEXT_STATUS_ACTIONS[status];
-    const canTriggerAllocation = permissions.canAllocate && (status === 'open' || status === 'evaluating');
+    const hasPendingReview = pendingHomologationCount > 0 || pendingAppealsCount > 0;
+    const expectedAssignments = approvedSubmissionsCount * evaluatorsPerSubmission;
+    const needsAllocation = status === 'open' || hasPendingReview || assignmentsCount < expectedAssignments;
+    const canTriggerAllocation = permissions.canAllocate && (status === 'open' || status === 'evaluating') && needsAllocation;
+    const canAllocateNow = approvedSubmissionsCount > 0 && !hasPendingReview;
+    const allocationDisabledReason = hasPendingReview
+        ? 'Finalize as homologações e recursos pendentes antes de alocar a banca'
+        : approvedSubmissionsCount === 0
+          ? 'Homologue ao menos uma submissão para liberar a alocação da banca'
+          : undefined;
+
+    const showCloseSubmissionsButton = permissions.canUpdate && status === 'open' && hasPendingReview;
 
     const hasEnoughEvaluators = evaluatorsCount >= evaluatorsPerSubmission;
     const hasNoPendingInvitations = pendingInvitationsCount === 0;
     const canOpenDraft = hasEnoughEvaluators && hasNoPendingInvitations;
+
     const statusHint =
         status === 'draft'
             ? canOpenDraft
@@ -188,7 +199,13 @@ export function ChallengeAdminControls({
                 : pendingInvitationsCount > 0
                   ? 'Aguardando a resposta dos convites pendentes na seção abaixo para liberar a publicação'
                   : 'Envie convites na seção abaixo até atingir o mínimo de avaliadores confirmados para publicar o desafio'
-            : STATUS_HINTS[status];
+            : status === 'open'
+              ? hasPendingReview
+                  ? 'Há entregas ou recursos pendentes de conferência — finalize a homologação para liberar a alocação da banca'
+                  : approvedSubmissionsCount === 0
+                    ? 'Recebendo submissões — aguarde e homologue ao menos uma entrega para distribuir à banca'
+                    : 'Todas as entregas estão homologadas — clique em "Alocar e iniciar avaliação" para iniciar a correção'
+              : STATUS_HINTS[status];
 
     if (!permissions.canUpdate && !canTriggerAllocation && !permissions.canDelete) {
         return null;
@@ -284,7 +301,11 @@ export function ChallengeAdminControls({
     }
 
     function handleAllocateClick(): void {
-        if (status === 'open' && approvedSubmissionsCount > 0 && pendingHomologationCount === 0 && pendingAppealsCount === 0) {
+        if (!canAllocateNow) {
+            return;
+        }
+
+        if (status === 'open') {
             setPendingAction({ type: 'allocate' });
             return;
         }
@@ -338,9 +359,26 @@ export function ChallengeAdminControls({
 
                     <div className="flex shrink-0 flex-wrap items-center gap-2">
                         {canTriggerAllocation && (
-                            <button type="button" disabled={isProcessing} onClick={handleAllocateClick} className="nb-btn nb-btn-primary text-xs">
+                            <button
+                                type="button"
+                                disabled={isProcessing || !canAllocateNow}
+                                title={allocationDisabledReason}
+                                onClick={handleAllocateClick}
+                                className="nb-btn nb-btn-primary text-xs disabled:opacity-50"
+                            >
                                 <Shuffle className="size-3.5" />
-                                {allocating ? 'Alocando...' : 'Alocar avaliadores'}
+                                {allocating ? 'Alocando...' : status === 'open' ? 'Alocar e iniciar avaliação' : 'Alocar avaliadores'}
+                            </button>
+                        )}
+
+                        {showCloseSubmissionsButton && (
+                            <button
+                                type="button"
+                                disabled={isProcessing}
+                                onClick={() => handleStatusActionClick('evaluating')}
+                                className="nb-btn nb-btn-secondary text-xs"
+                            >
+                                Fechar submissões
                             </button>
                         )}
 
@@ -396,6 +434,20 @@ export function ChallengeAdminControls({
                         )}
                     </div>
                 </div>
+
+                {status === 'open' && permissions.canUpdate && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-black/15 pt-3 text-xs dark:border-white/15">
+                        <span className="font-semibold opacity-70">Precisa cancelar este edital antes da avaliação?</span>
+                        <button
+                            type="button"
+                            disabled={isProcessing}
+                            onClick={() => handleStatusActionClick('closed')}
+                            className="cursor-pointer font-extrabold text-rose-700 uppercase underline hover:text-rose-900 disabled:opacity-40 dark:text-rose-400 dark:hover:text-rose-300"
+                        >
+                            Encerrar antecipadamente
+                        </button>
+                    </div>
+                )}
 
                 {status === 'closed' && permissions.canDelete && (
                     <div className="flex items-start gap-2.5 border-t border-black/15 pt-3.5 text-xs dark:border-white/15">
@@ -680,8 +732,8 @@ export function ChallengeAdminControls({
                                         Excluir desafio encerrado?
                                     </h3>
                                     <p className="text-xs leading-relaxed opacity-80">
-                                        O desafio será removido das listagens do painel via <strong>soft delete</strong>. O registro de auditoria e a
-                                        validação pública dos certificados emitidos continuarão preservados.
+                                        O desafio será removido das listagens do painel via <strong>soft delete</strong> - o registro de auditoria e a
+                                        validação pública dos certificados emitidos continuarão preservados
                                     </p>
                                 </div>
                             </div>

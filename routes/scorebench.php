@@ -109,6 +109,7 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::get('users', [UserManagementController::class, 'index'])->name('users.index');
     Route::post('users', [UserManagementController::class, 'store'])->name('users.store');
     Route::patch('users/{user}/role', [UserManagementController::class, 'updateRole'])->name('users.role.update');
+    Route::delete('users/{user}', [UserManagementController::class, 'destroy'])->name('users.destroy');
 });
 
 // Rotas públicas — Convites de avaliadores

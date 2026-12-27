@@ -85,7 +85,7 @@ class User extends Authenticatable
 
     public function enrolledChallenges(): BelongsToMany
     {
-        return $this->belongsToMany(Challenge::class, 'challenge_enrollments', 'challenge_id', 'candidate_id')
+        return $this->belongsToMany(Challenge::class, 'challenge_enrollments', 'candidate_id', 'challenge_id')
             ->withPivot('enrolled_at')
             ->withTimestamps();
     }

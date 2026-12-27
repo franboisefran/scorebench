@@ -3,6 +3,9 @@
 declare(strict_types=1);
 
 use App\Enums\UserRole;
+use App\Models\Challenge;
+use App\Models\EvaluationAssignment;
+use App\Models\Submission;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -111,4 +114,52 @@ it('forbids non-admin users from creating users or updating roles', function ():
             'role' => UserRole::ADMIN->value,
         ])
         ->assertForbidden();
+});
+
+it('allows an admin to delete an evaluator or candidate without submissions or evaluation assignments', function (): void {
+    $admin = User::factory()->admin()->create();
+    $evaluator = User::factory()->evaluator()->create();
+    $candidate = User::factory()->candidate()->create();
+
+    $challenge = Challenge::factory()->open()->create();
+    $challenge->evaluators()->attach($evaluator->id);
+    $challenge->enrolledCandidates()->attach($candidate->id, ['enrolled_at' => now()]);
+
+    $this->actingAs($admin)
+        ->delete(route('users.destroy', $evaluator))
+        ->assertRedirect(route('users.index'));
+
+    $this->actingAs($admin)
+        ->delete(route('users.destroy', $candidate))
+        ->assertRedirect(route('users.index'));
+
+    $this->assertDatabaseMissing('users', ['id' => $evaluator->id]);
+    $this->assertDatabaseMissing('users', ['id' => $candidate->id]);
+});
+
+it('prevents deleting admins, self, or users with submissions or evaluation assignments', function (): void {
+    $admin = User::factory()->admin()->create();
+    $otherAdmin = User::factory()->admin()->create();
+    $candidateWithSubmission = User::factory()->candidate()->create();
+    $evaluatorWithAssignment = User::factory()->evaluator()->create();
+
+    $challenge = Challenge::factory()->evaluating()->create();
+    $submission = Submission::factory()->create([
+        'challenge_id' => $challenge->id,
+        'candidate_id' => $candidateWithSubmission->id,
+    ]);
+    EvaluationAssignment::factory()->create([
+        'submission_id' => $submission->id,
+        'evaluator_id' => $evaluatorWithAssignment->id,
+    ]);
+
+    $this->actingAs($admin)->delete(route('users.destroy', $admin))->assertSessionHasErrors('delete');
+    $this->actingAs($admin)->delete(route('users.destroy', $otherAdmin))->assertSessionHasErrors('delete');
+    $this->actingAs($admin)->delete(route('users.destroy', $candidateWithSubmission))->assertSessionHasErrors('delete');
+    $this->actingAs($admin)->delete(route('users.destroy', $evaluatorWithAssignment))->assertSessionHasErrors('delete');
+
+    $this->assertDatabaseHas('users', ['id' => $admin->id]);
+    $this->assertDatabaseHas('users', ['id' => $otherAdmin->id]);
+    $this->assertDatabaseHas('users', ['id' => $candidateWithSubmission->id]);
+    $this->assertDatabaseHas('users', ['id' => $evaluatorWithAssignment->id]);
 });

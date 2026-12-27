@@ -421,15 +421,6 @@ export default function Dashboard({
                                                 )}
 
                                                 <div className="flex flex-wrap items-center gap-2 pt-1">
-                                                    {submission.can_submit_appeal && (
-                                                        <Link
-                                                            href={`/submissions/${submission.id}#recurso`}
-                                                            className="nb-btn nb-btn-primary py-1 text-xs"
-                                                        >
-                                                            <Gavel className="size-3.5" />
-                                                            Interpor recurso
-                                                        </Link>
-                                                    )}
                                                     <Link href={`/submissions/${submission.id}`} className="nb-btn nb-btn-secondary py-1 text-xs">
                                                         Detalhes
                                                     </Link>

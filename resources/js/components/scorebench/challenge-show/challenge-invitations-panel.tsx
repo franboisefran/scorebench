@@ -44,9 +44,12 @@ export function ChallengeInvitationsPanel({
     availableEvaluators,
     invitations,
 }: ChallengeInvitationsPanelProps) {
-    const [mode, setMode] = useState<'registered' | 'external'>(availableEvaluators.length > 0 ? 'registered' : 'external');
+    const hasAvailableEvaluators = availableEvaluators.length > 0;
+    const [mode, setMode] = useState<'registered' | 'external'>(hasAvailableEvaluators ? 'registered' : 'external');
     const [revokingId, setRevokingId] = useState<number | null>(null);
     const [previewInvitation, setPreviewInvitation] = useState<ChallengeInvitationItem | null>(null);
+
+    const effectiveMode = hasAvailableEvaluators ? mode : 'external';
 
     const form = useForm({
         evaluator_id: '',
@@ -78,9 +81,9 @@ export function ChallengeInvitationsPanel({
         event.preventDefault();
 
         form.transform((data) => ({
-            evaluator_id: mode === 'registered' && data.evaluator_id !== '' ? Number(data.evaluator_id) : null,
-            name: mode === 'external' ? data.name : null,
-            email: mode === 'external' ? data.email : null,
+            evaluator_id: effectiveMode === 'registered' && data.evaluator_id !== '' ? Number(data.evaluator_id) : null,
+            name: effectiveMode === 'external' ? data.name : null,
+            email: effectiveMode === 'external' ? data.email : null,
             expires_in_days: !hasBoardDeadline && data.expires_in_days !== '' ? Number(data.expires_in_days) : null,
         }));
 
@@ -107,7 +110,7 @@ export function ChallengeInvitationsPanel({
         <>
             <section className="nb-card flex flex-col gap-4 p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="space-y-1">
+                    <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex items-center gap-2">
                             <Mail className="size-4" />
                             <h2 className="text-base font-black uppercase">Convites da banca avaliadora</h2>
@@ -119,7 +122,7 @@ export function ChallengeInvitationsPanel({
 
                     {invitationDeadline && (
                         <div
-                            className={`nb-card-muted flex items-center gap-2 px-3 py-1.5 text-xs font-bold ${isPastInvitationDeadline ? 'bg-rose-200 text-neutral-950' : ''}`}
+                            className={`nb-card-muted flex shrink-0 items-center gap-2 px-3 py-1.5 text-xs font-bold ${isPastInvitationDeadline ? 'bg-rose-200 text-neutral-950' : ''}`}
                         >
                             <CalendarClock className="size-3.5 shrink-0" />
                             <span>
@@ -132,53 +135,53 @@ export function ChallengeInvitationsPanel({
 
                 {canInvite && (
                     <div className="nb-card-muted flex flex-col gap-3 p-4">
-                        <div className="flex flex-wrap items-center gap-2">
-                            <button
-                                type="button"
-                                onClick={() => setMode('registered')}
-                                className={`nb-tab ${mode === 'registered' ? 'nb-tab-active' : ''}`}
-                            >
-                                <UserCheck className="size-3.5" />
-                                Avaliador cadastrado ({availableEvaluators.length})
-                            </button>
+                        {hasAvailableEvaluators ? (
+                            <div className="flex flex-wrap items-center gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => setMode('registered')}
+                                    className={`nb-tab ${effectiveMode === 'registered' ? 'nb-tab-active' : ''}`}
+                                >
+                                    <UserCheck className="size-3.5" />
+                                    Avaliador cadastrado ({availableEvaluators.length})
+                                </button>
 
-                            <button
-                                type="button"
-                                onClick={() => setMode('external')}
-                                className={`nb-tab ${mode === 'external' ? 'nb-tab-active' : ''}`}
-                            >
+                                <button
+                                    type="button"
+                                    onClick={() => setMode('external')}
+                                    className={`nb-tab ${effectiveMode === 'external' ? 'nb-tab-active' : ''}`}
+                                >
+                                    <UserPlus className="size-3.5" />
+                                    Avaliador externo (por e-mail)
+                                </button>
+                            </div>
+                        ) : (
+                            <div className="flex items-center gap-2 text-xs font-black uppercase">
                                 <UserPlus className="size-3.5" />
-                                Avaliador externo (por e-mail)
-                            </button>
-                        </div>
+                                <span>Convidar avaliador externo (por e-mail)</span>
+                            </div>
+                        )}
 
                         <form onSubmit={handleSubmit} className="grid gap-3 sm:grid-cols-12">
-                            {mode === 'registered' ? (
+                            {effectiveMode === 'registered' ? (
                                 <div className={`flex flex-col gap-1 ${hasBoardDeadline ? 'sm:col-span-12' : 'sm:col-span-9'}`}>
                                     <label htmlFor="invite-evaluator-select" className="text-xs font-extrabold uppercase">
                                         Selecionar avaliador <span className="text-rose-600">*</span>
                                     </label>
-                                    {availableEvaluators.length === 0 ? (
-                                        <p className="rounded-md border-2 border-dashed border-black/30 px-3 py-2 text-xs font-semibold opacity-75">
-                                            Todos os avaliadores cadastrados já estão confirmados ou com convite pendente - use a aba "Avaliador
-                                            externo" para convidar por e-mail
-                                        </p>
-                                    ) : (
-                                        <select
-                                            id="invite-evaluator-select"
-                                            className="nb-input"
-                                            value={form.data.evaluator_id}
-                                            onChange={(e) => form.setData('evaluator_id', e.target.value)}
-                                            required
-                                        >
-                                            <option value="">Escolha um avaliador cadastrado...</option>
-                                            {availableEvaluators.map((evaluator) => (
-                                                <option key={evaluator.id} value={evaluator.id}>
-                                                    {evaluator.name} ({evaluator.email})
-                                                </option>
-                                            ))}
-                                        </select>
-                                    )}
+                                    <select
+                                        id="invite-evaluator-select"
+                                        className="nb-input"
+                                        value={form.data.evaluator_id}
+                                        onChange={(e) => form.setData('evaluator_id', e.target.value)}
+                                        required
+                                    >
+                                        <option value="">Escolha um avaliador cadastrado...</option>
+                                        {availableEvaluators.map((evaluator) => (
+                                            <option key={evaluator.id} value={evaluator.id}>
+                                                {evaluator.name} ({evaluator.email})
+                                            </option>
+                                        ))}
+                                    </select>
                                     {(errors.evaluator_id || errors.invitation_email) && (
                                         <p className="text-xs font-bold text-rose-600">{errors.invitation_email ?? errors.evaluator_id}</p>
                                     )}
@@ -239,11 +242,7 @@ export function ChallengeInvitationsPanel({
                             )}
 
                             <div className="flex flex-wrap items-center justify-between gap-2 sm:col-span-12">
-                                <button
-                                    type="submit"
-                                    disabled={form.processing || (mode === 'registered' && availableEvaluators.length === 0)}
-                                    className="nb-btn nb-btn-primary text-xs"
-                                >
+                                <button type="submit" disabled={form.processing} className="nb-btn nb-btn-primary text-xs">
                                     <Send className="size-3.5" />
                                     {form.processing ? 'Enviando convite...' : 'Enviar convite'}
                                 </button>
@@ -262,51 +261,58 @@ export function ChallengeInvitationsPanel({
                     <p className="text-xs opacity-70">Nenhum convite enviado para este desafio ainda</p>
                 ) : (
                     <div className="flex flex-col gap-2.5">
-                        {invitations.map((invitation) => (
-                            <div key={invitation.id} className="nb-card-muted flex flex-wrap items-start justify-between gap-3 p-3.5">
-                                <div className="min-w-0 space-y-1">
-                                    <div className="flex flex-wrap items-center gap-2">
-                                        <span className="text-sm font-black">{invitation.name ?? invitation.email}</span>
-                                        <InvitationStatusBadge status={invitation.status} label={invitation.status_label} />
-                                    </div>
-                                    <p className="font-mono text-xs opacity-75">{invitation.email}</p>
-                                    <p className="text-[11px] opacity-70">{getInvitationTimelineText(invitation)}</p>
-                                    {invitation.decline_reason && (
-                                        <p className="rounded-xs border border-black/20 bg-rose-100 px-2.5 py-1 text-xs font-semibold text-neutral-950">
-                                            Justificativa: {invitation.decline_reason}
-                                        </p>
-                                    )}
-                                </div>
+                        {invitations.map((invitation) => {
+                            const isInactive = invitation.status === 'revoked' || invitation.status === 'expired';
 
-                                <div className="flex shrink-0 items-center gap-2">
-                                    <button
-                                        type="button"
-                                        onClick={() => setPreviewInvitation(invitation)}
-                                        className="nb-btn nb-btn-secondary px-2.5 py-1 text-xs"
-                                    >
-                                        <Eye className="size-3.5" />
-                                        Ver convite
-                                    </button>
+                            return (
+                                <div
+                                    key={invitation.id}
+                                    className={`nb-card-muted flex flex-wrap items-start justify-between gap-3 p-3.5 ${isInactive ? 'opacity-75' : ''}`}
+                                >
+                                    <div className="min-w-0 space-y-1">
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <span className="text-sm font-black">{invitation.name ?? invitation.email}</span>
+                                            <InvitationStatusBadge status={invitation.status} label={invitation.status_label} />
+                                        </div>
+                                        <p className="font-mono text-xs opacity-75">{invitation.email}</p>
+                                        <p className="text-[11px] opacity-70">{getInvitationTimelineText(invitation)}</p>
+                                        {invitation.decline_reason && (
+                                            <p className="rounded-xs border border-black/20 bg-rose-100 px-2.5 py-1 text-xs font-semibold text-neutral-950">
+                                                Justificativa: {invitation.decline_reason}
+                                            </p>
+                                        )}
+                                    </div>
 
                                     {invitation.status === 'pending' && (
-                                        <button
-                                            type="button"
-                                            disabled={revokingId === invitation.id}
-                                            onClick={() => handleRevoke(invitation.id)}
-                                            className="nb-btn nb-btn-danger px-2.5 py-1 text-xs"
-                                        >
-                                            <Trash2 className="size-3.5" />
-                                            Cancelar
-                                        </button>
+                                        <div className="flex shrink-0 items-center gap-2">
+                                            <button
+                                                type="button"
+                                                onClick={() => setPreviewInvitation(invitation)}
+                                                className="nb-btn nb-btn-secondary px-2.5 py-1 text-xs"
+                                            >
+                                                <Eye className="size-3.5" />
+                                                Ver convite
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                disabled={revokingId === invitation.id}
+                                                onClick={() => handleRevoke(invitation.id)}
+                                                className="nb-btn nb-btn-danger px-2.5 py-1 text-xs"
+                                            >
+                                                <Trash2 className="size-3.5" />
+                                                Cancelar
+                                            </button>
+                                        </div>
                                     )}
                                 </div>
-                            </div>
-                        ))}
+                            );
+                        })}
                     </div>
                 )}
             </section>
 
-            {/* Modal de visualização do convite enviado ao avaliador */}
+            {/* Modal de visualização do convite pendente enviado ao avaliador */}
             {previewInvitation && (
                 <div
                     role="dialog"
@@ -368,27 +374,7 @@ export function ChallengeInvitationsPanel({
                                     <p className="text-[10px] font-extrabold uppercase opacity-65">Validade do convite</p>
                                     <p className="font-mono font-bold">{formatDateTime(previewInvitation.expires_at)}</p>
                                 </div>
-
-                                {previewInvitation.responded_at && (
-                                    <div className="nb-card-muted px-3 py-2 sm:col-span-2">
-                                        <p className="text-[10px] font-extrabold uppercase opacity-65">
-                                            {previewInvitation.status === 'revoked'
-                                                ? 'Cancelado em'
-                                                : previewInvitation.status === 'accepted'
-                                                  ? 'Aceito em'
-                                                  : 'Recusado em'}
-                                        </p>
-                                        <p className="font-mono font-bold">{formatDateTime(previewInvitation.responded_at)}</p>
-                                    </div>
-                                )}
                             </div>
-
-                            {previewInvitation.decline_reason && (
-                                <div className="rounded-sm border-2 border-black/25 bg-rose-100 px-3 py-2 text-xs text-neutral-950">
-                                    <p className="text-[10px] font-black uppercase opacity-70">Justificativa da recusa</p>
-                                    <p className="mt-0.5 font-semibold">{previewInvitation.decline_reason}</p>
-                                </div>
-                            )}
 
                             <p className="text-[11px] opacity-65">
                                 Por segurança, o token de acesso do link é armazenado apenas em hash e entregue exclusivamente na caixa de entrada do
@@ -396,17 +382,15 @@ export function ChallengeInvitationsPanel({
                             </p>
 
                             <div className="flex items-center justify-end gap-2 border-t border-black/15 pt-3 dark:border-white/15">
-                                {previewInvitation.status === 'pending' && (
-                                    <button
-                                        type="button"
-                                        disabled={revokingId === previewInvitation.id}
-                                        onClick={() => handleRevoke(previewInvitation.id)}
-                                        className="nb-btn nb-btn-danger text-xs"
-                                    >
-                                        <Trash2 className="size-3.5" />
-                                        Cancelar convite
-                                    </button>
-                                )}
+                                <button
+                                    type="button"
+                                    disabled={revokingId === previewInvitation.id}
+                                    onClick={() => handleRevoke(previewInvitation.id)}
+                                    className="nb-btn nb-btn-danger text-xs"
+                                >
+                                    <Trash2 className="size-3.5" />
+                                    Cancelar convite
+                                </button>
                                 <button type="button" onClick={() => setPreviewInvitation(null)} className="nb-btn nb-btn-secondary text-xs">
                                     Fechar
                                 </button>

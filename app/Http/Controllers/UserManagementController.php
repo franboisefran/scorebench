@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Enums\UserRole;
+use App\Models\EvaluatorInvitation;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
@@ -19,6 +21,8 @@ class UserManagementController extends Controller
     {
         abort_unless($request->user()?->isAdmin(), 403);
 
+        $currentUserId = $request->user()->id;
+
         $users = User::query()
             ->withCount([
                 'createdChallenges',
@@ -28,22 +32,28 @@ class UserManagementController extends Controller
             ])
             ->orderBy('name')
             ->get()
-            ->map(fn (User $user): array => [
-                'id' => $user->id,
-                'name' => $user->name,
-                'email' => $user->email,
-                'role' => $user->role->value,
-                'role_label' => $this->roleLabel($user->role),
-                'email_verified_at' => $user->email_verified_at?->toISOString(),
-                'created_at' => $user->created_at?->toISOString(),
-                'updated_at' => $user->updated_at?->toISOString(),
-                'stats' => [
-                    'created_challenges_count' => (int) $user->created_challenges_count,
-                    'assigned_challenges_count' => (int) $user->assigned_challenges_count,
-                    'submissions_count' => (int) $user->submissions_count,
-                    'evaluation_assignments_count' => (int) $user->evaluation_assignments_count,
-                ],
-            ]);
+            ->map(function (User $user) use ($currentUserId): array {
+                $deleteBlockedReason = $this->deleteBlockedReason($user, $currentUserId);
+
+                return [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'role' => $user->role->value,
+                    'role_label' => $this->roleLabel($user->role),
+                    'email_verified_at' => $user->email_verified_at?->toISOString(),
+                    'created_at' => $user->created_at?->toISOString(),
+                    'updated_at' => $user->updated_at?->toISOString(),
+                    'can_delete' => $deleteBlockedReason === null,
+                    'delete_blocked_reason' => $deleteBlockedReason,
+                    'stats' => [
+                        'created_challenges_count' => (int) $user->created_challenges_count,
+                        'assigned_challenges_count' => (int) $user->assigned_challenges_count,
+                        'submissions_count' => (int) $user->submissions_count,
+                        'evaluation_assignments_count' => (int) $user->evaluation_assignments_count,
+                    ],
+                ];
+            });
 
         $roleOptions = array_map(
             fn (UserRole $role): array => [
@@ -101,6 +111,58 @@ class UserManagementController extends Controller
         ]);
 
         return back();
+    }
+
+    public function destroy(Request $request, User $user): RedirectResponse
+    {
+        abort_unless($request->user()?->isAdmin(), 403);
+
+        $user->loadCount([
+            'createdChallenges',
+            'submissions',
+            'evaluationAssignments',
+        ]);
+
+        $blockedReason = $this->deleteBlockedReason($user, $request->user()->id);
+
+        if ($blockedReason !== null) {
+            return back()->withErrors(['delete' => $blockedReason]);
+        }
+
+        DB::transaction(function () use ($user): void {
+            $user->assignedChallenges()->detach();
+            $user->enrolledChallenges()->detach();
+            EvaluatorInvitation::query()->where('email', $user->email)->delete();
+            $user->notifications()->delete();
+            $user->delete();
+        });
+
+        return redirect()->route('users.index');
+    }
+
+    private function deleteBlockedReason(User $user, int $currentUserId): ?string
+    {
+        if ($user->id === $currentUserId) {
+            return 'Você não pode excluir a sua própria conta';
+        }
+
+        if ($user->isAdmin()) {
+            return 'Contas de administrador não podem ser excluídas';
+        }
+
+        if ((int) $user->submissions_count > 0) {
+            return 'Usuário possui submissões registradas e não pode ser excluído';
+        }
+
+        if ((int) $user->evaluation_assignments_count > 0) {
+            return 'Avaliador possui alocações de avaliação vinculadas e não pode ser excluído';
+        }
+
+        if ((int) $user->created_challenges_count > 0) {
+            return 'Usuário possui desafios criados na plataforma e não pode ser excluído';
+        }
+
+        return null;
     }
 
     private function roleLabel(UserRole $role): string

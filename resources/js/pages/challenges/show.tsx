@@ -159,6 +159,7 @@ export default function ChallengesShow({
                     status={challenge.status}
                     evaluatorsCount={challenge.evaluators_count}
                     evaluatorsPerSubmission={challenge.evaluators_per_submission}
+                    assignmentsCount={challenge.assignments_count}
                     pendingInvitationsCount={challenge.pending_invitations_count}
                     approvedSubmissionsCount={homologationCounts.approved}
                     pendingHomologationCount={homologationCounts.pending}
@@ -246,7 +247,7 @@ export default function ChallengesShow({
                         )}
 
                         {activeTab === 'board' && (
-                            <div className="grid gap-6 lg:grid-cols-12">
+                            <div className="grid items-start gap-6 lg:grid-cols-12">
                                 <section className="nb-card flex flex-col gap-3 p-5 lg:col-span-4">
                                     <div className="flex items-center justify-between gap-2">
                                         <div className="flex items-center gap-2">
@@ -294,7 +295,7 @@ export default function ChallengesShow({
                         )}
                     </div>
                 ) : mySubmission ? (
-                    <div className="grid gap-6 lg:grid-cols-12">
+                    <div className="grid items-start gap-6 lg:grid-cols-12">
                         <div className="lg:col-span-7">{criteriaSection}</div>
                         <div className="lg:col-span-5">
                             <ChallengeSubmissionPanel

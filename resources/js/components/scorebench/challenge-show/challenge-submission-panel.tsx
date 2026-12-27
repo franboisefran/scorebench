@@ -250,7 +250,7 @@ export function ChallengeSubmissionPanel({ challenge, mySubmission, myEnrollment
                             </div>
                             <p className="text-xs leading-relaxed opacity-80">
                                 Faça sua inscrição em um clique para liberar o envio da entrega e receber avisos automáticos caso haja retificações ou
-                                prorrogações de prazo no edital.
+                                prorrogações de prazo no edital
                             </p>
                         </div>
 
