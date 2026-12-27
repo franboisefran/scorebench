@@ -53,8 +53,6 @@ class ProfileController extends Controller
 
         $user = $request->user();
 
-        $user = $request->user();
-
         if (
             $user->isAdmin()
             && User::query()->where('role', UserRole::ADMIN->value)->count() <= 1
@@ -72,15 +70,5 @@ class ProfileController extends Controller
         $request->session()->regenerateToken();
 
         return redirect('/');
-
-        Auth::logout();
-
-        $user->delete();
-
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
-
-        return redirect('/');
-
     }
 }
