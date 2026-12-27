@@ -151,5 +151,5 @@ Distribuído sob a licença **MIT**. Consulte o arquivo [`LICENSE`](LICENSE) par
 ---
 
 <p align="center">
-  Feito com ☕ e bordas grossas por <a href="https://franboisefran.github.io/thats_that_me_fran/">Fran</a> • <a href="https://www.linkedin.com/in/francieleferrari/">LinkedIn</a>
+  Feito com ☕ e bordas grossas por <a href="https://franboisefran.github.io/thats_that_me_fran/">Fran</a> • <a href="https://www.linkedin.com/in/francielleferrari/">LinkedIn</a>
 </p>
