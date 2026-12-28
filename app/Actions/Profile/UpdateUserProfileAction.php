@@ -23,7 +23,7 @@ class UpdateUserProfileAction
         bool $removeAvatar = false,
         ?bool $isAvailableForReview = null,
     ): UserProfile {
-        $existingProfile = $user->profile;
+        $existingProfile = $user->profile()->first();
         $previousAvatarPath = $existingProfile?->avatar_path;
 
         $newAvatarPath = null;
@@ -76,6 +76,8 @@ class UpdateUserProfileAction
         if ($previousAvatarPath !== null && ($newAvatarPath !== null || $removeAvatar)) {
             Storage::delete($previousAvatarPath);
         }
+
+        $user->setRelation('profile', $profile);
 
         return $profile;
     }
