@@ -1,6 +1,7 @@
 import { RoleBadge } from '@/components/scorebench/status-badge';
 import { type UserRole } from '@/types/scorebench';
-import { ChevronLeft, ChevronRight, Eye, Search, Trash2, Users } from 'lucide-react';
+import { Link } from '@inertiajs/react';
+import { ChevronLeft, ChevronRight, Eye, Search, Trash2, UserRound, Users } from 'lucide-react';
 import { useState } from 'react';
 import { ROLE_AVATAR_BG, type ManagedUserItem, type RoleOption } from './types';
 
@@ -127,6 +128,7 @@ export function UsersListSection({
                         {paginatedUsers.map((user) => {
                             const isCurrentUser = user.id === currentUserId;
                             const showDeleteAction = user.role !== 'admin' && !isCurrentUser;
+                            const profileHref = isCurrentUser ? '/profile' : `/profiles/${user.id}`;
 
                             return (
                                 <div
@@ -155,7 +157,7 @@ export function UsersListSection({
                                         </div>
                                     </button>
 
-                                    <div className="flex shrink-0 items-center justify-between gap-2.5 pl-12 sm:justify-end sm:pl-0">
+                                    <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 pl-12 sm:flex-nowrap sm:justify-end sm:gap-2.5 sm:pl-0">
                                         <RoleBadge role={user.role} label={user.role_label} />
 
                                         <select
@@ -171,6 +173,16 @@ export function UsersListSection({
                                                 </option>
                                             ))}
                                         </select>
+
+                                        <Link
+                                            href={profileHref}
+                                            prefetch
+                                            aria-label={`Ver perfil de ${user.name}`}
+                                            title="Ver perfil"
+                                            className="nb-btn nb-btn-secondary px-2 py-1.5 text-xs"
+                                        >
+                                            <UserRound className="size-3.5" />
+                                        </Link>
 
                                         <button
                                             type="button"
