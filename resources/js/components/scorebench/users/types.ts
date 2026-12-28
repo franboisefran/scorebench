@@ -13,6 +13,7 @@ export interface ManagedUserItem {
     email: string;
     role: UserRole;
     role_label: string;
+    avatar_url: string | null;
     email_verified_at: string | null;
     created_at: string | null;
     updated_at: string | null;
@@ -25,12 +26,6 @@ export interface RoleOption {
     value: UserRole;
     label: string;
 }
-
-export const ROLE_AVATAR_BG: Record<UserRole, string> = {
-    admin: 'bg-rose-200',
-    evaluator: 'bg-sky-200',
-    candidate: 'bg-amber-200',
-};
 
 export function formatDateTime(iso: string | null): string {
     if (!iso) {

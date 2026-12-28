@@ -1,9 +1,10 @@
+import { UserAvatar } from '@/components/scorebench/profiles/user-avatar';
 import { RoleBadge } from '@/components/scorebench/status-badge';
 import { type UserRole } from '@/types/scorebench';
 import { Link } from '@inertiajs/react';
 import { ArrowUpRight, Check, Copy, ShieldCheck, Trash2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { ROLE_AVATAR_BG, formatDateTime, getActivityMetrics, type ManagedUserItem, type RoleOption } from './types';
+import { formatDateTime, getActivityMetrics, type ManagedUserItem, type RoleOption } from './types';
 
 interface UserDetailModalProps {
     user: ManagedUserItem | null;
@@ -98,11 +99,12 @@ export function UserDetailModal({
                 <div className="flex flex-col gap-5 p-5">
                     {/* Identificação */}
                     <div className="flex items-start gap-3.5">
-                        <div
-                            className={`flex size-12 shrink-0 items-center justify-center rounded-sm border-2 border-black font-mono text-base font-black text-neutral-950 ${ROLE_AVATAR_BG[user.role]}`}
-                        >
-                            {user.name.slice(0, 1).toUpperCase()}
-                        </div>
+                        <UserAvatar
+                            name={user.name}
+                            role={user.role}
+                            avatarUrl={user.avatar_url}
+                            size="md"
+                        />
 
                         <div className="min-w-0 flex-1 space-y-1">
                             <div className="flex flex-wrap items-center gap-2">

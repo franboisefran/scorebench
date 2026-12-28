@@ -25,6 +25,7 @@ class UserManagementController extends Controller
         $currentUserId = $request->user()->id;
 
         $users = User::query()
+            ->with('profile:id,user_id,avatar_path,updated_at')
             ->withCount([
                 'createdChallenges',
                 'assignedChallenges',
@@ -35,6 +36,12 @@ class UserManagementController extends Controller
             ->get()
             ->map(function (User $user) use ($currentUserId): array {
                 $deleteBlockedReason = $this->deleteBlockedReason($user, $currentUserId);
+                $avatarUrl = $user->profile?->hasAvatar()
+                    ? route('user-profile.avatar', [
+                        'user' => $user->id,
+                        'v' => $user->profile->updated_at?->timestamp,
+                    ], false)
+                    : null;
 
                 return [
                     'id' => $user->id,
@@ -42,6 +49,7 @@ class UserManagementController extends Controller
                     'email' => $user->email,
                     'role' => $user->role->value,
                     'role_label' => $this->roleLabel($user->role),
+                    'avatar_url' => $avatarUrl,
                     'email_verified_at' => $user->email_verified_at?->toISOString(),
                     'created_at' => $user->created_at?->toISOString(),
                     'updated_at' => $user->updated_at?->toISOString(),

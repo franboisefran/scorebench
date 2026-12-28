@@ -219,3 +219,32 @@ it('preserves the profile avatar file when admin user deletion is blocked', func
     $this->assertDatabaseHas('users', ['id' => $candidate->id]);
     Storage::assertExists($avatarPath);
 });
+
+it('exposes avatar_url only for users with a profile avatar on users index', function (): void {
+    $admin = User::factory()->admin()->create();
+    $withAvatar = User::factory()->candidate()->create();
+    $withoutAvatar = User::factory()->evaluator()->create();
+
+    $profile = UserProfile::query()->create([
+        'user_id' => $withAvatar->id,
+        'avatar_path' => 'profiles/avatars/listed-user.png',
+        'avatar_mime' => 'image/png',
+    ]);
+
+    $expectedAvatarUrl = route('user-profile.avatar', [
+        'user' => $withAvatar->id,
+        'v' => $profile->updated_at?->timestamp,
+    ], false);
+
+    $this->actingAs($admin)
+        ->get(route('users.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page): Assert => $page
+            ->component('users/index')
+            ->where('users', function ($users) use ($withAvatar, $withoutAvatar, $expectedAvatarUrl): bool {
+                $byId = collect($users)->keyBy('id');
+
+                return $byId->get($withAvatar->id)['avatar_url'] === $expectedAvatarUrl
+                    && $byId->get($withoutAvatar->id)['avatar_url'] === null;
+            }));
+});

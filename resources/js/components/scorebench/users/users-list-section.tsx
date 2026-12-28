@@ -1,9 +1,10 @@
+import { UserAvatar } from '@/components/scorebench/profiles/user-avatar';
 import { RoleBadge } from '@/components/scorebench/status-badge';
 import { type UserRole } from '@/types/scorebench';
 import { Link } from '@inertiajs/react';
 import { ChevronLeft, ChevronRight, Eye, Search, Trash2, UserRound, Users } from 'lucide-react';
 import { useState } from 'react';
-import { ROLE_AVATAR_BG, type ManagedUserItem, type RoleOption } from './types';
+import { type ManagedUserItem, type RoleOption } from './types';
 
 interface UsersListSectionProps {
     users: ManagedUserItem[];
@@ -140,11 +141,12 @@ export function UsersListSection({
                                         onClick={() => onOpenDetail(user.id)}
                                         className="group flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left"
                                     >
-                                        <div
-                                            className={`flex size-9 shrink-0 items-center justify-center rounded-sm border-2 border-black font-mono text-xs font-black text-neutral-950 ${ROLE_AVATAR_BG[user.role]}`}
-                                        >
-                                            {user.name.slice(0, 1).toUpperCase()}
-                                        </div>
+                                        <UserAvatar
+                                            name={user.name}
+                                            role={user.role}
+                                            avatarUrl={user.avatar_url}
+                                            size="sm"
+                                        />
 
                                         <div className="min-w-0">
                                             <div className="flex items-center gap-2">
