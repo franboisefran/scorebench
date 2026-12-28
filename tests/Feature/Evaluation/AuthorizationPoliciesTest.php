@@ -116,3 +116,21 @@ it('enforces evaluation assignment permissions by owner, assignment status and c
         ->and($otherEvaluator->can('evaluate', $completedAssignment))->toBeFalse()
         ->and($evaluator->can('evaluate', $closedAssignment))->toBeFalse();
 });
+
+it('denies evaluation and certificate download safely when parent challenge is soft-deleted', function (): void {
+    $admin = User::factory()->admin()->create();
+    $evaluator = User::factory()->evaluator()->create();
+    $candidate = User::factory()->candidate()->create();
+
+    $challenge = Challenge::factory()->evaluating()->create(['created_by' => $admin->id]);
+    $submission = Submission::factory()->for($challenge)->for($candidate, 'candidate')->create();
+    $assignment = EvaluationAssignment::factory()->forSubmission($submission)->create([
+        'evaluator_id' => $evaluator->id,
+    ]);
+
+    $challenge->delete();
+
+    expect($evaluator->can('evaluate', $assignment->fresh()))->toBeFalse()
+        ->and($candidate->can('downloadCertificate', $submission->fresh()))->toBeFalse()
+        ->and($admin->can('downloadCertificate', $submission->fresh()))->toBeFalse();
+});

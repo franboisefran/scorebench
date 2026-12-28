@@ -279,7 +279,13 @@ final class FormulaEngine
 
         foreach ($rpn as $token) {
             if ($token['type'] === 'number') {
-                $stack[] = (float) $token['value'];
+                $number = (float) $token['value'];
+
+                if (! is_finite($number)) {
+                    throw InvalidFormulaException::nonFiniteResult();
+                }
+
+                $stack[] = $number;
 
                 continue;
             }
@@ -289,7 +295,13 @@ final class FormulaEngine
                     throw InvalidFormulaException::missingVariableValue($token['value']);
                 }
 
-                $stack[] = (float) $values[$token['value']];
+                $value = (float) $values[$token['value']];
+
+                if (! is_finite($value)) {
+                    throw InvalidFormulaException::nonFiniteResult();
+                }
+
+                $stack[] = $value;
 
                 continue;
             }
@@ -311,7 +323,7 @@ final class FormulaEngine
             $right = array_pop($stack);
             $left = array_pop($stack);
 
-            $stack[] = match ($token['value']) {
+            $result = match ($token['value']) {
                 '+' => $left + $right,
                 '-' => $left - $right,
                 '*' => $left * $right,
@@ -320,10 +332,20 @@ final class FormulaEngine
                     : $left / $right,
                 default => throw InvalidFormulaException::invalidSyntax(),
             };
+
+            if (! is_finite($result)) {
+                throw InvalidFormulaException::nonFiniteResult();
+            }
+
+            $stack[] = $result;
         }
 
         if (count($stack) !== 1) {
             throw InvalidFormulaException::invalidSyntax();
+        }
+
+        if (! is_finite($stack[0])) {
+            throw InvalidFormulaException::nonFiniteResult();
         }
 
         return $stack[0];

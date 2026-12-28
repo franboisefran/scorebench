@@ -32,7 +32,7 @@ class EvaluationAssignmentPolicy
 
         $assignment->loadMissing('challenge');
 
-        return $assignment->challenge->status === ChallengeStatus::EVALUATING;
+        return $assignment->challenge?->status === ChallengeStatus::EVALUATING;
     }
 
     public function viewAny(User $user): bool

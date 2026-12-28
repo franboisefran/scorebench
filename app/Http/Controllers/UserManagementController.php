@@ -11,6 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
@@ -143,7 +144,9 @@ class UserManagementController extends Controller
         DB::transaction(function () use ($user): void {
             $user->assignedChallenges()->detach();
             $user->enrolledChallenges()->detach();
-            EvaluatorInvitation::query()->where('email', $user->email)->delete();
+            EvaluatorInvitation::query()
+                ->whereRaw('LOWER(email) = ?', [Str::lower($user->email)])
+                ->delete();
             $user->notifications()->delete();
             $user->delete();
         });

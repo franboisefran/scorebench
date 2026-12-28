@@ -21,7 +21,10 @@ class VerifyCertificateController extends Controller
         $status = 'idle';
 
         if ($inputCode !== '') {
-            $certificate = $certificateAction->verify($inputCode);
+            if (mb_strlen($inputCode) <= 128) {
+                $certificate = $certificateAction->verify($inputCode);
+            }
+
             $status = $certificate !== null ? 'valid' : 'invalid';
         }
 

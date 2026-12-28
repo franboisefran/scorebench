@@ -20,7 +20,7 @@ class NotificationController extends Controller
 
         $redirectUrl = $request->input('redirect');
 
-        if (is_string($redirectUrl) && str_starts_with($redirectUrl, '/')) {
+        if (is_string($redirectUrl) && $this->isSafeInternalRedirect($redirectUrl)) {
             return redirect($redirectUrl);
         }
 
@@ -34,5 +34,22 @@ class NotificationController extends Controller
             ->update(['read_at' => now()]);
 
         return back();
+    }
+
+    private function isSafeInternalRedirect(string $url): bool
+    {
+        if ($url === '' || ! str_starts_with($url, '/') || str_starts_with($url, '//') || str_starts_with($url, '/\\')) {
+            return false;
+        }
+
+        if (preg_match('/[\x00-\x1F\x7F]/', $url) === 1) {
+            return false;
+        }
+
+        $parsed = parse_url($url);
+
+        return $parsed !== false
+            && ! isset($parsed['scheme'])
+            && ! isset($parsed['host']);
     }
 }

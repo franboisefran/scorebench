@@ -57,4 +57,9 @@ final class InvalidFormulaException extends RuntimeException
     {
         return new self("A fórmula excede o limite máximo de {$maxDepth} níveis de parênteses");
     }
+
+    public static function nonFiniteResult(): self
+    {
+        return new self('O cálculo da fórmula resultou em um valor numérico inválido ou fora dos limites suportados');
+    }
 }

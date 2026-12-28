@@ -625,3 +625,18 @@ test('evaluator can view candidate profile and avatar when blind challenges are 
         ->get(route('user-profile.avatar', $candidate))
         ->assertOk();
 });
+
+test('public profile and avatar routes apply rate limiting headers', function (): void {
+    Storage::fake();
+
+    $evaluator = User::factory()->create(['role' => UserRole::EVALUATOR]);
+    app(UpdateUserProfileAction::class)->execute($evaluator, [], fakeProfilePng('rate.png', 128, 128));
+
+    $this->get(route('user-profile.show', $evaluator))
+        ->assertOk()
+        ->assertHeader('X-RateLimit-Limit', '60');
+
+    $this->get(route('user-profile.avatar', $evaluator))
+        ->assertOk()
+        ->assertHeader('X-RateLimit-Limit', '120');
+});

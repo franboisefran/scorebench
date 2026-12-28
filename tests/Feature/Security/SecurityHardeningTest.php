@@ -16,6 +16,8 @@ use App\Models\Submission;
 use App\Models\User;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Inertia\Testing\AssertableInertia as Assert;
 
 it('accepts uppercase variable keys and enforces formula safety limits', function (): void {
     $engine = new FormulaEngine;
@@ -205,4 +207,102 @@ it('rate limits pdf export endpoints and sends nosniff header', function (): voi
     $this->actingAs($admin)
         ->get(route('challenges.ranking.pdf', $challenge))
         ->assertStatus(429);
+});
+
+it('rejects formulas whose evaluation overflows to infinity or nan', function (): void {
+    $engine = new FormulaEngine;
+    $overflowFormula = implode(' * ', array_fill(0, 20, '100000000000000000000'));
+
+    expect(fn () => $engine->evaluate($overflowFormula, []))
+        ->toThrow(InvalidFormulaException::class);
+});
+
+it('attaches baseline security headers to web responses', function (): void {
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertHeader('X-Frame-Options', 'DENY')
+        ->assertHeader('X-Content-Type-Options', 'nosniff')
+        ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+        ->assertHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+});
+
+it('blocks open redirects when marking a notification as read', function (string $maliciousRedirect): void {
+    $user = User::factory()->candidate()->create();
+
+    $notification = $user->notifications()->create([
+        'id' => (string) Str::uuid(),
+        'type' => 'App\\Notifications\\ChallengeAmendmentPublished',
+        'data' => ['message' => 'Retificação publicada'],
+    ]);
+
+    $this->actingAs($user)
+        ->from(route('dashboard'))
+        ->post(route('notifications.read', $notification->id), [
+            'redirect' => $maliciousRedirect,
+        ])
+        ->assertRedirect(route('dashboard'));
+
+    expect($notification->fresh()->read_at)->not->toBeNull();
+})->with([
+    'protocol-relative url' => ['//evil.example/phish'],
+    'backslash bypass' => ['/\\evil.example/phish'],
+    'absolute https url' => ['https://evil.example/phish'],
+    'javascript scheme' => ['javascript:alert(1)'],
+    'crlf injection' => ["/challenges\r\nLocation: https://evil.example"],
+]);
+
+it('allows safe internal path redirects when marking a notification as read', function (): void {
+    $user = User::factory()->candidate()->create();
+
+    $notification = $user->notifications()->create([
+        'id' => (string) Str::uuid(),
+        'type' => 'App\\Notifications\\ChallengeAmendmentPublished',
+        'data' => ['message' => 'Retificação publicada'],
+    ]);
+
+    $this->actingAs($user)
+        ->from(route('dashboard'))
+        ->post(route('notifications.read', $notification->id), [
+            'redirect' => '/challenges?tab=open',
+        ])
+        ->assertRedirect('/challenges?tab=open');
+});
+
+it('renders not_found state gracefully when invitation belongs to a soft-deleted challenge', function (): void {
+    Mail::fake();
+
+    $admin = User::factory()->admin()->create();
+    $challenge = Challenge::factory()->open()->create(['created_by' => $admin->id]);
+    $plainToken = Str::random(48);
+
+    $invitation = app(InviteEvaluatorAction::class)->execute(
+        inviter: $admin,
+        challenge: $challenge,
+        email: 'convidada@scorebench.test',
+        name: 'Avaliadora Convidada',
+    );
+
+    $invitation->forceFill([
+        'token_hash' => hash('sha256', $plainToken),
+    ])->save();
+
+    $challenge->delete();
+
+    $this->get(route('invitations.show', $plainToken))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('invitations/show')
+            ->where('state', 'not_found')
+            ->where('invitation', null));
+});
+
+it('rejects oversized certificate verification codes as invalid', function (): void {
+    $oversizedCode = str_repeat('A', 200);
+
+    $this->get(route('certificates.verify', ['code' => $oversizedCode]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('certificates/verify')
+            ->where('status', 'invalid')
+            ->where('certificate', null));
 });

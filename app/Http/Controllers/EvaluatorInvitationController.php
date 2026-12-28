@@ -142,7 +142,7 @@ class EvaluatorInvitationController extends Controller
             ->where('token_hash', hash('sha256', $token))
             ->first();
 
-        if ($invitation === null) {
+        if ($invitation === null || $invitation->challenge === null) {
             return Inertia::render('invitations/show', [
                 'token' => $token,
                 'state' => 'not_found',
@@ -175,7 +175,7 @@ class EvaluatorInvitationController extends Controller
                 'status_label' => $invitation->status->label(),
                 'decline_reason' => $invitation->decline_reason,
                 'expires_at' => $invitation->expires_at->toIso8601String(),
-                'inviter_name' => $invitation->inviter->name,
+                'inviter_name' => $invitation->inviter?->name ?? 'Organização',
                 'challenge' => [
                     'title' => $invitation->challenge->title,
                     'slug' => $invitation->challenge->slug,
