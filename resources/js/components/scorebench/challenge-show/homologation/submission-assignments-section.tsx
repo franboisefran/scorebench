@@ -98,9 +98,7 @@ export function SubmissionAssignmentsSection({
             </div>
 
             {submission.assignments.length === 0 ? (
-                <p className="text-xs opacity-65">
-                    Nenhum avaliador alocado ainda — selecione abaixo ou use o botão “Alocar avaliadores” no topo
-                </p>
+                <p className="text-xs opacity-65">Nenhum avaliador alocado ainda — selecione abaixo ou use o botão “Alocar avaliadores” no topo</p>
             ) : (
                 <div className="flex flex-col gap-2">
                     {submission.assignments.map((assignment) => {

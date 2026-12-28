@@ -45,9 +45,7 @@ export default function Profile({ mustVerifyEmail, status, profileDetails }: Set
 
             <SettingsLayout>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-xs font-semibold opacity-75">
-                        Edite seus dados de acesso e como você aparece no ScoreBench em um só lugar
-                    </p>
+                    <p className="text-xs font-semibold opacity-75">Edite seus dados de acesso e como você aparece no ScoreBench em um só lugar</p>
                     <Link href="/profile" className="nb-btn nb-btn-secondary text-xs">
                         Ver meu perfil
                         <ArrowUpRight className="size-3.5" />

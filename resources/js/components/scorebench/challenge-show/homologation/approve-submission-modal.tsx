@@ -119,5 +119,7 @@ export function ApproveSubmissionModal({ submission, processing, onClose, onConf
         return null;
     }
 
-    return <ApproveSubmissionModalContent key={submission.id} submission={submission} processing={processing} onClose={onClose} onConfirm={onConfirm} />;
+    return (
+        <ApproveSubmissionModalContent key={submission.id} submission={submission} processing={processing} onClose={onClose} onConfirm={onConfirm} />
+    );
 }

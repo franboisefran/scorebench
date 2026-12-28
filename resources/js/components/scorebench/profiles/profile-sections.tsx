@@ -56,9 +56,7 @@ function ChallengeRow({ challenge, extraLabel }: { challenge: ChallengeSummary; 
                     <span className={`inline-flex rounded-sm border-2 border-black px-2 py-0.5 text-[10px] font-black uppercase ${statusClass}`}>
                         {challenge.status_label}
                     </span>
-                    {challenge.track && (
-                        <span className="font-mono text-[11px] font-bold uppercase opacity-70">{challenge.track}</span>
-                    )}
+                    {challenge.track && <span className="font-mono text-[11px] font-bold uppercase opacity-70">{challenge.track}</span>}
                 </div>
 
                 <p className="truncate text-sm font-black">{challenge.title}</p>
@@ -116,17 +114,9 @@ export function EvaluatorProfileSection({ data }: { data: EvaluatorProfileData }
         <section className="space-y-5">
             <div className={`grid gap-3 ${showPending ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2'}`}>
                 <StatCard label="Bancas integradas" value={data.stats.assigned_challenges_count} />
-                <StatCard
-                    label="Avaliações concluídas"
-                    value={data.stats.completed_evaluations_count}
-                    tone="bg-emerald-100 text-neutral-950"
-                />
+                <StatCard label="Avaliações concluídas" value={data.stats.completed_evaluations_count} tone="bg-emerald-100 text-neutral-950" />
                 {showPending && data.stats.pending_evaluations_count !== null && (
-                    <StatCard
-                        label="Avaliações pendentes"
-                        value={data.stats.pending_evaluations_count}
-                        tone="bg-amber-100 text-neutral-950"
-                    />
+                    <StatCard label="Avaliações pendentes" value={data.stats.pending_evaluations_count} tone="bg-amber-100 text-neutral-950" />
                 )}
             </div>
 
@@ -156,21 +146,13 @@ export function CandidateProfileSection({ data }: { data: CandidateProfileData }
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <StatCard label="Inscrições" value={data.stats.enrolled_challenges_count} />
                 <StatCard label="Submissões enviadas" value={data.stats.submissions_count} />
-                <StatCard
-                    label="Entregas homologadas"
-                    value={data.stats.approved_submissions_count}
-                    tone="bg-emerald-100 text-neutral-950"
-                />
+                <StatCard label="Entregas homologadas" value={data.stats.approved_submissions_count} tone="bg-emerald-100 text-neutral-950" />
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <StatCard label="Inscrições" value={data.stats.enrolled_challenges_count} />
                 <StatCard label="Submissões enviadas" value={data.stats.submissions_count} />
-                <StatCard
-                    label="Entregas homologadas"
-                    value={data.stats.approved_submissions_count}
-                    tone="bg-emerald-100 text-neutral-950"
-                />
+                <StatCard label="Entregas homologadas" value={data.stats.approved_submissions_count} tone="bg-emerald-100 text-neutral-950" />
             </div>
 
             <div className="nb-card space-y-4 p-5">
@@ -184,8 +166,7 @@ export function CandidateProfileSection({ data }: { data: CandidateProfileData }
                 ) : (
                     <div className="flex flex-col gap-3">
                         {data.submissions.map((submission) => {
-                            const statusClass =
-                                HOMOLOGATION_STATUS_STYLES[submission.homologation_status] ?? 'bg-neutral-200 text-neutral-950';
+                            const statusClass = HOMOLOGATION_STATUS_STYLES[submission.homologation_status] ?? 'bg-neutral-200 text-neutral-950';
                             const submittedLabel = formatShortDate(submission.submitted_at);
 
                             return (

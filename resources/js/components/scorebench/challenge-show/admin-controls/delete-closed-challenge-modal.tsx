@@ -10,13 +10,7 @@ interface DeleteClosedChallengeModalProps {
     onConfirm: (confirmationSlug: string) => void;
 }
 
-function DeleteClosedChallengeModalContent({
-    slug,
-    processing,
-    deleting,
-    onClose,
-    onConfirm,
-}: Omit<DeleteClosedChallengeModalProps, 'open'>) {
+function DeleteClosedChallengeModalContent({ slug, processing, deleting, onClose, onConfirm }: Omit<DeleteClosedChallengeModalProps, 'open'>) {
     const [confirmationSlug, setConfirmationSlug] = useState('');
 
     useEffect(() => {

@@ -83,9 +83,7 @@ export function UserDetailModal({
         >
             <div className="nb-card max-h-[90vh] w-full max-w-lg overflow-y-auto p-0">
                 <div className="nb-topbar">
-                    <span className="font-mono text-[11px] font-black tracking-widest uppercase opacity-75">
-                        SCOREBENCH // CONTA #{user.id}
-                    </span>
+                    <span className="font-mono text-[11px] font-black tracking-widest uppercase opacity-75">SCOREBENCH // CONTA #{user.id}</span>
                     <button
                         type="button"
                         onClick={handleClose}
@@ -99,12 +97,7 @@ export function UserDetailModal({
                 <div className="flex flex-col gap-5 p-5">
                     {/* Identificação */}
                     <div className="flex items-start gap-3.5">
-                        <UserAvatar
-                            name={user.name}
-                            role={user.role}
-                            avatarUrl={user.avatar_url}
-                            size="md"
-                        />
+                        <UserAvatar name={user.name} role={user.role} avatarUrl={user.avatar_url} size="md" />
 
                         <div className="min-w-0 flex-1 space-y-1">
                             <div className="flex flex-wrap items-center gap-2">

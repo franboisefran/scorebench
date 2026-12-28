@@ -126,11 +126,7 @@ export function HomologationSubmissionCard({
 
                 <div className="flex shrink-0 flex-wrap items-center gap-2">
                     {submission.homologation_events.length > 0 && (
-                        <button
-                            type="button"
-                            onClick={() => onToggleHistory(submission.id)}
-                            className="nb-btn nb-btn-secondary px-2.5 py-1 text-xs"
-                        >
+                        <button type="button" onClick={() => onToggleHistory(submission.id)} className="nb-btn nb-btn-secondary px-2.5 py-1 text-xs">
                             <History className="size-3.5" />
                             Histórico ({submission.homologation_events.length})
                         </button>

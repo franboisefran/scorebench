@@ -49,12 +49,7 @@ export function UserAvatar({ name, role, avatarUrl = null, size = 'md', classNam
             aria-label={name}
         >
             {shouldRenderImage && avatarUrl ? (
-                <img
-                    src={avatarUrl}
-                    alt={`Foto de ${name}`}
-                    className="size-full object-cover"
-                    onError={() => setFailedUrl(avatarUrl)}
-                />
+                <img src={avatarUrl} alt={`Foto de ${name}`} className="size-full object-cover" onError={() => setFailedUrl(avatarUrl)} />
             ) : (
                 <span>{getInitials(name)}</span>
             )}

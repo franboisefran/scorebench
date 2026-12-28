@@ -68,12 +68,7 @@ export function AppSidebar() {
             <SidebarFooter className="gap-2 border-t-2 border-black/15 px-3.5 py-3 group-data-[collapsible=icon]:px-2 dark:border-neutral-800">
                 <SidebarMenu>
                     <SidebarMenuItem>
-                        <SidebarMenuButton
-                            asChild
-                            size="sm"
-                            tooltip="Meu perfil"
-                            className="text-xs font-semibold opacity-75 hover:opacity-100"
-                        >
+                        <SidebarMenuButton asChild size="sm" tooltip="Meu perfil" className="text-xs font-semibold opacity-75 hover:opacity-100">
                             <Link href="/profile" prefetch>
                                 <UserRound className="size-4" />
                                 <span>Meu perfil</span>

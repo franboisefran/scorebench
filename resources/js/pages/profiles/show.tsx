@@ -1,9 +1,5 @@
 import AppLogo from '@/components/app-logo';
-import {
-    AdminProfileSection,
-    CandidateProfileSection,
-    EvaluatorProfileSection,
-} from '@/components/scorebench/profiles/profile-sections';
+import { AdminProfileSection, CandidateProfileSection, EvaluatorProfileSection } from '@/components/scorebench/profiles/profile-sections';
 import { UserAvatar } from '@/components/scorebench/profiles/user-avatar';
 import { RoleBadge } from '@/components/scorebench/status-badge';
 import AppLayout from '@/layouts/app-layout';
@@ -93,9 +89,7 @@ export default function UserProfileShow({
                                 {user.role === 'evaluator' && profile.is_available_for_review !== null && (
                                     <span
                                         className={`inline-flex items-center gap-1 rounded-sm border-2 border-black px-2 py-0.5 text-[10px] font-black uppercase ${
-                                            profile.is_available_for_review
-                                                ? 'bg-emerald-200 text-neutral-950'
-                                                : 'bg-neutral-200 text-neutral-950'
+                                            profile.is_available_for_review ? 'bg-emerald-200 text-neutral-950' : 'bg-neutral-200 text-neutral-950'
                                         }`}
                                     >
                                         <CheckCircle2 className="size-3" />

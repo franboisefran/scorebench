@@ -160,10 +160,7 @@ export function ProfileDetailsForm({ userName, profileDetails, status }: Profile
 
     return (
         <div className="nb-card space-y-6 p-6">
-            <HeadingSmall
-                title="Perfil na plataforma"
-                description="Foto, apresentação, links e competências exibidos no seu perfil"
-            />
+            <HeadingSmall title="Perfil na plataforma" description="Foto, apresentação, links e competências exibidos no seu perfil" />
 
             <form onSubmit={handleSubmit} className="space-y-5">
                 <div className="nb-card-muted flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -175,18 +172,13 @@ export function ProfileDetailsForm({ userName, profileDetails, status }: Profile
                             <p className="text-xs opacity-75">JPG, PNG ou WebP até 2 MB (mín. 64×64). Sem foto, usamos suas iniciais.</p>
                             {avatarFile && <p className="font-mono text-[11px] font-bold opacity-80">Nova foto: {avatarFile.name}</p>}
                             {removeAvatar && !avatarFile && (
-                                <p className="text-[11px] font-bold text-rose-700 dark:text-rose-400">
-                                    A foto atual será removida ao salvar
-                                </p>
+                                <p className="text-[11px] font-bold text-rose-700 dark:text-rose-400">A foto atual será removida ao salvar</p>
                             )}
                         </div>
                     </div>
 
                     <div className="flex shrink-0 flex-wrap items-center gap-2">
-                        <label
-                            htmlFor="profile-avatar"
-                            className="nb-btn nb-btn-secondary cursor-pointer text-xs"
-                        >
+                        <label htmlFor="profile-avatar" className="nb-btn nb-btn-secondary cursor-pointer text-xs">
                             <Upload className="size-3.5" />
                             {hasDisplayedImage ? 'Trocar foto' : 'Enviar foto'}
                         </label>
@@ -200,21 +192,13 @@ export function ProfileDetailsForm({ userName, profileDetails, status }: Profile
                         />
 
                         {removeAvatar && !avatarFile ? (
-                            <button
-                                type="button"
-                                onClick={() => setRemoveAvatar(false)}
-                                className="nb-btn nb-btn-secondary text-xs"
-                            >
+                            <button type="button" onClick={() => setRemoveAvatar(false)} className="nb-btn nb-btn-secondary text-xs">
                                 <RotateCcw className="size-3.5" />
                                 Desfazer
                             </button>
                         ) : (
                             (hasDisplayedImage || avatarFile) && (
-                                <button
-                                    type="button"
-                                    onClick={handleRemoveAvatar}
-                                    className="nb-btn nb-btn-danger text-xs"
-                                >
+                                <button type="button" onClick={handleRemoveAvatar} className="nb-btn nb-btn-danger text-xs">
                                     <Trash2 className="size-3.5" />
                                     Remover
                                 </button>
@@ -357,10 +341,7 @@ export function ProfileDetailsForm({ userName, profileDetails, status }: Profile
                 )}
 
                 {profileDetails.can_edit_availability && (
-                    <label
-                        htmlFor="is_available_for_review"
-                        className="nb-card-muted flex cursor-pointer items-start gap-3 p-4"
-                    >
+                    <label htmlFor="is_available_for_review" className="nb-card-muted flex cursor-pointer items-start gap-3 p-4">
                         <input
                             id="is_available_for_review"
                             type="checkbox"

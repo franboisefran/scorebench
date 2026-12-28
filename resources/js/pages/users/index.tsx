@@ -97,11 +97,7 @@ export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
                             </p>
                         </div>
 
-                        <button
-                            type="button"
-                            onClick={() => setCreateModalOpen(true)}
-                            className="nb-btn nb-btn-info shrink-0 whitespace-nowrap"
-                        >
+                        <button type="button" onClick={() => setCreateModalOpen(true)} className="nb-btn nb-btn-info shrink-0 whitespace-nowrap">
                             <Plus className="size-4" />
                             Novo usuário
                         </button>

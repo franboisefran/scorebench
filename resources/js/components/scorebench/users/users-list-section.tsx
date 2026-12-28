@@ -141,12 +141,7 @@ export function UsersListSection({
                                         onClick={() => onOpenDetail(user.id)}
                                         className="group flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left"
                                     >
-                                        <UserAvatar
-                                            name={user.name}
-                                            role={user.role}
-                                            avatarUrl={user.avatar_url}
-                                            size="sm"
-                                        />
+                                        <UserAvatar name={user.name} role={user.role} avatarUrl={user.avatar_url} size="sm" />
 
                                         <div className="min-w-0">
                                             <div className="flex items-center gap-2">
