@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
@@ -129,6 +130,8 @@ class UserManagementController extends Controller
             return back()->withErrors(['delete' => $blockedReason]);
         }
 
+        $avatarPath = $user->profile()->value('avatar_path');
+
         DB::transaction(function () use ($user): void {
             $user->assignedChallenges()->detach();
             $user->enrolledChallenges()->detach();
@@ -136,6 +139,10 @@ class UserManagementController extends Controller
             $user->notifications()->delete();
             $user->delete();
         });
+
+        if (is_string($avatarPath) && $avatarPath !== '') {
+            Storage::delete($avatarPath);
+        }
 
         return redirect()->route('users.index');
     }
