@@ -512,14 +512,18 @@ MD;
 
     private function upsertUser(string $name, string $email, UserRole $role): User
     {
-        $user = User::query()->firstOrCreate(
-            ['email' => $email],
-            [
+        $user = User::query()->firstOrNew(['email' => $email]);
+
+        if (! $user->exists) {
+            $user->forceFill([
                 'name' => $name,
                 'password' => self::DEMO_PASSWORD,
                 'role' => $role,
-            ],
-        );
+                'email_verified_at' => now(),
+            ])->save();
+
+            return $user;
+        }
 
         if ($user->email_verified_at === null) {
             $user->email_verified_at = now();

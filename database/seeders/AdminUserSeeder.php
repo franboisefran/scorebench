@@ -22,14 +22,12 @@ class AdminUserSeeder extends Seeder
             return;
         }
 
-        User::updateOrCreate(
-            ['email' => $email],
-            [
-                'name' => $name !== '' ? $name : 'Administrador',
-                'password' => $password,
-                'role' => UserRole::ADMIN,
-                'email_verified_at' => now(),
-            ],
-        );
+        $user = User::query()->firstOrNew(['email' => $email]);
+        $user->forceFill([
+            'name' => $name !== '' ? $name : 'Administrador',
+            'password' => $password,
+            'role' => UserRole::ADMIN,
+            'email_verified_at' => now(),
+        ])->save();
     }
 }
