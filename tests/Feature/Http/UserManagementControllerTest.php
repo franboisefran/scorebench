@@ -7,8 +7,10 @@ use App\Models\Challenge;
 use App\Models\EvaluationAssignment;
 use App\Models\Submission;
 use App\Models\User;
+use App\Models\UserProfile;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
 uses(RefreshDatabase::class);
@@ -162,4 +164,87 @@ it('prevents deleting admins, self, or users with submissions or evaluation assi
     $this->assertDatabaseHas('users', ['id' => $otherAdmin->id]);
     $this->assertDatabaseHas('users', ['id' => $candidateWithSubmission->id]);
     $this->assertDatabaseHas('users', ['id' => $evaluatorWithAssignment->id]);
+});
+
+it('deletes the profile avatar file from storage when admin deletes a user', function (): void {
+    Storage::fake();
+
+    $avatarPath = 'profiles/avatars/admin-deleted-candidate.png';
+    Storage::put($avatarPath, 'fake-png-content');
+
+    $admin = User::factory()->admin()->create();
+    $candidate = User::factory()->candidate()->create();
+
+    $profile = UserProfile::query()->create([
+        'user_id' => $candidate->id,
+        'avatar_path' => $avatarPath,
+        'avatar_mime' => 'image/png',
+    ]);
+
+    $this->actingAs($admin)
+        ->delete(route('users.destroy', $candidate))
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('users.index'));
+
+    $this->assertDatabaseMissing('users', ['id' => $candidate->id]);
+    $this->assertDatabaseMissing('user_profiles', ['id' => $profile->id]);
+    Storage::assertMissing($avatarPath);
+});
+
+it('preserves the profile avatar file when admin user deletion is blocked', function (): void {
+    Storage::fake();
+
+    $avatarPath = 'profiles/avatars/blocked-candidate.png';
+    Storage::put($avatarPath, 'fake-png-content');
+
+    $admin = User::factory()->admin()->create();
+    $candidate = User::factory()->candidate()->create();
+
+    UserProfile::query()->create([
+        'user_id' => $candidate->id,
+        'avatar_path' => $avatarPath,
+        'avatar_mime' => 'image/png',
+    ]);
+
+    $challenge = Challenge::factory()->evaluating()->create();
+    Submission::factory()->create([
+        'challenge_id' => $challenge->id,
+        'candidate_id' => $candidate->id,
+    ]);
+
+    $this->actingAs($admin)
+        ->delete(route('users.destroy', $candidate))
+        ->assertSessionHasErrors('delete');
+
+    $this->assertDatabaseHas('users', ['id' => $candidate->id]);
+    Storage::assertExists($avatarPath);
+});
+
+it('exposes avatar_url only for users with a profile avatar on users index', function (): void {
+    $admin = User::factory()->admin()->create();
+    $withAvatar = User::factory()->candidate()->create();
+    $withoutAvatar = User::factory()->evaluator()->create();
+
+    $profile = UserProfile::query()->create([
+        'user_id' => $withAvatar->id,
+        'avatar_path' => 'profiles/avatars/listed-user.png',
+        'avatar_mime' => 'image/png',
+    ]);
+
+    $expectedAvatarUrl = route('user-profile.avatar', [
+        'user' => $withAvatar->id,
+        'v' => $profile->updated_at?->timestamp,
+    ], false);
+
+    $this->actingAs($admin)
+        ->get(route('users.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page): Assert => $page
+            ->component('users/index')
+            ->where('users', function ($users) use ($withAvatar, $withoutAvatar, $expectedAvatarUrl): bool {
+                $byId = collect($users)->keyBy('id');
+
+                return $byId->get($withAvatar->id)['avatar_url'] === $expectedAvatarUrl
+                    && $byId->get($withoutAvatar->id)['avatar_url'] === null;
+            }));
 });

@@ -136,11 +136,13 @@ class EvaluationAssignmentController extends Controller
             'submission' => [
                 'id' => $assignment->submission->id,
                 'title' => $assignment->submission->title,
-                'repository_url' => $assignment->submission->repository_url,
+                'repository_url' => $isBlind ? null : $assignment->submission->repository_url,
                 'tech_stack' => $assignment->submission->tech_stack,
                 'demo_url' => $assignment->submission->demo_url,
                 'archive' => $assignment->submission->hasArchive() ? [
-                    'name' => $assignment->submission->archive_original_name ?? basename((string) $assignment->submission->archive_path),
+                    'name' => $isBlind
+                        ? sprintf('submissao-%d.zip', $assignment->submission->id)
+                        : ($assignment->submission->archive_original_name ?? basename((string) $assignment->submission->archive_path)),
                     'size' => $assignment->submission->archive_size,
                     'download_url' => route('submissions.archive', $assignment->submission),
                 ] : null,

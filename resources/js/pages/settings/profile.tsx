@@ -1,15 +1,16 @@
-import { type BreadcrumbItem, type SharedData } from '@/types';
-import { Transition } from '@headlessui/react';
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { LoaderCircle } from 'lucide-react';
-import { type SubmitEventHandler } from 'react';
-
 import DeleteUser from '@/components/delete-user';
 import HeadingSmall from '@/components/heading-small';
 import InputError from '@/components/input-error';
+import { ProfileDetailsForm } from '@/components/scorebench/profiles/profile-details-form';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
+import { type BreadcrumbItem, type SharedData } from '@/types';
+import { type ProfileDetailsPayload } from '@/types/profile';
+import { Transition } from '@headlessui/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { ArrowUpRight, LoaderCircle } from 'lucide-react';
+import { type SubmitEventHandler } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -18,7 +19,13 @@ const breadcrumbs: BreadcrumbItem[] = [
     },
 ];
 
-export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: boolean; status?: string }) {
+interface SettingsProfileProps {
+    mustVerifyEmail: boolean;
+    status?: string;
+    profileDetails: ProfileDetailsPayload;
+}
+
+export default function Profile({ mustVerifyEmail, status, profileDetails }: SettingsProfileProps) {
     const { auth } = usePage<SharedData>().props;
 
     const { data, setData, patch, errors, processing, recentlySuccessful } = useForm({
@@ -37,8 +44,18 @@ export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: 
             <Head title="Configurações do perfil" />
 
             <SettingsLayout>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-semibold opacity-75">
+                        Edite seus dados de acesso e como você aparece no ScoreBench em um só lugar
+                    </p>
+                    <Link href="/profile" className="nb-btn nb-btn-secondary text-xs">
+                        Ver meu perfil
+                        <ArrowUpRight className="size-3.5" />
+                    </Link>
+                </div>
+
                 <div className="nb-card space-y-6 p-6">
-                    <HeadingSmall title="Informações do perfil" description="Atualize seu nome e endereço de e-mail" />
+                    <HeadingSmall title="Informações da conta" description="Atualize seu nome e endereço de e-mail" />
 
                     <form onSubmit={submit} className="space-y-5">
                         <div className="grid gap-1.5">
@@ -79,22 +96,22 @@ export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: 
                         </div>
 
                         {mustVerifyEmail && auth.user.email_verified_at === null && (
-                            <div className="nb-card-muted border-2 border-[var(--nb-ink)] p-3 text-sm">
+                            <div className="nb-card-muted border-2 border-(--nb-ink) p-3 text-sm">
                                 <p>
-                                    Seu endereço de e-mail ainda não foi verificado.{' '}
+                                    Seu endereço de e-mail ainda não foi verificado{' '}
                                     <Link
                                         href={route('verification.send')}
                                         method="post"
                                         as="button"
                                         className="cursor-pointer font-extrabold underline"
                                     >
-                                        Clique aqui para reenviar o e-mail de verificação.
+                                        Clique aqui para reenviar o e-mail de verificação
                                     </Link>
                                 </p>
 
                                 {status === 'verification-link-sent' && (
-                                    <div className="mt-2 border-2 border-[var(--nb-ink)] bg-lime-200 p-2 text-xs font-bold text-neutral-950">
-                                        Um novo link de verificação foi enviado para o seu e-mail.
+                                    <div className="mt-2 border-2 border-(--nb-ink) bg-lime-200 p-2 text-xs font-bold text-neutral-950">
+                                        Um novo link de verificação foi enviado para o seu e-mail
                                     </div>
                                 )}
                             </div>
@@ -118,6 +135,8 @@ export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: 
                         </div>
                     </form>
                 </div>
+
+                <ProfileDetailsForm userName={auth.user.name} profileDetails={profileDetails} status={status} />
 
                 <DeleteUser />
             </SettingsLayout>

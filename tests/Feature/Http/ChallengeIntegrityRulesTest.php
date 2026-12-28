@@ -253,11 +253,17 @@ it('masks candidate identity during blind review for evaluators and reveals afte
     ]);
     $challenge->evaluators()->attach($evaluator->id);
 
-    $submission = Submission::factory()->for($challenge)->for($candidate, 'candidate')->create();
+    $submission = Submission::factory()->for($challenge)->for($candidate, 'candidate')->create([
+        'repository_url' => 'https://github.com/identidade-secreta/solucao',
+        'archive_path' => 'submissions/archives/blind-entry.zip',
+        'archive_original_name' => 'identidade-secreta-solucao.zip',
+        'archive_size' => 2048,
+    ]);
     $assignment = EvaluationAssignment::factory()->forSubmission($submission)->create(['evaluator_id' => $evaluator->id]);
     $masked = $submission->maskedCandidateLabel();
+    $maskedArchiveName = sprintf('submissao-%d.zip', $submission->id);
 
-    // Enquanto em avaliação: avaliador vê nome mascarado em todas as telas
+    // Enquanto em avaliação: avaliador vê nome, arquivo e repositório mascarados em todas as telas
     $this->actingAs($evaluator)
         ->get(route('evaluations.index'))
         ->assertOk()
@@ -270,7 +276,9 @@ it('masks candidate identity during blind review for evaluators and reveals afte
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('challenge.is_blind', true)
-            ->where('submission.candidate_name', $masked));
+            ->where('submission.candidate_name', $masked)
+            ->where('submission.archive.name', $maskedArchiveName)
+            ->where('submission.repository_url', null));
 
     $this->actingAs($evaluator)
         ->get(route('submissions.show', $submission))
@@ -278,7 +286,9 @@ it('masks candidate identity during blind review for evaluators and reveals afte
         ->assertInertia(fn (Assert $page) => $page
             ->where('submission.is_blind', true)
             ->where('submission.candidate.name', $masked)
-            ->where('submission.candidate.email', null));
+            ->where('submission.candidate.email', null)
+            ->where('submission.archive.name', $maskedArchiveName)
+            ->where('submission.repository_url', null));
 
     $this->actingAs($evaluator)
         ->get(route('challenges.ranking', $challenge))
@@ -287,17 +297,37 @@ it('masks candidate identity during blind review for evaluators and reveals afte
             ->where('challenge.is_blind', true)
             ->where('ranking.0.candidate_name', $masked));
 
-    // Admin sempre vê o nome real
+    // Admin sempre vê os dados reais
+    $this->actingAs($admin)
+        ->get(route('evaluations.show', $assignment))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('challenge.is_blind', false)
+            ->where('submission.candidate_name', 'Identidade Secreta')
+            ->where('submission.archive.name', 'identidade-secreta-solucao.zip')
+            ->where('submission.repository_url', 'https://github.com/identidade-secreta/solucao'));
+
     $this->actingAs($admin)
         ->get(route('submissions.show', $submission))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('submission.is_blind', false)
             ->where('submission.candidate.name', 'Identidade Secreta')
-            ->where('submission.candidate.email', 'secreta@scorebench.test'));
+            ->where('submission.candidate.email', 'secreta@scorebench.test')
+            ->where('submission.archive.name', 'identidade-secreta-solucao.zip')
+            ->where('submission.repository_url', 'https://github.com/identidade-secreta/solucao'));
 
-    // Após encerramento do desafio, a identidade é revelada para o avaliador
+    // Após encerramento do desafio, a identidade e os metadados são revelados para o avaliador
     $challenge->update(['status' => ChallengeStatus::CLOSED, 'closed_at' => now()]);
+
+    $this->actingAs($evaluator)
+        ->get(route('evaluations.show', $assignment))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('challenge.is_blind', false)
+            ->where('submission.candidate_name', 'Identidade Secreta')
+            ->where('submission.archive.name', 'identidade-secreta-solucao.zip')
+            ->where('submission.repository_url', 'https://github.com/identidade-secreta/solucao'));
 
     $this->actingAs($evaluator)
         ->get(route('challenges.ranking', $challenge))

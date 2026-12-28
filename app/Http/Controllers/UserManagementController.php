@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
@@ -24,6 +25,7 @@ class UserManagementController extends Controller
         $currentUserId = $request->user()->id;
 
         $users = User::query()
+            ->with('profile:id,user_id,avatar_path,updated_at')
             ->withCount([
                 'createdChallenges',
                 'assignedChallenges',
@@ -34,6 +36,12 @@ class UserManagementController extends Controller
             ->get()
             ->map(function (User $user) use ($currentUserId): array {
                 $deleteBlockedReason = $this->deleteBlockedReason($user, $currentUserId);
+                $avatarUrl = $user->profile?->hasAvatar()
+                    ? route('user-profile.avatar', [
+                        'user' => $user->id,
+                        'v' => $user->profile->updated_at?->timestamp,
+                    ], false)
+                    : null;
 
                 return [
                     'id' => $user->id,
@@ -41,6 +49,7 @@ class UserManagementController extends Controller
                     'email' => $user->email,
                     'role' => $user->role->value,
                     'role_label' => $this->roleLabel($user->role),
+                    'avatar_url' => $avatarUrl,
                     'email_verified_at' => $user->email_verified_at?->toISOString(),
                     'created_at' => $user->created_at?->toISOString(),
                     'updated_at' => $user->updated_at?->toISOString(),
@@ -129,6 +138,8 @@ class UserManagementController extends Controller
             return back()->withErrors(['delete' => $blockedReason]);
         }
 
+        $avatarPath = $user->profile()->value('avatar_path');
+
         DB::transaction(function () use ($user): void {
             $user->assignedChallenges()->detach();
             $user->enrolledChallenges()->detach();
@@ -136,6 +147,10 @@ class UserManagementController extends Controller
             $user->notifications()->delete();
             $user->delete();
         });
+
+        if (is_string($avatarPath) && $avatarPath !== '') {
+            Storage::delete($avatarPath);
+        }
 
         return redirect()->route('users.index');
     }

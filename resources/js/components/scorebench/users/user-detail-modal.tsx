@@ -1,8 +1,10 @@
+import { UserAvatar } from '@/components/scorebench/profiles/user-avatar';
 import { RoleBadge } from '@/components/scorebench/status-badge';
 import { type UserRole } from '@/types/scorebench';
-import { Check, Copy, ShieldCheck, Trash2, X } from 'lucide-react';
+import { Link } from '@inertiajs/react';
+import { ArrowUpRight, Check, Copy, ShieldCheck, Trash2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { ROLE_AVATAR_BG, formatDateTime, getActivityMetrics, type ManagedUserItem, type RoleOption } from './types';
+import { formatDateTime, getActivityMetrics, type ManagedUserItem, type RoleOption } from './types';
 
 interface UserDetailModalProps {
     user: ManagedUserItem | null;
@@ -54,6 +56,7 @@ export function UserDetailModal({
     const isCurrentUser = user.id === currentUserId;
     const isCopied = copiedEmail === user.email;
     const activityMetrics = getActivityMetrics(user);
+    const profileHref = isCurrentUser ? '/profile' : `/profiles/${user.id}`;
 
     function handleClose(): void {
         setCopiedEmail(null);
@@ -96,11 +99,12 @@ export function UserDetailModal({
                 <div className="flex flex-col gap-5 p-5">
                     {/* Identificação */}
                     <div className="flex items-start gap-3.5">
-                        <div
-                            className={`flex size-12 shrink-0 items-center justify-center rounded-sm border-2 border-black font-mono text-base font-black text-neutral-950 ${ROLE_AVATAR_BG[user.role]}`}
-                        >
-                            {user.name.slice(0, 1).toUpperCase()}
-                        </div>
+                        <UserAvatar
+                            name={user.name}
+                            role={user.role}
+                            avatarUrl={user.avatar_url}
+                            size="md"
+                        />
 
                         <div className="min-w-0 flex-1 space-y-1">
                             <div className="flex flex-wrap items-center gap-2">
@@ -208,7 +212,7 @@ export function UserDetailModal({
                         </p>
                     )}
 
-                    <div className="flex items-center justify-between gap-2 border-t border-black/15 pt-3 dark:border-white/15">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-black/15 pt-3 dark:border-white/15">
                         {user.role !== 'admin' && !isCurrentUser ? (
                             <button
                                 type="button"
@@ -224,9 +228,16 @@ export function UserDetailModal({
                             <span />
                         )}
 
-                        <button type="button" onClick={handleClose} className="nb-btn nb-btn-secondary text-xs">
-                            Fechar
-                        </button>
+                        <div className="flex items-center gap-2">
+                            <Link href={profileHref} prefetch className="nb-btn nb-btn-primary text-xs">
+                                Ver perfil
+                                <ArrowUpRight className="size-3.5" />
+                            </Link>
+
+                            <button type="button" onClick={handleClose} className="nb-btn nb-btn-secondary text-xs">
+                                Fechar
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>

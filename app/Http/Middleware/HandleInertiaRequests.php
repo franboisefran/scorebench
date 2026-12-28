@@ -28,6 +28,18 @@ class HandleInertiaRequests extends Middleware
     {
         $user = $request->user();
         $role = $user?->role ?? UserRole::CANDIDATE;
+        $avatarUrl = null;
+
+        if ($user !== null) {
+            $user->loadMissing('profile');
+
+            if ($user->profile?->hasAvatar()) {
+                $avatarUrl = route('user-profile.avatar', [
+                    'user' => $user->id,
+                    'v' => $user->profile->updated_at?->timestamp,
+                ], false);
+            }
+        }
 
         return [
             ...parent::share($request),
@@ -42,6 +54,7 @@ class HandleInertiaRequests extends Middleware
                     'updated_at' => $user->updated_at,
                     'role' => $role->value,
                     'role_label' => $role->label(),
+                    'avatar_url' => $avatarUrl,
                 ] : null,
             ],
             'notifications' => $user ? [
