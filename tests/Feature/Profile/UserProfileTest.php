@@ -491,3 +491,33 @@ test('soft-deleted challenges are excluded cleanly from profile queries and stat
             ->where('candidate_data.stats.approved_submissions_count', 0)
         );
 });
+
+test('inertia shared auth user exposes avatar_url when profile has an avatar', function (): void {
+    $userWithAvatar = User::factory()->create(['role' => UserRole::CANDIDATE]);
+    $userWithoutAvatar = User::factory()->create(['role' => UserRole::EVALUATOR]);
+
+    $profile = UserProfile::query()->create([
+        'user_id' => $userWithAvatar->id,
+        'avatar_path' => 'profiles/avatars/shared-sidebar.png',
+        'avatar_mime' => 'image/png',
+    ]);
+
+    $expectedAvatarUrl = route('user-profile.avatar', [
+        'user' => $userWithAvatar->id,
+        'v' => $profile->updated_at?->timestamp,
+    ], false);
+
+    $this->actingAs($userWithAvatar)
+        ->get(route('profile.edit'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('auth.user.avatar_url', $expectedAvatarUrl)
+        );
+
+    $this->actingAs($userWithoutAvatar)
+        ->get(route('profile.edit'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('auth.user.avatar_url', null)
+        );
+});

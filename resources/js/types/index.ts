@@ -37,6 +37,7 @@ export interface User {
     created_at: string;
     updated_at: string;
     [key: string]: unknown;
-    role?: UserRole;
+    role: UserRole;
     role_label?: string;
+    avatar_url?: string | null;
 }
