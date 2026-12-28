@@ -9,7 +9,9 @@ import { type SubmitEvent, useRef, useState } from 'react';
 interface SubmissionAppealSectionProps {
     submission: SubmissionSummary;
     submissionFormat: SubmissionFormat;
+    blindReview?: boolean;
     showTimeline?: boolean;
+    blind_review?: boolean;
 }
 
 type AppealFormData = {
@@ -21,7 +23,7 @@ type AppealFormData = {
     archive: File | null;
 };
 
-export function SubmissionAppealSection({ submission, submissionFormat, showTimeline = true }: SubmissionAppealSectionProps) {
+export function SubmissionAppealSection({ submission, submissionFormat, blindReview = false, showTimeline = true }: SubmissionAppealSectionProps) {
     const archiveInputRef = useRef<HTMLInputElement>(null);
     const [formOpen, setFormOpen] = useState(() => typeof window !== 'undefined' && window.location.hash === '#recurso');
 
@@ -38,7 +40,8 @@ export function SubmissionAppealSection({ submission, submissionFormat, showTime
     const status = submission.homologation_status;
     const appealStatus = submission.appeal_status ?? 'none';
     const allowResubmission = Boolean(submission.allow_resubmission);
-    const allowsRepository = submissionFormat === 'repository' || submissionFormat === 'both';
+    const allowsRepository = !blindReview && (submissionFormat === 'repository' || submissionFormat === 'both');
+    const allowsDemoUrl = !blindReview;
     const allowsArchive = submissionFormat === 'archive' || submissionFormat === 'both';
     const events = submission.homologation_events ?? [];
 
@@ -59,10 +62,13 @@ export function SubmissionAppealSection({ submission, submissionFormat, showTime
 
             const payload: Record<string, unknown> = {
                 reason: data.reason,
-                demo_url: data.demo_url,
                 tech_stack: data.tech_stack,
                 notes: data.notes,
             };
+
+            if (allowsDemoUrl) {
+                payload.demo_url = data.demo_url;
+            }
 
             if (allowsRepository) {
                 payload.repository_url = data.repository_url;
@@ -305,21 +311,23 @@ export function SubmissionAppealSection({ submission, submissionFormat, showTime
                                         </div>
                                     )}
 
-                                    <div className="grid gap-3 sm:grid-cols-2">
-                                        <div className="flex flex-col gap-1">
-                                            <label htmlFor={`appeal-demo-${submission.id}`} className="text-xs font-extrabold uppercase">
-                                                Demonstração / Swagger
-                                            </label>
-                                            <input
-                                                id={`appeal-demo-${submission.id}`}
-                                                type="url"
-                                                className="nb-input"
-                                                value={form.data.demo_url}
-                                                onChange={(e) => form.setData('demo_url', e.target.value)}
-                                                placeholder="https://..."
-                                            />
-                                            {errors.demo_url && <p className="text-xs font-bold text-rose-600">{errors.demo_url}</p>}
-                                        </div>
+                                    <div className={allowsDemoUrl ? 'grid gap-3 sm:grid-cols-2' : 'grid gap-3'}>
+                                        {allowsDemoUrl && (
+                                            <div className="flex flex-col gap-1">
+                                                <label htmlFor={`appeal-demo-${submission.id}`} className="text-xs font-extrabold uppercase">
+                                                    Demonstração / Swagger
+                                                </label>
+                                                <input
+                                                    id={`appeal-demo-${submission.id}`}
+                                                    type="url"
+                                                    className="nb-input"
+                                                    value={form.data.demo_url}
+                                                    onChange={(e) => form.setData('demo_url', e.target.value)}
+                                                    placeholder="https://..."
+                                                />
+                                                {errors.demo_url && <p className="text-xs font-bold text-rose-600">{errors.demo_url}</p>}
+                                            </div>
+                                        )}
 
                                         <div className="flex flex-col gap-1">
                                             <label htmlFor={`appeal-stack-${submission.id}`} className="text-xs font-extrabold uppercase">

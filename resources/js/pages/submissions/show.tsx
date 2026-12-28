@@ -10,9 +10,10 @@ import { ArrowLeft, Calendar, Code2, Download, ExternalLink, EyeOff, FileArchive
 interface SubmissionShowProps {
     submission: SubmissionDetail;
     returnAssignmentId?: number | null;
+    blind_review?: boolean;
 }
 
-export default function SubmissionsShow({ submission, returnAssignmentId = null }: SubmissionShowProps) {
+export default function SubmissionsShow({ submission, returnAssignmentId = null, blind_review = false }: SubmissionShowProps) {
     const { url, props } = usePage<SharedData>();
     const isCandidate = props.auth.user?.role === 'candidate';
     const fromChallenge = new URLSearchParams(url.split('?')[1] ?? '').get('from') === 'challenge';
@@ -104,7 +105,11 @@ export default function SubmissionsShow({ submission, returnAssignmentId = null 
                         </div>
 
                         {!submission.is_blind && (
-                            <SubmissionAppealSection submission={submission} submissionFormat={submission.challenge.submission_format ?? 'both'} />
+                            <SubmissionAppealSection
+                                submission={submission}
+                                submissionFormat={submission.challenge.submission_format ?? 'both'}
+                                blindReview={blind_review}
+                            />
                         )}
 
                         <div className="grid gap-3 border-t border-black/15 pt-4 sm:grid-cols-3 dark:border-white/15">

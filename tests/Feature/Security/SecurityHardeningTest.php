@@ -10,6 +10,7 @@ use App\Domain\Evaluation\Exceptions\InvalidFormulaException;
 use App\Domain\Evaluation\Exceptions\InvitationException;
 use App\Domain\Evaluation\Services\FormulaEngine;
 use App\Enums\ChallengeStatus;
+use App\Enums\HomologationStatus;
 use App\Enums\SubmissionFormat;
 use App\Enums\UserRole;
 use App\Models\Challenge;
@@ -432,6 +433,58 @@ it('prohibits demo_url on blind review challenges', function (): void {
             'title' => 'Entrega com demo identificável',
             'demo_url' => 'https://joao-silva.vercel.app',
             'archive' => UploadedFile::fake()->create('solucao.zip', 64, 'application/zip'),
+        ])
+        ->assertSessionHasErrors('demo_url');
+});
+
+it('masks demo_url during blind review and blocks demo_url on blind appeal resubmission', function (): void {
+    $admin = User::factory()->admin()->create();
+    $evaluator = User::factory()->evaluator()->create();
+    $candidate = User::factory()->candidate()->create();
+
+    $challenge = Challenge::factory()->evaluating()->create([
+        'created_by' => $admin->id,
+        'blind_review' => true,
+        'submission_format' => SubmissionFormat::ARCHIVE,
+    ]);
+    $challenge->evaluators()->attach($evaluator->id);
+
+    $submission = Submission::factory()->create([
+        'challenge_id' => $challenge->id,
+        'candidate_id' => $candidate->id,
+        'demo_url' => 'https://candidato-secreto.vercel.app',
+        'homologation_status' => HomologationStatus::APPROVED,
+    ]);
+
+    $assignment = EvaluationAssignment::factory()->create([
+        'challenge_id' => $challenge->id,
+        'submission_id' => $submission->id,
+        'evaluator_id' => $evaluator->id,
+    ]);
+
+    $this->actingAs($evaluator)
+        ->get(route('evaluations.show', $assignment))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('submission.demo_url', null));
+
+    $this->actingAs($evaluator)
+        ->get(route('submissions.show', $submission))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('submission.demo_url', null));
+
+    $rejectedSubmission = Submission::factory()->create([
+        'challenge_id' => $challenge->id,
+        'candidate_id' => User::factory()->candidate()->create()->id,
+        'homologation_status' => HomologationStatus::REJECTED,
+        'homologation_appeal_allowed' => true,
+        'homologation_allow_resubmission' => true,
+        'homologation_appeal_deadline' => now()->addDay(),
+    ]);
+
+    $this->actingAs($rejectedSubmission->candidate)
+        ->post(route('submissions.appeal.store', $rejectedSubmission), [
+            'reason' => 'Justificativa valida com mais de dez caracteres.',
+            'demo_url' => 'https://vazamento-identidade.vercel.app',
         ])
         ->assertSessionHasErrors('demo_url');
 });

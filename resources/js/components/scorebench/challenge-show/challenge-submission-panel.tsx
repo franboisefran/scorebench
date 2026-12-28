@@ -60,7 +60,8 @@ export function ChallengeSubmissionPanel({ challenge, mySubmission, myEnrollment
     });
 
     const errors = form.errors as Record<string, string | undefined>;
-    const allowsRepository = challenge.submission_format === 'repository' || challenge.submission_format === 'both';
+    const allowsRepository = !challenge.blind_review && (challenge.submission_format === 'repository' || challenge.submission_format === 'both');
+    const allowsDemoUrl = !challenge.blind_review;
     const allowsArchive = challenge.submission_format === 'archive' || challenge.submission_format === 'both';
     const requiresRepository = challenge.submission_format === 'repository';
     const requiresArchive = challenge.submission_format === 'archive';
@@ -392,20 +393,22 @@ export function ChallengeSubmissionPanel({ challenge, mySubmission, myEnrollment
                                 </div>
                             )}
 
-                            <div className="flex flex-col gap-1">
-                                <label htmlFor="submission-demo" className="text-xs font-extrabold uppercase">
-                                    Link de demonstração/Swagger <span className="font-semibold normal-case opacity-60">(opcional)</span>
-                                </label>
-                                <input
-                                    id="submission-demo"
-                                    type="url"
-                                    className="nb-input"
-                                    value={form.data.demo_url}
-                                    onChange={(e) => form.setData('demo_url', e.target.value)}
-                                    placeholder="https://..."
-                                />
-                                {errors.demo_url && <p className="text-xs font-bold text-rose-600">{errors.demo_url}</p>}
-                            </div>
+                            {allowsDemoUrl && (
+                                <div className="flex flex-col gap-1">
+                                    <label htmlFor="submission-demo" className="text-xs font-extrabold uppercase">
+                                        Link de demonstração/Swagger <span className="font-semibold normal-case opacity-60">(opcional)</span>
+                                    </label>
+                                    <input
+                                        id="submission-demo"
+                                        type="url"
+                                        className="nb-input"
+                                        value={form.data.demo_url}
+                                        onChange={(e) => form.setData('demo_url', e.target.value)}
+                                        placeholder="https://..."
+                                    />
+                                    {errors.demo_url && <p className="text-xs font-bold text-rose-600">{errors.demo_url}</p>}
+                                </div>
+                            )}
                         </div>
 
                         {allowsArchive && (

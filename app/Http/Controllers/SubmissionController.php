@@ -105,7 +105,7 @@ class SubmissionController extends Controller
                 'title' => $submission->title,
                 'repository_url' => $isBlind ? null : $submission->repository_url,
                 'tech_stack' => $submission->tech_stack,
-                'demo_url' => $submission->demo_url,
+                'demo_url' => $isBlind ? null : $submission->demo_url,
                 'archive' => $submission->hasArchive() ? [
                     'name' => $isBlind
                         ? sprintf('submissao-%d.zip', $submission->id)
@@ -158,6 +158,7 @@ class SubmissionController extends Controller
                     'status' => $submission->challenge->status->value,
                     'status_label' => $submission->challenge->status->label(),
                     'submission_format' => ($submission->challenge->submission_format ?? SubmissionFormat::BOTH)->value,
+                    'blind_review' => $submission->challenge->blind_review,
                 ],
             ],
             'returnAssignmentId' => $returnAssignmentId,
