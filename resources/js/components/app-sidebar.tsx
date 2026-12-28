@@ -4,7 +4,7 @@ import { RoleBadge } from '@/components/scorebench/status-badge';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { type NavItem, type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { ClipboardCheck, LayoutGrid, ShieldCheck, Trophy, Users } from 'lucide-react';
+import { ClipboardCheck, LayoutGrid, ShieldCheck, Trophy, UserRound, Users } from 'lucide-react';
 import AppLogo from './app-logo';
 
 export function AppSidebar() {
@@ -67,6 +67,19 @@ export function AppSidebar() {
 
             <SidebarFooter className="gap-2 border-t-2 border-black/15 px-3.5 py-3 group-data-[collapsible=icon]:px-2 dark:border-neutral-800">
                 <SidebarMenu>
+                    <SidebarMenuItem>
+                        <SidebarMenuButton
+                            asChild
+                            size="sm"
+                            tooltip="Meu perfil"
+                            className="text-xs font-semibold opacity-75 hover:opacity-100"
+                        >
+                            <Link href="/profile" prefetch>
+                                <UserRound className="size-4" />
+                                <span>Meu perfil</span>
+                            </Link>
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
                     <SidebarMenuItem>
                         <SidebarMenuButton
                             asChild
