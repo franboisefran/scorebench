@@ -7,12 +7,13 @@
 *Plataforma full-stack de gestão de desafios técnicos com homologação auditável, avaliação cega (Blind Review), motor de fórmulas determinístico e certificados PDF verificáveis*
 
 <p>
-  <a href="#sobre">✨ sobre</a> •
-  <a href="#capturas">📸 capturas</a> •
-  <a href="#funcionalidades">🗂️ funcionalidades</a> •
-  <a href="#stack">🔧 stack</a> •
-  <a href="#rodar">🚀 rodar localmente</a> •
-  <a href="#testes">🧪 testes</a>
+  <a href="#sobre">sobre</a> •
+  <a href="#capturas">capturas</a> •
+  <a href="#funcionalidades">funcionalidades</a> •
+  <a href="#seguranca">segurança</a> •
+  <a href="#stack">stack</a> •
+  <a href="#rodar">rodar localmente</a> •
+  <a href="#testes">testes</a>
 </p>
 
 <p>
@@ -36,7 +37,7 @@
 ---
 
 <a id="sobre"></a>
-## ✨ Sobre o projeto
+## 💻 Sobre o projeto
 
 O **ScoreBench** cobre o ciclo completo de desafios e provas técnicas — da publicação do edital e composição de banca até a homologação com recursos, distribuição cega entre avaliadores, cálculo determinístico de notas e emissão de certificados PDF com validação pública
 
@@ -64,14 +65,24 @@ A interface adota uma estética **neo-brutalista** (bordas marcadas, sombras dur
 <a id="funcionalidades"></a>
 ## 🗂️ Funcionalidades
 
-- **Usuários, papéis e convites (`ADMIN`, `EVALUATOR`, `CANDIDATE`):** controle de acesso centralizado em Laravel Policies, criação de contas com gerador de senha e checklist de requisitos, exclusão segura com travas de integridade, convites dedicados para banca e candidatos (com preview e revogação) e inscrição em um clique antes do envio;
+- **Usuários, perfis, avatares e convites (`ADMIN`, `EVALUATOR`, `CANDIDATE`):** controle de acesso centralizado em Laravel Policies, perfis configuráveis (bio, headline, habilidades, links e visibilidade pública/privada), upload de avatar servido via streaming autenticado com remoção automática do storage na exclusão de conta/usuário, convites dedicados para banca e candidatos (com preview e revogação) e inscrição em um clique antes do envio;
 - **Ciclo de vida e governança de desafios:** transições controladas entre `DRAFT`, `OPEN`, `EVALUATING` e `CLOSED`, critérios configuráveis, encerramento antecipado protegido, retenção via soft-delete e **retificações públicas de edital** com auto-diff e notificações por e-mail e in-app;
 - **Homologação, recursos e trilha de auditoria:** indeferimento em 3 níveis (com opção de recurso e reenvio dentro do prazo), trava de homologações aprovadas, reversão auditada e histórico completo em `homologation_events`;
-- **Avaliação cega (*Blind Review*):** ocultação automática da identidade do candidato para avaliadores, entrega restrita a pacote `.zip` com nome anonimizado (`submissao-{id}.zip`) e alertas preventivos contra vazamento de identidade;
-- **Motor de fórmulas dinâmicas (`FormulaEngine`):** parsing e cálculo seguro de expressões matemáticas customizáveis por critério (ex.: `(arquitetura * 0.5) + (testes * 0.35) + (doc * 0.15)`);
+- **Avaliação cega (*Blind Review*):** ocultação automática da identidade do candidato para avaliadores, entrega restrita a pacote `.zip` com nome anonimizado (`submissao-{id}.zip`), bloqueio e mascaramento de `repository_url`, `demo_url`, perfil e avatar do candidato durante avaliações ativas e alertas preventivos contra vazamento de identidade;
+- **Motor de fórmulas dinâmicas (`FormulaEngine`):** parsing e cálculo seguro (Shunting-yard / RPN, sem `eval`) de expressões matemáticas customizáveis por critério (ex.: `(arquitetura * 0.5) + (testes * 0.35) + (doc * 0.15)`), com limites de tamanho, tokens, profundidade de parênteses e proteção contra divisão por zero ou overflow;
 - **Alocação balanceada e ranking determinístico (`EvaluatorAllocator` & `RankingCalculator`):** distribuição automática de submissões homologadas entre a banca, alerta de divergência entre notas, desempates consistentes por ordem de critérios e exportação de **relatórios PDF**;
-- **Certificados PDF verificáveis (`DomPDF`):** geração em A4 paisagem diferenciando automaticamente **Premiação (1º Ouro, 2º Prata, 3º Bronze)** e **Participação**, com validação pública em `/certificates/verify` e `/certificates/{code}` via código assinado com HMAC-SHA256 (`SB-YYYY-XXXX-HASH`);
-- **Proteção e confiabilidade:** rate limiting dedicado nas rotas sensíveis (`submissions`, `pdf-exports`, `invitations`, `certificate-verify` e autenticação) e suíte automatizada de testes e lint em CI
+- **Certificados PDF verificáveis (`DomPDF`):** geração em A4 paisagem diferenciando automaticamente **Premiação (1º Ouro, 2º Prata, 3º Bronze)** e **Participação**, com validação pública em `/certificates/verify` e `/certificates/{code}` via código assinado com HMAC-SHA256 (`SB-YYYY-XXXX-HASH`).
+
+---
+
+<a id="seguranca"></a>
+## 🛡️ Segurança e hardening
+
+- **Proteção contra *mass assignment*:** atributos sensíveis (`role`, `email_verified_at`) fora de `$fillable`, atribuídos explicitamente em fluxos autorizados e seeders;
+- **Cabeçalhos de segurança e CSP:** `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy` e `Content-Security-Policy` ativa fora do ambiente local;
+- **Blindagem de arquivos e PDFs:** avatares e pacotes `.zip` armazenados em disco privado e entregues via rotas autorizadas com `nosniff`; `DomPDF` configurado com `isRemoteEnabled: false` e `isPhpEnabled: false`;
+- **Rate limiting e governança de rede:** limitadores dedicados em autenticação, configurações, submissões, convites, exportações PDF e verificação de certificados, além de suporte a `TRUSTED_PROXIES` configurável por ambiente;
+- **Auditoria contínua no CI:** execução automatizada de `composer audit` e `npm audit --omit=dev` no workflow de lint, junto à suíte Pest (200+ testes).
 
 ---
 
@@ -129,16 +140,21 @@ A interface adota uma estética **neo-brutalista** (bordas marcadas, sombras dur
 ---
 
 <a id="testes"></a>
-## 🧪 Testes e qualidade de código
+## 📊 Testes e qualidade de código
 
 ```bash
 # Testes de feature e unidade (Pest)
 docker compose exec app php artisan test
 
-# Formatação e lint (PHP + TypeScript/React)
+# Formatação, tipagem e lint (PHP + TypeScript/React)
 docker compose exec app ./vendor/bin/pint --test
+docker compose exec app npm run format:check
 docker compose exec app npx tsc --noEmit
 docker compose exec app npx eslint .
+
+# Auditoria de vulnerabilidades em dependências
+docker compose exec app composer audit
+docker compose exec app npm audit --omit=dev
 ```
 
 ---
@@ -146,7 +162,7 @@ docker compose exec app npx eslint .
 <a id="licenca"></a>
 ## 📄 Licença
 
-Distribuído sob a licença **MIT**. Consulte o arquivo [`LICENSE`](LICENSE) para mais informações.
+Distribuído sob a licença **MIT** - consulte o arquivo [`LICENSE`](LICENSE) para mais informações
 
 ---
 

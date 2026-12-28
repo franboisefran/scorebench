@@ -58,7 +58,7 @@ export default function Profile({ mustVerifyEmail, status, profileDetails }: Set
                     <form onSubmit={submit} className="space-y-5">
                         <div className="grid gap-1.5">
                             <Label htmlFor="name" className="text-xs font-extrabold uppercase">
-                                Nome completo
+                                Nome completo <span className="text-rose-600">*</span>
                             </Label>
 
                             <input
@@ -76,7 +76,7 @@ export default function Profile({ mustVerifyEmail, status, profileDetails }: Set
 
                         <div className="grid gap-1.5">
                             <Label htmlFor="email" className="text-xs font-extrabold uppercase">
-                                Endereço de e-mail
+                                Endereço de e-mail <span className="text-rose-600">*</span>
                             </Label>
 
                             <input
