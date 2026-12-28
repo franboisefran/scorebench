@@ -103,7 +103,7 @@ class SubmissionController extends Controller
             'submission' => [
                 'id' => $submission->id,
                 'title' => $submission->title,
-                'repository_url' => $submission->repository_url,
+                'repository_url' => $isBlind ? null : $submission->repository_url,
                 'tech_stack' => $submission->tech_stack,
                 'demo_url' => $submission->demo_url,
                 'archive' => $submission->hasArchive() ? [
