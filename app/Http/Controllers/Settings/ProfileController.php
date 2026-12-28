@@ -12,6 +12,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -109,9 +110,15 @@ class ProfileController extends Controller
             ]);
         }
 
+        $avatarPath = $user->profile()->value('avatar_path');
+
         Auth::logout();
 
         $user->delete();
+
+        if (is_string($avatarPath) && $avatarPath !== '') {
+            Storage::delete($avatarPath);
+        }
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();
