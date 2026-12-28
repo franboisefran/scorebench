@@ -358,3 +358,49 @@ it('rejects closure_document uploads on non-closing status transitions without l
 
     expect(Storage::disk('local')->allFiles('challenges/closures'))->toBeEmpty();
 });
+
+it('rejects invitation acceptance gracefully when challenge is soft-deleted', function (): void {
+    Mail::fake();
+
+    $admin = User::factory()->admin()->create();
+    $challenge = Challenge::factory()->open()->create(['created_by' => $admin->id]);
+    $plainToken = Str::random(48);
+
+    $invitation = app(InviteEvaluatorAction::class)->execute(
+        inviter: $admin,
+        challenge: $challenge,
+        email: 'Convidada@ScoreBench.Test',
+        name: 'Avaliadora Convidada',
+    );
+
+    $invitation->forceFill([
+        'token_hash' => hash('sha256', $plainToken),
+    ])->save();
+
+    $challenge->delete();
+
+    $this->post(route('invitations.accept', $plainToken), [
+        'name' => 'Avaliadora Convidada',
+        'password' => 'StrongPass1!',
+        'password_confirmation' => 'StrongPass1!',
+    ])->assertSessionHasErrors('invitation');
+});
+
+it('applies rate limiting headers to sensitive auth and account settings routes', function (): void {
+    $user = User::factory()->candidate()->create();
+
+    $this->post(route('password.email'), ['email' => 'nobody@scorebench.test'])
+        ->assertHeader('X-RateLimit-Limit', '6');
+
+    $this->actingAs($user)
+        ->put(route('password.update'), [
+            'current_password' => 'wrong-password',
+            'password' => 'NewStrongPass1!',
+            'password_confirmation' => 'NewStrongPass1!',
+        ])
+        ->assertHeader('X-RateLimit-Limit', '6');
+
+    $this->actingAs($user)
+        ->patch(route('profile.details.update'), ['headline' => 'Dev'])
+        ->assertHeader('X-RateLimit-Limit', '20');
+});

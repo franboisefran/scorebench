@@ -60,7 +60,7 @@ final readonly class AcceptEvaluatorInvitationAction
         ?string $name,
         ?string $password,
     ): array {
-        if ($invitation === null || ! $invitation->isPending()) {
+        if ($invitation === null || ! $invitation->isPending() || $invitation->challenge === null) {
             throw InvitationException::invalidOrExpired();
         }
 
@@ -87,7 +87,7 @@ final readonly class AcceptEvaluatorInvitationAction
 
             $user = new User([
                 'name' => $cleanName,
-                'email' => $invitation->email,
+                'email' => Str::lower($invitation->email),
                 'password' => $cleanPassword,
                 'role' => UserRole::EVALUATOR,
             ]);

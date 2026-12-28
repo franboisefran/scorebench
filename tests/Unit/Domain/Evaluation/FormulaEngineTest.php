@@ -108,3 +108,11 @@ it('throws when a variable value is missing during evaluation', function (): voi
     expect(fn () => $engine->evaluate('a + b', ['a' => 5]))
         ->toThrow(InvalidFormulaException::class, "Valor ausente para a variável 'b'");
 });
+
+it('rejects formulas whose evaluation overflows to infinity or nan', function (): void {
+    $engine = new FormulaEngine;
+    $overflowFormula = implode(' * ', array_fill(0, 20, '100000000000000000000'));
+
+    expect(fn () => $engine->evaluate($overflowFormula, []))
+        ->toThrow(InvalidFormulaException::class);
+});
