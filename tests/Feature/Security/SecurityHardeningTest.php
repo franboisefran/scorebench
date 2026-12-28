@@ -10,10 +10,12 @@ use App\Domain\Evaluation\Exceptions\InvalidFormulaException;
 use App\Domain\Evaluation\Exceptions\InvitationException;
 use App\Domain\Evaluation\Services\FormulaEngine;
 use App\Enums\ChallengeStatus;
+use App\Enums\SubmissionFormat;
 use App\Models\Challenge;
 use App\Models\EvaluationAssignment;
 use App\Models\Submission;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -305,4 +307,54 @@ it('rejects oversized certificate verification codes as invalid', function (): v
             ->component('certificates/verify')
             ->where('status', 'invalid')
             ->where('certificate', null));
+});
+
+it('prohibits repository_url on archive-only blind challenges and rejects non-zip extensions', function (): void {
+    Storage::fake('local');
+
+    $candidate = User::factory()->candidate()->create();
+    $challenge = Challenge::factory()->open()->create([
+        'blind_review' => true,
+        'submission_format' => SubmissionFormat::ARCHIVE,
+    ]);
+    $challenge->enrolledCandidates()->attach($candidate->id, ['enrolled_at' => now()]);
+
+    $this->actingAs($candidate)
+        ->post(route('challenges.submissions.store', $challenge), [
+            'title' => 'Entrega com repo indevido',
+            'repository_url' => 'https://github.com/candidato-identificavel/repo',
+            'archive' => UploadedFile::fake()->create('solucao.zip', 64, 'application/zip'),
+        ])
+        ->assertSessionHasErrors('repository_url');
+
+    $this->actingAs($candidate)
+        ->post(route('challenges.submissions.store', $challenge), [
+            'title' => 'Entrega disfarçada de zip',
+            'archive' => UploadedFile::fake()->create('payload.docx', 64, 'application/zip'),
+        ])
+        ->assertSessionHasErrors('archive');
+
+    expect(Submission::query()->where('challenge_id', $challenge->id)->exists())->toBeFalse();
+});
+
+it('rejects closure_document uploads on non-closing status transitions without leaving orphan files', function (): void {
+    Storage::fake('local');
+
+    $admin = User::factory()->admin()->create();
+    $evaluator = User::factory()->evaluator()->create();
+    $challenge = Challenge::factory()->create([
+        'created_by' => $admin->id,
+        'status' => ChallengeStatus::DRAFT,
+        'evaluators_per_submission' => 1,
+    ]);
+    $challenge->evaluators()->attach($evaluator->id);
+
+    $this->actingAs($admin)
+        ->patch(route('challenges.status.update', $challenge), [
+            'status' => ChallengeStatus::OPEN->value,
+            'closure_document' => UploadedFile::fake()->create('ata.pdf', 120, 'application/pdf'),
+        ])
+        ->assertSessionHasErrors('closure_document');
+
+    expect(Storage::disk('local')->allFiles('challenges/closures'))->toBeEmpty();
 });

@@ -27,7 +27,7 @@ class ChallengeStatusController extends Controller
         $closureDocumentOriginalName = null;
         $closureDocumentSize = null;
 
-        if ($request->hasFile('closure_document')) {
+        if ($targetStatus === ChallengeStatus::CLOSED && $request->hasFile('closure_document')) {
             $file = $request->file('closure_document');
             $closureDocumentPath = $file->store('challenges/closures');
             $closureDocumentOriginalName = $file->getClientOriginalName();

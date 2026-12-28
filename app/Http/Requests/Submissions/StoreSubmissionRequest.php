@@ -31,14 +31,14 @@ class StoreSubmissionRequest extends FormRequest
 
         $repositoryRules = match ($format) {
             SubmissionFormat::REPOSITORY => ['required', 'url:http,https', 'max:2048'],
-            SubmissionFormat::ARCHIVE => ['nullable', 'url:http,https', 'max:2048'],
+            SubmissionFormat::ARCHIVE => ['prohibited'],
             SubmissionFormat::BOTH => ['required_without:archive', 'nullable', 'url:http,https', 'max:2048'],
         };
 
         $archiveRules = match ($format) {
             SubmissionFormat::REPOSITORY => ['prohibited'],
-            SubmissionFormat::ARCHIVE => ['required', 'file', 'mimes:zip', 'max:20480'],
-            SubmissionFormat::BOTH => ['required_without:repository_url', 'nullable', 'file', 'mimes:zip', 'max:20480'],
+            SubmissionFormat::ARCHIVE => ['required', 'file', 'extensions:zip', 'mimes:zip', 'max:20480'],
+            SubmissionFormat::BOTH => ['required_without:repository_url', 'nullable', 'file', 'extensions:zip', 'mimes:zip', 'max:20480'],
         };
 
         return [
@@ -64,6 +64,8 @@ class StoreSubmissionRequest extends FormRequest
             'archive.mimes' => 'O arquivo anexado deve estar no formato .zip',
             'archive.max' => 'O arquivo .zip pode ter no máximo 20 MB',
             'archive.prohibited' => 'Este desafio aceita apenas entregas via repositório Git',
+            'repository_url.prohibited' => 'Este desafio aceita apenas entregas em arquivo .zip',
+            'archive.extensions' => 'O arquivo anexado deve possuir extensão .zip',
         ];
     }
 }

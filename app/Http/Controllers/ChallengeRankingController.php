@@ -54,7 +54,7 @@ class ChallengeRankingController extends Controller
                     'position' => $item->position,
                     'submission_id' => $item->submissionId,
                     'submission_title' => $submission?->title,
-                    'repository_url' => $submission?->repository_url,
+                    'repository_url' => $isBlind ? null : $submission?->repository_url,
                     'candidate_name' => $submission === null
                         ? null
                         : ($isBlind ? $submission->maskedCandidateLabel() : $submission->candidate?->name),

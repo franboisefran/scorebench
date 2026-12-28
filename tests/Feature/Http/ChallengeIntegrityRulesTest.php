@@ -295,7 +295,8 @@ it('masks candidate identity during blind review for evaluators and reveals afte
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('challenge.is_blind', true)
-            ->where('ranking.0.candidate_name', $masked));
+            ->where('ranking.0.candidate_name', $masked)
+            ->where('ranking.0.repository_url', null));
 
     // Admin sempre vê os dados reais
     $this->actingAs($admin)
@@ -334,5 +335,6 @@ it('masks candidate identity during blind review for evaluators and reveals afte
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('challenge.is_blind', false)
-            ->where('ranking.0.candidate_name', 'Identidade Secreta'));
+            ->where('ranking.0.candidate_name', 'Identidade Secreta')
+            ->where('ranking.0.repository_url', 'https://github.com/identidade-secreta/solucao'));
 });
