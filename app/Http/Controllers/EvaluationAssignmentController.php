@@ -8,8 +8,10 @@ use App\Actions\Evaluation\SubmitEvaluationAction;
 use App\Domain\Evaluation\Exceptions\EvaluationWorkflowException;
 use App\Domain\Evaluation\Exceptions\InvalidFormulaException;
 use App\Enums\AssignmentStatus;
+use App\Enums\ChallengeStatus;
 use App\Http\Requests\Evaluations\SubmitEvaluationRequest;
 use App\Models\EvaluationAssignment;
+use App\Support\PaginationPayload;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -24,55 +26,106 @@ class EvaluationAssignmentController extends Controller
         Gate::authorize('viewAny', EvaluationAssignment::class);
 
         $user = $request->user();
+        $search = mb_substr(trim((string) $request->query('search', '')), 0, 100);
+        $statusFilter = AssignmentStatus::tryFrom((string) $request->query('status', ''))?->value ?? 'all';
 
-        $query = EvaluationAssignment::query()
+        $baseScope = EvaluationAssignment::query();
+
+        if ($user->isEvaluator()) {
+            $baseScope->where('evaluator_id', $user->id);
+        }
+
+        $rawStatusCounts = (clone $baseScope)
+            ->selectRaw('status, COUNT(*) as aggregate')
+            ->groupBy('status')
+            ->pluck('aggregate', 'status');
+
+        $statusCounts = [
+            'all' => (int) $rawStatusCounts->sum(),
+            AssignmentStatus::PENDING->value => (int) ($rawStatusCounts[AssignmentStatus::PENDING->value] ?? 0),
+            AssignmentStatus::COMPLETED->value => (int) ($rawStatusCounts[AssignmentStatus::COMPLETED->value] ?? 0),
+        ];
+
+        $query = (clone $baseScope)
             ->with([
                 'challenge:id,title,slug,status,blind_review',
                 'submission:id,title,candidate_id,submitted_at',
                 'submission.candidate:id,name',
                 'evaluator:id,name',
-            ])
-            ->orderByRaw('CASE WHEN status = ? THEN 0 ELSE 1 END', [AssignmentStatus::PENDING->value])
-            ->latest('id');
+            ]);
 
-        if ($user->isEvaluator()) {
-            $query->where('evaluator_id', $user->id);
+        if ($statusFilter !== 'all') {
+            $query->where('status', $statusFilter);
         }
 
-        $assignments = $query->get()->map(static function (EvaluationAssignment $assignment) use ($user): array {
-            $isBlind = $assignment->challenge->isBlindFor($user);
+        if ($search !== '') {
+            $pattern = "%{$search}%";
 
-            return [
-                'id' => $assignment->id,
-                'status' => $assignment->status->value,
-                'status_label' => $assignment->status->label(),
-                'computed_score' => $assignment->computed_score,
-                'completed_at' => $assignment->completed_at?->toIso8601String(),
-                'is_blind' => $isBlind,
-                'challenge' => [
-                    'id' => $assignment->challenge->id,
-                    'title' => $assignment->challenge->title,
-                    'slug' => $assignment->challenge->slug,
-                    'status' => $assignment->challenge->status->value,
-                    'status_label' => $assignment->challenge->status->label(),
-                ],
-                'submission' => [
-                    'id' => $assignment->submission->id,
-                    'title' => $assignment->submission->title,
-                    'candidate_name' => $isBlind
-                        ? $assignment->submission->maskedCandidateLabel()
-                        : $assignment->submission->candidate->name,
-                    'submitted_at' => $assignment->submission->submitted_at->toIso8601String(),
-                ],
-                'evaluator' => [
-                    'id' => $assignment->evaluator->id,
-                    'name' => $assignment->evaluator->name,
-                ],
-            ];
-        });
+            $query->where(static function ($q) use ($pattern, $user): void {
+                $q->whereHas('challenge', static fn ($challengeQuery) => $challengeQuery->whereLike('title', $pattern, caseSensitive: false))
+                    ->orWhereHas('submission', static fn ($submissionQuery) => $submissionQuery->whereLike('title', $pattern, caseSensitive: false));
+
+                if ($user->isAdmin()) {
+                    $q->orWhereHas('evaluator', static fn ($evaluatorQuery) => $evaluatorQuery->whereLike('name', $pattern, caseSensitive: false))
+                        ->orWhereHas('submission.candidate', static fn ($candidateQuery) => $candidateQuery->whereLike('name', $pattern, caseSensitive: false));
+                } else {
+                    $q->orWhere(static function ($nonBlindQuery) use ($pattern): void {
+                        $nonBlindQuery
+                            ->whereHas('challenge', static fn ($challengeQuery) => $challengeQuery->where(static function ($visibilityQuery): void {
+                                $visibilityQuery
+                                    ->where('blind_review', false)
+                                    ->orWhere('status', ChallengeStatus::CLOSED->value);
+                            }))
+                            ->whereHas('submission.candidate', static fn ($candidateQuery) => $candidateQuery->whereLike('name', $pattern, caseSensitive: false));
+                    });
+                }
+            });
+        }
+
+        $paginator = $query
+            ->orderByRaw('CASE WHEN status = ? THEN 0 ELSE 1 END', [AssignmentStatus::PENDING->value])
+            ->latest('id')
+            ->paginate(12)
+            ->withQueryString()
+            ->through(static function (EvaluationAssignment $assignment) use ($user): array {
+                $isBlind = $assignment->challenge->isBlindFor($user);
+
+                return [
+                    'id' => $assignment->id,
+                    'status' => $assignment->status->value,
+                    'status_label' => $assignment->status->label(),
+                    'computed_score' => $assignment->computed_score,
+                    'completed_at' => $assignment->completed_at?->toIso8601String(),
+                    'is_blind' => $isBlind,
+                    'challenge' => [
+                        'id' => $assignment->challenge->id,
+                        'title' => $assignment->challenge->title,
+                        'slug' => $assignment->challenge->slug,
+                        'status' => $assignment->challenge->status->value,
+                        'status_label' => $assignment->challenge->status->label(),
+                    ],
+                    'submission' => [
+                        'id' => $assignment->submission->id,
+                        'title' => $assignment->submission->title,
+                        'candidate_name' => $isBlind
+                            ? $assignment->submission->maskedCandidateLabel()
+                            : $assignment->submission->candidate->name,
+                        'submitted_at' => $assignment->submission->submitted_at->toIso8601String(),
+                    ],
+                    'evaluator' => [
+                        'id' => $assignment->evaluator->id,
+                        'name' => $assignment->evaluator->name,
+                    ],
+                ];
+            });
 
         return Inertia::render('evaluations/index', [
-            'assignments' => $assignments,
+            'assignments' => PaginationPayload::from($paginator),
+            'statusCounts' => $statusCounts,
+            'filters' => [
+                'search' => $search,
+                'status' => $statusFilter,
+            ],
         ]);
     }
 

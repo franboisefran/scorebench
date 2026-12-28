@@ -6,14 +6,19 @@ import { UserDetailModal } from '@/components/scorebench/users/user-detail-modal
 import { UsersListSection } from '@/components/scorebench/users/users-list-section';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem, type SharedData } from '@/types';
-import { type UserRole } from '@/types/scorebench';
+import { type PaginatedResponse, type UserRole } from '@/types/scorebench';
 import { Head, router, usePage } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useCallback, useState } from 'react';
 
 interface UsersIndexProps {
-    users: ManagedUserItem[];
+    users: PaginatedResponse<ManagedUserItem>;
     roleOptions: RoleOption[];
+    roleCounts: Record<'all' | UserRole, number>;
+    filters: {
+        search: string;
+        role: 'all' | UserRole;
+    };
 }
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -23,7 +28,7 @@ const breadcrumbs: BreadcrumbItem[] = [
     },
 ];
 
-export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
+export default function UsersIndex({ users, roleOptions, roleCounts, filters }: UsersIndexProps) {
     const { auth, errors: pageErrors = {} } = usePage<SharedData & { errors?: Record<string, string> }>().props;
     const [updatingUserId, setUpdatingUserId] = useState<number | null>(null);
     const [deletingUserId, setDeletingUserId] = useState<number | null>(null);
@@ -31,7 +36,7 @@ export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
     const [createModalOpen, setCreateModalOpen] = useState(false);
     const [selectedUserId, setSelectedUserId] = useState<number | null>(null);
 
-    const selectedUser = selectedUserId !== null ? (users.find((u) => u.id === selectedUserId) ?? null) : null;
+    const selectedUser = selectedUserId !== null ? (users.data.find((u) => u.id === selectedUserId) ?? null) : null;
 
     const closeCreateModal = useCallback(() => setCreateModalOpen(false), []);
     const closeDetailModal = useCallback(() => setSelectedUserId(null), []);
@@ -67,13 +72,6 @@ export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
             onFinish: () => setDeletingUserId(null),
         });
     }
-
-    const roleCounts: Record<'all' | UserRole, number> = {
-        all: users.length,
-        evaluator: users.filter((u) => u.role === 'evaluator').length,
-        candidate: users.filter((u) => u.role === 'candidate').length,
-        admin: users.filter((u) => u.role === 'admin').length,
-    };
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -119,6 +117,7 @@ export default function UsersIndex({ users, roleOptions }: UsersIndexProps) {
                     users={users}
                     roleOptions={roleOptions}
                     roleCounts={roleCounts}
+                    filters={filters}
                     currentUserId={auth.user?.id}
                     updatingUserId={updatingUserId}
                     deletingUserId={deletingUserId}

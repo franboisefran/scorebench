@@ -25,7 +25,7 @@ it('lists users for admin and forbids non-admin users', function (): void {
         ->assertOk()
         ->assertInertia(fn (Assert $page): Assert => $page
             ->component('users/index')
-            ->has('users', 3)
+            ->has('users.data', 3)->where('users.meta.total', 3)
             ->has('roleOptions', 3));
 
     $this->actingAs($evaluator)
@@ -241,7 +241,7 @@ it('exposes avatar_url only for users with a profile avatar on users index', fun
         ->assertOk()
         ->assertInertia(fn (Assert $page): Assert => $page
             ->component('users/index')
-            ->where('users', function ($users) use ($withAvatar, $withoutAvatar, $expectedAvatarUrl): bool {
+            ->where('users.data', function ($users) use ($withAvatar, $withoutAvatar, $expectedAvatarUrl): bool {
                 $byId = collect($users)->keyBy('id');
 
                 return $byId->get($withAvatar->id)['avatar_url'] === $expectedAvatarUrl
