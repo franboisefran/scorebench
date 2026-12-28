@@ -211,12 +211,7 @@ export default function UserProfileShow({
 
             {adminData && <AdminProfileSection data={adminData} />}
             {evaluatorData && <EvaluatorProfileSection data={evaluatorData} />}
-            {candidateData && (
-                <CandidateProfileSection
-                    data={candidateData}
-                    hiddenBlindSubmissionsCount={viewer.hidden_blind_submissions_count}
-                />
-            )}
+            {candidateData && <CandidateProfileSection data={candidateData} />}
         </div>
     );
 

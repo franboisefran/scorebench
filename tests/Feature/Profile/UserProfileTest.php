@@ -367,7 +367,7 @@ test('avatar route enforces authorization, cache headers, and mime whitelist', f
     $this->get(route('user-profile.avatar', $admin))->assertNotFound();
 });
 
-test('blind review hides open blind submissions and enrollments from evaluators but not from owner or admin', function (): void {
+test('active blind review blocks evaluator profile access while preserving full stats for owner and admin', function (): void {
     $admin = User::factory()->create(['role' => UserRole::ADMIN]);
     $evaluator = User::factory()->create(['role' => UserRole::EVALUATOR]);
     $candidate = User::factory()->create(['role' => UserRole::CANDIDATE]);
@@ -390,50 +390,26 @@ test('blind review hides open blind submissions and enrollments from evaluators 
 
     foreach ([$openBlind, $closedBlind, $openPublic] as $challenge) {
         $candidate->enrolledChallenges()->attach($challenge->id, ['enrolled_at' => now()]);
+        Submission::factory()->create([
+            'challenge_id' => $challenge->id,
+            'candidate_id' => $candidate->id,
+            'homologation_status' => HomologationStatus::APPROVED,
+        ]);
     }
-
-    $openBlindSubmission = Submission::factory()->create([
-        'challenge_id' => $openBlind->id,
-        'candidate_id' => $candidate->id,
-        'homologation_status' => HomologationStatus::APPROVED,
-    ]);
-    Submission::factory()->create([
-        'challenge_id' => $closedBlind->id,
-        'candidate_id' => $candidate->id,
-        'homologation_status' => HomologationStatus::APPROVED,
-    ]);
-    Submission::factory()->create([
-        'challenge_id' => $openPublic->id,
-        'candidate_id' => $candidate->id,
-        'homologation_status' => HomologationStatus::APPROVED,
-    ]);
 
     $this->actingAs($evaluator)
         ->get(route('user-profile.show', $candidate))
-        ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page
-            ->where('viewer.hidden_blind_submissions_count', 1)
-            ->where('candidate_data.stats.enrolled_challenges_count', 2)
-            ->where('candidate_data.stats.submissions_count', 2)
-            ->where('candidate_data.stats.approved_submissions_count', 2)
-            ->where(
-                'candidate_data.submissions',
-                fn ($submissions): bool => ! collect($submissions)->pluck('id')->contains($openBlindSubmission->id),
-            )
-            ->where(
-                'candidate_data.enrolled_challenges',
-                fn ($challenges): bool => ! collect($challenges)->pluck('id')->contains($openBlind->id),
-            )
-        );
+        ->assertNotFound();
 
     foreach ([$candidate, $admin] as $privilegedViewer) {
         $this->actingAs($privilegedViewer)
             ->get(route('user-profile.show', $candidate))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('viewer.hidden_blind_submissions_count', 0)
+                ->missing('viewer.hidden_blind_submissions_count')
                 ->where('candidate_data.stats.enrolled_challenges_count', 3)
                 ->where('candidate_data.stats.submissions_count', 3)
+                ->where('candidate_data.stats.approved_submissions_count', 3)
             );
     }
 });
@@ -520,4 +496,132 @@ test('inertia shared auth user exposes avatar_url when profile has an avatar', f
         ->assertInertia(fn (Assert $page) => $page
             ->where('auth.user.avatar_url', null)
         );
+});
+
+test('evaluator receives 404 for candidate profile and avatar while candidate has a submission in an active blind challenge', function (): void {
+    Storage::fake();
+
+    $avatarPath = 'profiles/avatars/blind-candidate.png';
+    Storage::put($avatarPath, 'fake-png-content');
+
+    $admin = User::factory()->create(['role' => UserRole::ADMIN]);
+    $evaluator = User::factory()->create(['role' => UserRole::EVALUATOR]);
+    $candidate = User::factory()->create(['role' => UserRole::CANDIDATE]);
+
+    UserProfile::query()->create([
+        'user_id' => $candidate->id,
+        'avatar_path' => $avatarPath,
+        'avatar_mime' => 'image/png',
+        'github_url' => 'https://github.com/blind-candidate',
+    ]);
+
+    $blindChallenge = Challenge::factory()->evaluating()->create([
+        'blind_review' => true,
+    ]);
+
+    Submission::factory()->create([
+        'challenge_id' => $blindChallenge->id,
+        'candidate_id' => $candidate->id,
+    ]);
+
+    $this->actingAs($evaluator)
+        ->get(route('user-profile.show', $candidate))
+        ->assertNotFound();
+
+    $this->actingAs($evaluator)
+        ->get(route('user-profile.avatar', $candidate))
+        ->assertNotFound();
+
+    // Admin e o próprio candidato continuam com acesso normal e sem cache compartilhado
+    $this->actingAs($admin)
+        ->get(route('user-profile.show', $candidate))
+        ->assertOk();
+
+    $avatarResponse = $this->actingAs($admin)
+        ->get(route('user-profile.avatar', $candidate))
+        ->assertOk();
+
+    expect((string) $avatarResponse->headers->get('Cache-Control'))
+        ->toContain('private')
+        ->toContain('no-store');
+
+    $this->actingAs($candidate)
+        ->get(route('user-profile.show', $candidate))
+        ->assertOk();
+});
+
+test('evaluator receives 404 for candidate profile and avatar when candidate is enrolled in an active blind challenge even before submitting', function (): void {
+    Storage::fake();
+
+    $avatarPath = 'profiles/avatars/enrolled-blind-candidate.png';
+    Storage::put($avatarPath, 'fake-png-content');
+
+    $evaluator = User::factory()->create(['role' => UserRole::EVALUATOR]);
+    $candidate = User::factory()->create(['role' => UserRole::CANDIDATE]);
+
+    UserProfile::query()->create([
+        'user_id' => $candidate->id,
+        'avatar_path' => $avatarPath,
+        'avatar_mime' => 'image/png',
+    ]);
+
+    $blindChallenge = Challenge::factory()->open()->create([
+        'blind_review' => true,
+    ]);
+    $blindChallenge->enrolledCandidates()->attach($candidate->id, ['enrolled_at' => now()]);
+
+    $this->actingAs($evaluator)
+        ->get(route('user-profile.show', $candidate))
+        ->assertNotFound();
+
+    $this->actingAs($evaluator)
+        ->get(route('user-profile.avatar', $candidate))
+        ->assertNotFound();
+});
+
+test('evaluator can view candidate profile and avatar when blind challenges are closed, soft-deleted, or non-blind', function (): void {
+    Storage::fake();
+
+    $avatarPath = 'profiles/avatars/visible-candidate.png';
+    Storage::put($avatarPath, 'fake-png-content');
+
+    $evaluator = User::factory()->create(['role' => UserRole::EVALUATOR]);
+    $candidate = User::factory()->create(['role' => UserRole::CANDIDATE]);
+
+    UserProfile::query()->create([
+        'user_id' => $candidate->id,
+        'avatar_path' => $avatarPath,
+        'avatar_mime' => 'image/png',
+    ]);
+
+    $closedBlindChallenge = Challenge::factory()->closed()->create([
+        'blind_review' => true,
+    ]);
+    $closedBlindChallenge->enrolledCandidates()->attach($candidate->id, ['enrolled_at' => now()]);
+    Submission::factory()->create([
+        'challenge_id' => $closedBlindChallenge->id,
+        'candidate_id' => $candidate->id,
+    ]);
+
+    $softDeletedBlindChallenge = Challenge::factory()->evaluating()->create([
+        'blind_review' => true,
+    ]);
+    Submission::factory()->create([
+        'challenge_id' => $softDeletedBlindChallenge->id,
+        'candidate_id' => $candidate->id,
+    ]);
+    $softDeletedBlindChallenge->delete();
+
+    $openNonBlindChallenge = Challenge::factory()->open()->create([
+        'blind_review' => false,
+    ]);
+    $openNonBlindChallenge->enrolledCandidates()->attach($candidate->id, ['enrolled_at' => now()]);
+
+    $this->actingAs($evaluator)
+        ->get(route('user-profile.show', $candidate))
+        ->assertOk();
+
+    $this->actingAs($evaluator)
+        ->get(route('user-profile.avatar', $candidate))
+        ->assertOk();
 });

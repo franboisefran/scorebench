@@ -56,7 +56,7 @@ class UserProfileController extends Controller
 
         $cacheControl = $user->hasPublicProfile()
             ? 'public, max-age=3600'
-            : 'private, max-age=300';
+            : 'private, no-store';
 
         return Storage::response(
             $profile->avatar_path,

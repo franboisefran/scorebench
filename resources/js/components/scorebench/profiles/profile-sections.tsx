@@ -1,6 +1,6 @@
 import { type AdminProfileData, type CandidateProfileData, type ChallengeSummary, type EvaluatorProfileData } from '@/types/profile';
 import { Link } from '@inertiajs/react';
-import { ArrowUpRight, Calendar, CheckCircle2, Clock, EyeOff, FileCode2, Trophy } from 'lucide-react';
+import { ArrowUpRight, Calendar, CheckCircle2, Clock, FileCode2, Trophy } from 'lucide-react';
 
 const CHALLENGE_STATUS_STYLES: Record<string, string> = {
     draft: 'bg-sky-200 text-neutral-950',
@@ -150,24 +150,18 @@ export function EvaluatorProfileSection({ data }: { data: EvaluatorProfileData }
     );
 }
 
-export function CandidateProfileSection({
-    data,
-    hiddenBlindSubmissionsCount,
-}: {
-    data: CandidateProfileData;
-    hiddenBlindSubmissionsCount: number;
-}) {
+export function CandidateProfileSection({ data }: { data: CandidateProfileData }) {
     return (
         <section className="space-y-5">
-            {hiddenBlindSubmissionsCount > 0 && (
-                <div className="nb-card-muted flex items-start gap-3 bg-amber-100 p-4 text-xs font-bold text-neutral-950">
-                    <EyeOff className="mt-0.5 size-4 shrink-0" />
-                    <p>
-                        {hiddenBlindSubmissionsCount} submissão(ões) em desafio(s) com <strong>avaliação cega</strong> em andamento está(ão)
-                        oculta(s) nesta visualização para preservar a imparcialidade da banca
-                    </p>
-                </div>
-            )}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <StatCard label="Inscrições" value={data.stats.enrolled_challenges_count} />
+                <StatCard label="Submissões enviadas" value={data.stats.submissions_count} />
+                <StatCard
+                    label="Entregas homologadas"
+                    value={data.stats.approved_submissions_count}
+                    tone="bg-emerald-100 text-neutral-950"
+                />
+            </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <StatCard label="Inscrições" value={data.stats.enrolled_challenges_count} />

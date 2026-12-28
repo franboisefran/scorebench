@@ -67,7 +67,6 @@ class UserProfileShowQuery
                 'is_owner' => $isOwner,
                 'can_edit' => $isOwner,
                 'can_manage_users' => $isAdminViewer,
-                'hidden_blind_submissions_count' => 0,
             ],
             'admin_data' => null,
             'evaluator_data' => null,
@@ -80,10 +79,7 @@ class UserProfileShowQuery
             $payload['evaluator_data'] = $this->buildEvaluatorData($target, $canSeePrivate);
         } else {
             $hideBlind = $viewer !== null && $viewer->isEvaluator();
-            $candidateResult = $this->buildCandidateData($target, $canSeePrivate, $hideBlind);
-
-            $payload['candidate_data'] = $candidateResult['data'];
-            $payload['viewer']['hidden_blind_submissions_count'] = $candidateResult['hidden_blind_submissions_count'];
+            $payload['candidate_data'] = $this->buildCandidateData($target, $canSeePrivate, $hideBlind);
         }
 
         return $payload;
@@ -161,7 +157,7 @@ class UserProfileShowQuery
     }
 
     /**
-     * @return array{data: array<string, mixed>, hidden_blind_submissions_count: int}
+     * @return array<string, mixed>
      */
     private function buildCandidateData(User $target, bool $canSeePrivate, bool $hideBlind): array
     {
@@ -190,16 +186,6 @@ class UserProfileShowQuery
                     ->where('challenges.blind_review', false)
                     ->orWhere('challenges.status', ChallengeStatus::CLOSED->value);
             });
-
-        $hiddenBlindSubmissionsCount = $hideBlind
-            ? $target->submissions()
-                ->whereHas('challenge', static function (Builder $query): void {
-                    $query
-                        ->where('blind_review', true)
-                        ->where('status', '!=', ChallengeStatus::CLOSED->value);
-                })
-                ->count()
-            : 0;
 
         $submissions = (clone $visibleSubmissionsQuery)
             ->with('challenge')
@@ -246,18 +232,15 @@ class UserProfileShowQuery
             ->all();
 
         return [
-            'data' => [
-                'stats' => [
-                    'enrolled_challenges_count' => (clone $visibleEnrollmentsQuery)->count(),
-                    'submissions_count' => (clone $visibleSubmissionsQuery)->count(),
-                    'approved_submissions_count' => (clone $visibleSubmissionsQuery)
-                        ->where('homologation_status', HomologationStatus::APPROVED->value)
-                        ->count(),
-                ],
-                'submissions' => $submissions,
-                'enrolled_challenges' => $enrolledChallenges,
+            'stats' => [
+                'enrolled_challenges_count' => (clone $visibleEnrollmentsQuery)->count(),
+                'submissions_count' => (clone $visibleSubmissionsQuery)->count(),
+                'approved_submissions_count' => (clone $visibleSubmissionsQuery)
+                    ->where('homologation_status', HomologationStatus::APPROVED->value)
+                    ->count(),
             ],
-            'hidden_blind_submissions_count' => $hiddenBlindSubmissionsCount,
+            'submissions' => $submissions,
+            'enrolled_challenges' => $enrolledChallenges,
         ];
     }
 

@@ -102,7 +102,6 @@ export interface UserProfileShowProps {
         is_owner: boolean;
         can_edit: boolean;
         can_manage_users: boolean;
-        hidden_blind_submissions_count: number;
     };
     admin_data: AdminProfileData | null;
     evaluator_data: EvaluatorProfileData | null;
