@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Enums\UserRole;
 use App\Models\EvaluatorInvitation;
 use App\Models\User;
+use App\Support\PaginationPayload;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -24,18 +25,48 @@ class UserManagementController extends Controller
         abort_unless($request->user()?->isAdmin(), 403);
 
         $currentUserId = $request->user()->id;
+        $search = mb_substr(trim((string) $request->query('search', '')), 0, 100);
+        $roleFilter = UserRole::tryFrom((string) $request->query('role', ''))?->value ?? 'all';
 
-        $users = User::query()
+        $rawRoleCounts = User::query()
+            ->selectRaw('role, COUNT(*) as aggregate')
+            ->groupBy('role')
+            ->pluck('aggregate', 'role');
+
+        $roleCounts = [
+            'all' => (int) $rawRoleCounts->sum(),
+            UserRole::EVALUATOR->value => (int) ($rawRoleCounts[UserRole::EVALUATOR->value] ?? 0),
+            UserRole::CANDIDATE->value => (int) ($rawRoleCounts[UserRole::CANDIDATE->value] ?? 0),
+            UserRole::ADMIN->value => (int) ($rawRoleCounts[UserRole::ADMIN->value] ?? 0),
+        ];
+
+        $query = User::query()
             ->with('profile:id,user_id,avatar_path,updated_at')
             ->withCount([
                 'createdChallenges',
                 'assignedChallenges',
                 'submissions',
                 'evaluationAssignments',
-            ])
+            ]);
+
+        if ($roleFilter !== 'all') {
+            $query->where('role', $roleFilter);
+        }
+
+        if ($search !== '') {
+            $pattern = "%{$search}%";
+            $query->where(static function ($q) use ($pattern): void {
+                $q->whereLike('name', $pattern, caseSensitive: false)
+                    ->orWhereLike('email', $pattern, caseSensitive: false);
+            });
+        }
+
+        $paginator = $query
             ->orderBy('name')
-            ->get()
-            ->map(function (User $user) use ($currentUserId): array {
+            ->orderBy('id')
+            ->paginate(10)
+            ->withQueryString()
+            ->through(function (User $user) use ($currentUserId): array {
                 $deleteBlockedReason = $this->deleteBlockedReason($user, $currentUserId);
                 $avatarUrl = $user->profile?->hasAvatar()
                     ? route('user-profile.avatar', [
@@ -74,8 +105,13 @@ class UserManagementController extends Controller
         );
 
         return Inertia::render('users/index', [
-            'users' => $users,
+            'users' => PaginationPayload::from($paginator),
             'roleOptions' => $roleOptions,
+            'roleCounts' => $roleCounts,
+            'filters' => [
+                'search' => $search,
+                'role' => $roleFilter,
+            ],
         ]);
     }
 

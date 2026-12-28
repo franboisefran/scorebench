@@ -137,8 +137,8 @@ it('lets assigned evaluators list, inspect and submit evaluations while blocking
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('evaluations/index')
-            ->has('assignments', 1)
-            ->where('assignments.0.id', $assignment->id));
+            ->has('assignments.data', 1)
+            ->where('assignments.data.0.id', $assignment->id));
 
     $this->actingAs($otherEvaluator)
         ->get(route('evaluations.show', $assignment))

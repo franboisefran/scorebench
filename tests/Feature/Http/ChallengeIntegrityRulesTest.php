@@ -268,8 +268,8 @@ it('masks candidate identity during blind review for evaluators and reveals afte
         ->get(route('evaluations.index'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->where('assignments.0.is_blind', true)
-            ->where('assignments.0.submission.candidate_name', $masked));
+            ->where('assignments.data.0.is_blind', true)
+            ->where('assignments.data.0.submission.candidate_name', $masked));
 
     $this->actingAs($evaluator)
         ->get(route('evaluations.show', $assignment))

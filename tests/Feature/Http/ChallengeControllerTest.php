@@ -26,7 +26,8 @@ it('lists challenges according to user role', function (): void {
         ->assertInertia(fn (Assert $page) => $page
             ->component('challenges/index')
             ->where('canCreate', true)
-            ->has('challenges', 3));
+            ->has('challenges.data', 3)
+            ->where('challenges.meta.total', 3));
 
     $this->actingAs($assignedEvaluator)
         ->get(route('challenges.index'))
@@ -34,8 +35,8 @@ it('lists challenges according to user role', function (): void {
         ->assertInertia(fn (Assert $page) => $page
             ->component('challenges/index')
             ->where('canCreate', false)
-            ->has('challenges', 1)
-            ->where('challenges.0.id', $assignedOpen->id));
+            ->has('challenges.data', 1)
+            ->where('challenges.data.0.id', $assignedOpen->id));
 
     $this->actingAs($candidate)
         ->get(route('challenges.index'))
@@ -43,7 +44,8 @@ it('lists challenges according to user role', function (): void {
         ->assertInertia(fn (Assert $page) => $page
             ->component('challenges/index')
             ->where('canCreate', false)
-            ->has('challenges', 2));
+            ->has('challenges.data', 2)
+            ->where('challenges.meta.total', 2));
 });
 
 it('allows admin to create a draft challenge with validated formula, criteria, and evaluator invitations', function (): void {

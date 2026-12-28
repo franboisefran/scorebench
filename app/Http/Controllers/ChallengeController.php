@@ -39,7 +39,10 @@ class ChallengeController extends Controller
     {
         Gate::authorize('viewAny', Challenge::class);
 
-        return Inertia::render('challenges/index', $query->forUser($request->user()));
+        return Inertia::render('challenges/index', $query->forUser(
+            $request->user(),
+            $request->only(['search', 'status', 'blind']),
+        ));
     }
 
     public function create(): Response

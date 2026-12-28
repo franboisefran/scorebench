@@ -6,7 +6,7 @@ import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { type UserProfileShowProps } from '@/types/profile';
 import { Head, Link, usePage } from '@inertiajs/react';
-import { Briefcase, Calendar, CheckCircle2, Code2, Globe, Lock, Mail, MapPin, Pencil, Sparkles, Users } from 'lucide-react';
+import { ArrowLeft, Briefcase, Calendar, CheckCircle2, Code2, Globe, Lock, Mail, MapPin, Pencil, Sparkles, Users } from 'lucide-react';
 
 function isSafeHttpUrl(value: string | null): value is string {
     return value !== null && /^https?:\/\//i.test(value);
@@ -40,9 +40,19 @@ export default function UserProfileShow({
     const { auth } = usePage<{ auth: { user: SharedData['auth']['user'] | null } }>().props;
     const isAuthenticated = auth.user !== null;
 
+    const showBackToUsers = auth.user?.role === 'admin' && !viewer.is_owner;
+
     const memberSinceLabel = formatMemberSince(user.member_since);
 
     const breadcrumbs: BreadcrumbItem[] = [
+        ...(showBackToUsers
+            ? [
+                  {
+                      title: 'Usuários',
+                      href: '/users#contas-cadastradas',
+                  },
+              ]
+            : []),
         {
             title: viewer.is_owner ? 'Meu perfil' : user.name,
             href: viewer.is_owner ? '/profile' : `/profiles/${user.id}`,
@@ -57,6 +67,15 @@ export default function UserProfileShow({
 
     const content = (
         <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 sm:p-6">
+            {showBackToUsers && (
+                <div>
+                    <Link href="/users#contas-cadastradas" className="nb-btn nb-btn-secondary inline-flex px-3 py-1.5 text-xs">
+                        <ArrowLeft className="size-3.5" />
+                        Voltar para contas cadastradas
+                    </Link>
+                </div>
+            )}
+
             <section className="nb-card overflow-hidden p-0">
                 <div className="nb-topbar bg-[#fbf8f2] dark:bg-neutral-900">
                     <span className="font-mono text-[11px] font-black tracking-widest uppercase">
