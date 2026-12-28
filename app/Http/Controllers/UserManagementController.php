@@ -93,9 +93,9 @@ class UserManagementController extends Controller
         $user = new User([
             'name' => $validated['name'],
             'email' => $validated['email'],
-            'role' => $validated['role'],
             'password' => $validated['password'],
         ]);
+        $user->role = UserRole::from($validated['role']);
         $user->email_verified_at = now();
         $user->save();
 
@@ -116,9 +116,8 @@ class UserManagementController extends Controller
             'role' => ['required', Rule::enum(UserRole::class)],
         ]);
 
-        $user->update([
-            'role' => $validated['role'],
-        ]);
+        $user->role = UserRole::from($validated['role']);
+        $user->save();
 
         return back();
     }

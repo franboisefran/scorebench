@@ -11,6 +11,7 @@ use App\Domain\Evaluation\Exceptions\InvitationException;
 use App\Domain\Evaluation\Services\FormulaEngine;
 use App\Enums\ChallengeStatus;
 use App\Enums\SubmissionFormat;
+use App\Enums\UserRole;
 use App\Models\Challenge;
 use App\Models\EvaluationAssignment;
 use App\Models\Submission;
@@ -403,4 +404,34 @@ it('applies rate limiting headers to sensitive auth and account settings routes'
     $this->actingAs($user)
         ->patch(route('profile.details.update'), ['headline' => 'Dev'])
         ->assertHeader('X-RateLimit-Limit', '20');
+});
+
+it('prevents mass assignment of user role', function (): void {
+    $user = new User([
+        'name' => 'Tentativa Mass Assignment',
+        'email' => 'mass@scorebench.test',
+        'password' => 'StrongPass1!',
+        'role' => UserRole::ADMIN,
+    ]);
+
+    expect($user->role)->toBeNull();
+});
+
+it('prohibits demo_url on blind review challenges', function (): void {
+    Storage::fake('local');
+
+    $candidate = User::factory()->candidate()->create();
+    $challenge = Challenge::factory()->open()->create([
+        'blind_review' => true,
+        'submission_format' => SubmissionFormat::ARCHIVE,
+    ]);
+    $challenge->enrolledCandidates()->attach($candidate->id, ['enrolled_at' => now()]);
+
+    $this->actingAs($candidate)
+        ->post(route('challenges.submissions.store', $challenge), [
+            'title' => 'Entrega com demo identificável',
+            'demo_url' => 'https://joao-silva.vercel.app',
+            'archive' => UploadedFile::fake()->create('solucao.zip', 64, 'application/zip'),
+        ])
+        ->assertSessionHasErrors('demo_url');
 });

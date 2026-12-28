@@ -89,8 +89,8 @@ final readonly class AcceptEvaluatorInvitationAction
                 'name' => $cleanName,
                 'email' => Str::lower($invitation->email),
                 'password' => $cleanPassword,
-                'role' => UserRole::EVALUATOR,
             ]);
+            $user->role = UserRole::EVALUATOR;
             $user->email_verified_at = now();
             $user->save();
 

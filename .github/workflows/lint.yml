@@ -44,3 +44,9 @@ jobs:
 
       - name: Lint Frontend (ESLint)
         run: npx eslint .
+
+      - name: Security Audit (PHP)
+        run: composer audit
+
+      - name: Security Audit (NPM)
+        run: npm audit --omit=dev
