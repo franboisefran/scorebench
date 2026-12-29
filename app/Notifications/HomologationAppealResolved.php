@@ -6,6 +6,8 @@ namespace App\Notifications;
 
 use App\Enums\HomologationAppealStatus;
 use App\Models\Submission;
+use App\Models\User;
+use App\Support\NotificationPreferences;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -35,6 +37,10 @@ class HomologationAppealResolved extends Notification implements ShouldQueue
      */
     public function via(object $notifiable): array
     {
+        if ($notifiable instanceof User && ! $notifiable->wantsEmailFor(NotificationPreferences::CATEGORY_HOMOLOGATION)) {
+            return ['database'];
+        }
+
         return ['database', 'mail'];
     }
 

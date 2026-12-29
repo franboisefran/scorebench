@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Settings\NotificationPreferencesController;
 use App\Http\Controllers\Settings\PasswordController;
 use App\Http\Controllers\Settings\ProfileController;
 use Illuminate\Support\Facades\Route;
@@ -25,4 +26,9 @@ Route::middleware('auth')->group(function () {
     Route::get('settings/appearance', function () {
         return Inertia::render('settings/appearance');
     })->name('appearance');
+
+    Route::get('settings/notifications', [NotificationPreferencesController::class, 'edit'])
+        ->name('notifications.preferences.edit');
+    Route::patch('settings/notifications', [NotificationPreferencesController::class, 'update'])
+        ->name('notifications.preferences.update');
 });

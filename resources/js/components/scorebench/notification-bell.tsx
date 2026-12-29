@@ -1,28 +1,10 @@
+import { getNotificationVisual } from '@/components/scorebench/notification-icon';
 import { formatDateTime } from '@/lib/scorebench';
 import { type SharedData } from '@/types';
 import { type UserNotificationItem, type UserNotificationsPayload } from '@/types/scorebench';
-import { router, usePage } from '@inertiajs/react';
-import { Bell, CheckCheck, CheckCircle2, ClipboardCheck, Megaphone, Trophy, XCircle } from 'lucide-react';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
-
-function renderNotificationIcon(type: string): { icon: ReactNode; unreadBg: string } {
-    switch (type) {
-        case 'homologation_approved':
-        case 'appeal_granted':
-            return { icon: <CheckCircle2 className="size-3.5" />, unreadBg: 'bg-emerald-300 text-neutral-950' };
-        case 'homologation_rejected':
-        case 'appeal_denied':
-            return { icon: <XCircle className="size-3.5" />, unreadBg: 'bg-rose-300 text-neutral-950' };
-        case 'evaluation_allocated':
-            return { icon: <ClipboardCheck className="size-3.5" />, unreadBg: 'bg-sky-300 text-neutral-950' };
-        case 'challenge_closed':
-            return { icon: <Trophy className="size-3.5" />, unreadBg: 'bg-yellow-300 text-neutral-950' };
-        case 'challenge_amendment':
-            return { icon: <Megaphone className="size-3.5" />, unreadBg: 'bg-amber-300 text-neutral-950' };
-        default:
-            return { icon: <Bell className="size-3.5" />, unreadBg: 'bg-amber-300 text-neutral-950' };
-    }
-}
+import { Link, router, usePage } from '@inertiajs/react';
+import { Bell, CheckCheck, SlidersHorizontal } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 
 export function NotificationBell() {
     const { notifications } = usePage<SharedData & { notifications?: UserNotificationsPayload | null }>().props;
@@ -130,7 +112,7 @@ export function NotificationBell() {
                         <ul className="max-h-96 divide-y divide-black/15 overflow-y-auto dark:divide-white/15">
                             {items.map((item) => {
                                 const isUnread = !item.read_at;
-                                const visual = renderNotificationIcon(item.type);
+                                const visual = getNotificationVisual(item.type);
 
                                 return (
                                     <li key={item.id}>
@@ -162,6 +144,24 @@ export function NotificationBell() {
                             })}
                         </ul>
                     )}
+
+                    <div className="flex items-center justify-between gap-2 border-t-2 border-black bg-[#fbf8f2] px-4 py-2 dark:border-neutral-700 dark:bg-neutral-900">
+                        <Link
+                            href="/notifications"
+                            onClick={() => setOpen(false)}
+                            className="text-xs font-black underline opacity-85 hover:opacity-100"
+                        >
+                            Ver central completa
+                        </Link>
+                        <Link
+                            href="/settings/notifications"
+                            onClick={() => setOpen(false)}
+                            className="inline-flex items-center gap-1 text-[11px] font-bold opacity-75 hover:opacity-100"
+                        >
+                            <SlidersHorizontal className="size-3" />
+                            Preferências
+                        </Link>
+                    </div>
                 </div>
             )}
         </div>

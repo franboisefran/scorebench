@@ -6,6 +6,8 @@ namespace App\Notifications;
 
 use App\Models\Challenge;
 use App\Models\ChallengeAmendment;
+use App\Models\User;
+use App\Support\NotificationPreferences;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -36,6 +38,10 @@ class ChallengeAmendmentPublished extends Notification implements ShouldQueue
      */
     public function via(object $notifiable): array
     {
+        if ($notifiable instanceof User && ! $notifiable->wantsEmailFor(NotificationPreferences::CATEGORY_AMENDMENTS)) {
+            return ['database'];
+        }
+
         return ['database', 'mail'];
     }
 

@@ -379,3 +379,31 @@ export interface PaginatedResponse<T> {
     data: T[];
     meta: PaginationMeta;
 }
+
+export interface NotificationCategoryOption {
+    key: string;
+    label: string;
+    description?: string;
+    email_enabled?: boolean;
+}
+
+export interface PendingQueueJobItem {
+    id: number;
+    queue: string;
+    job_name: string;
+    attempts: number;
+    is_reserved: boolean;
+    available_at: string;
+    created_at: string;
+}
+
+export interface FailedQueueJobItem {
+    id: number;
+    uuid: string;
+    connection: string;
+    queue: string;
+    job_name: string;
+    exception_summary: string;
+    exception_trace: string;
+    failed_at: string;
+}

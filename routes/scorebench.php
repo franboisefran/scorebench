@@ -12,6 +12,7 @@ use App\Http\Controllers\CloneChallengeController;
 use App\Http\Controllers\EvaluationAssignmentController;
 use App\Http\Controllers\EvaluatorInvitationController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\QueueMonitorController;
 use App\Http\Controllers\SubmissionAllocationController;
 use App\Http\Controllers\SubmissionAppealController;
 use App\Http\Controllers\SubmissionCertificateController;
@@ -100,10 +101,23 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::get('challenges/{challenge:slug}/ranking/csv', [ChallengeRankingExportController::class, 'csv'])->name('challenges.ranking.csv');
 
     // Notificações in-app
+    Route::get('notifications', [NotificationController::class, 'index'])
+        ->name('notifications.index');
     Route::post('notifications/read-all', [NotificationController::class, 'markAllAsRead'])
         ->name('notifications.read-all');
+    Route::delete('notifications/read', [NotificationController::class, 'destroyRead'])
+        ->name('notifications.destroy-read');
     Route::post('notifications/{notificationId}/read', [NotificationController::class, 'markAsRead'])
         ->name('notifications.read');
+    Route::delete('notifications/{notificationId}', [NotificationController::class, 'destroy'])
+        ->name('notifications.destroy');
+
+    // Saúde das filas (admin)
+    Route::get('queues', [QueueMonitorController::class, 'index'])->name('queues.index');
+    Route::post('queues/failed/retry-all', [QueueMonitorController::class, 'retryAll'])->name('queues.failed.retry-all');
+    Route::delete('queues/failed/flush', [QueueMonitorController::class, 'flush'])->name('queues.failed.flush');
+    Route::post('queues/failed/{uuid}/retry', [QueueMonitorController::class, 'retry'])->name('queues.failed.retry');
+    Route::delete('queues/failed/{uuid}', [QueueMonitorController::class, 'destroy'])->name('queues.failed.destroy');
 
     // Gestão de usuários
     Route::get('users', [UserManagementController::class, 'index'])->name('users.index');
