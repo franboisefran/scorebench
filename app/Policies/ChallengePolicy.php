@@ -59,6 +59,11 @@ class ChallengePolicy
         return $user->isAdmin();
     }
 
+    public function viewAudit(User $user, Challenge $challenge): bool
+    {
+        return $user->isAdmin();
+    }
+
     public function viewRanking(User $user, Challenge $challenge): bool
     {
         if ($user->isAdmin()) {

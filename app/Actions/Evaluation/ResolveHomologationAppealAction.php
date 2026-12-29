@@ -6,6 +6,7 @@ namespace App\Actions\Evaluation;
 
 use App\Domain\Evaluation\Exceptions\EvaluationWorkflowException;
 use App\Enums\AssignmentStatus;
+use App\Enums\ChallengeAuditEvent;
 use App\Enums\ChallengeStatus;
 use App\Enums\HomologationAppealStatus;
 use App\Enums\HomologationEventAction;
@@ -14,10 +15,15 @@ use App\Models\Submission;
 use App\Models\SubmissionHomologationEvent;
 use App\Models\User;
 use App\Notifications\HomologationAppealResolved;
+use App\Support\ChallengeAuditLogger;
 use Illuminate\Support\Facades\DB;
 
 final readonly class ResolveHomologationAppealAction
 {
+    public function __construct(
+        private ChallengeAuditLogger $auditLogger = new ChallengeAuditLogger,
+    ) {}
+
     public function execute(
         User $admin,
         Submission $submission,
@@ -49,7 +55,7 @@ final readonly class ResolveHomologationAppealAction
             throw EvaluationWorkflowException::appealDenialRequiresNotes();
         }
 
-        return DB::transaction(function () use ($admin, $submission, $grant, $cleanNotes): Submission {
+        return DB::transaction(function () use ($admin, $challenge, $submission, $grant, $cleanNotes): Submission {
             $now = now();
 
             if ($grant) {
@@ -86,6 +92,20 @@ final readonly class ResolveHomologationAppealAction
                 'action' => $grant ? HomologationEventAction::APPEAL_GRANTED : HomologationEventAction::APPEAL_DENIED,
                 'notes' => $cleanNotes,
             ]);
+
+            $decisionLabel = $grant ? 'deferido' : 'indeferido';
+
+            $this->auditLogger->log(
+                challenge: $challenge,
+                event: ChallengeAuditEvent::APPEAL_RESOLVED,
+                summary: "Recurso da submissão #{$submission->id} (\"{$submission->title}\") {$decisionLabel}.",
+                actor: $admin,
+                metadata: [
+                    'submission_id' => $submission->id,
+                    'decision' => $grant ? 'Deferido' : 'Indeferido',
+                    'notes' => $cleanNotes,
+                ],
+            );
 
             $fresh = $submission->fresh(['challenge', 'candidate', 'homologator', 'appealResolver', 'homologationEvents.actor']);
             $fresh->candidate?->notify(new HomologationAppealResolved($fresh));

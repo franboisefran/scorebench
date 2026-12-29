@@ -5,14 +5,20 @@ declare(strict_types=1);
 namespace App\Actions\Challenges;
 
 use App\Domain\Evaluation\Exceptions\ChallengeException;
+use App\Enums\ChallengeAuditEvent;
 use App\Enums\ChallengeStatus;
 use App\Models\Challenge;
 use App\Models\User;
 use App\Notifications\ChallengeClosed;
+use App\Support\ChallengeAuditLogger;
 use Illuminate\Support\Facades\Notification;
 
 final readonly class TransitionChallengeStatusAction
 {
+    public function __construct(
+        private ChallengeAuditLogger $auditLogger = new ChallengeAuditLogger,
+    ) {}
+
     public function execute(
         Challenge $challenge,
         ChallengeStatus $targetStatus,
@@ -20,8 +26,11 @@ final readonly class TransitionChallengeStatusAction
         ?string $closureDocumentPath = null,
         ?string $closureDocumentOriginalName = null,
         ?int $closureDocumentSize = null,
+        ?User $actor = null,
     ): Challenge {
-        $allowedTransitions = match ($challenge->status) {
+        $previousStatus = $challenge->status;
+
+        $allowedTransitions = match ($previousStatus) {
             ChallengeStatus::DRAFT => [ChallengeStatus::OPEN],
             ChallengeStatus::OPEN => [ChallengeStatus::EVALUATING, ChallengeStatus::CLOSED],
             ChallengeStatus::EVALUATING => [ChallengeStatus::CLOSED],
@@ -29,10 +38,10 @@ final readonly class TransitionChallengeStatusAction
         };
 
         if (! in_array($targetStatus, $allowedTransitions, true)) {
-            throw ChallengeException::invalidStatusTransition($challenge->status, $targetStatus);
+            throw ChallengeException::invalidStatusTransition($previousStatus, $targetStatus);
         }
 
-        if ($challenge->status === ChallengeStatus::DRAFT && $targetStatus === ChallengeStatus::OPEN) {
+        if ($previousStatus === ChallengeStatus::DRAFT && $targetStatus === ChallengeStatus::OPEN) {
             $pendingInvitations = $challenge->activePendingInvitationsCount();
 
             if ($pendingInvitations > 0) {
@@ -73,6 +82,19 @@ final readonly class TransitionChallengeStatusAction
         $updated = $challenge->refresh();
 
         if ($targetStatus === ChallengeStatus::CLOSED) {
+            $this->auditLogger->log(
+                challenge: $updated,
+                event: ChallengeAuditEvent::CHALLENGE_CLOSED,
+                summary: "Desafio encerrado (de {$previousStatus->label()} para {$targetStatus->label()})",
+                actor: $actor,
+                metadata: [
+                    'from_status' => $previousStatus->label(),
+                    'to_status' => $targetStatus->label(),
+                    'closure_reason' => $updated->closure_reason,
+                    'has_closure_document' => $updated->hasClosureDocument() ? 'Sim' : null,
+                ],
+            );
+
             $recipientIds = $updated->evaluators()->pluck('users.id')
                 ->merge($updated->enrolledCandidates()->pluck('users.id'))
                 ->merge($updated->submissions()->pluck('candidate_id'))
@@ -89,6 +111,17 @@ final readonly class TransitionChallengeStatusAction
                     Notification::send($recipients, new ChallengeClosed($updated));
                 }
             }
+        } else {
+            $this->auditLogger->log(
+                challenge: $updated,
+                event: ChallengeAuditEvent::STATUS_CHANGED,
+                summary: "Status alterado de {$previousStatus->label()} para {$targetStatus->label()}",
+                actor: $actor,
+                metadata: [
+                    'from_status' => $previousStatus->label(),
+                    'to_status' => $targetStatus->label(),
+                ],
+            );
         }
 
         return $updated;

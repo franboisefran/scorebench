@@ -8,6 +8,7 @@ use App\Domain\Evaluation\Data\CriterionInput;
 use App\Domain\Evaluation\Exceptions\ChallengeException;
 use App\Domain\Evaluation\Exceptions\InvalidAllocationException;
 use App\Domain\Evaluation\Services\FormulaEngine;
+use App\Enums\ChallengeAuditEvent;
 use App\Enums\ChallengeDifficulty;
 use App\Enums\ChallengeStatus;
 use App\Enums\SubmissionFormat;
@@ -15,6 +16,7 @@ use App\Models\Challenge;
 use App\Models\ChallengeAmendment;
 use App\Models\User;
 use App\Notifications\ChallengeAmendmentPublished;
+use App\Support\ChallengeAuditLogger;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -25,6 +27,7 @@ final readonly class UpdateChallengeAction
 {
     public function __construct(
         private FormulaEngine $formulaEngine,
+        private ChallengeAuditLogger $auditLogger = new ChallengeAuditLogger,
     ) {}
 
     /**
@@ -220,6 +223,35 @@ final readonly class UpdateChallengeAction
                     'reason' => $cleanAmendmentReason,
                     'changes' => $publicChanges,
                 ]);
+            }
+
+            if ($createdAmendment !== null) {
+                $changedLabels = array_values(array_map(
+                    static fn (array $change): string => (string) $change['label'],
+                    $publicChanges,
+                ));
+
+                $this->auditLogger->log(
+                    challenge: $challenge,
+                    event: ChallengeAuditEvent::AMENDMENT_PUBLISHED,
+                    summary: "Retificação #{$createdAmendment->number} publicada no edital",
+                    actor: $editor,
+                    metadata: [
+                        'amendment_number' => $createdAmendment->number,
+                        'reason' => $cleanAmendmentReason,
+                        'changed_fields' => implode(', ', $changedLabels),
+                    ],
+                );
+            } else {
+                $this->auditLogger->log(
+                    challenge: $challenge,
+                    event: ChallengeAuditEvent::CHALLENGE_UPDATED,
+                    summary: 'Configurações do desafio atualizadas',
+                    actor: $editor,
+                    metadata: [
+                        'status' => $challenge->status->label(),
+                    ],
+                );
             }
 
             return $challenge->fresh(['criteria', 'evaluators', 'amendments.author']);

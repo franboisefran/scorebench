@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\ChallengeAllocationController;
+use App\Http\Controllers\ChallengeAuditController;
 use App\Http\Controllers\ChallengeController;
 use App\Http\Controllers\ChallengeEnrollmentController;
 use App\Http\Controllers\ChallengeRankingController;
@@ -99,6 +100,10 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
         ->middleware('throttle:pdf-exports')
         ->name('challenges.ranking.pdf');
     Route::get('challenges/{challenge:slug}/ranking/csv', [ChallengeRankingExportController::class, 'csv'])->name('challenges.ranking.csv');
+
+    // Trilha de auditoria do desafio (admin)
+    Route::get('challenges/{challenge:slug}/audit', ChallengeAuditController::class)
+        ->name('challenges.audit');
 
     // Notificações in-app
     Route::get('notifications', [NotificationController::class, 'index'])

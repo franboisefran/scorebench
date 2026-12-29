@@ -5,18 +5,24 @@ declare(strict_types=1);
 namespace App\Actions\Invitations;
 
 use App\Domain\Evaluation\Exceptions\InvitationException;
+use App\Enums\ChallengeAuditEvent;
 use App\Enums\ChallengeStatus;
 use App\Enums\InvitationStatus;
 use App\Mail\EvaluatorInvitationMail;
 use App\Models\Challenge;
 use App\Models\EvaluatorInvitation;
 use App\Models\User;
+use App\Support\ChallengeAuditLogger;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
 final readonly class InviteEvaluatorAction
 {
+    public function __construct(
+        private ChallengeAuditLogger $auditLogger = new ChallengeAuditLogger,
+    ) {}
+
     public function execute(
         User $inviter,
         Challenge $challenge,
@@ -75,6 +81,17 @@ final readonly class InviteEvaluatorAction
             'status' => InvitationStatus::PENDING,
             'expires_at' => $resolvedExpiresAt,
         ]);
+
+        $this->auditLogger->log(
+            challenge: $challenge,
+            event: ChallengeAuditEvent::INVITATION_SENT,
+            summary: "Convite de banca enviado para {$normalizedEmail}",
+            actor: $inviter,
+            metadata: [
+                'email' => $normalizedEmail,
+                'invitee_name' => $invitation->name,
+            ],
+        );
 
         Mail::to($normalizedEmail)->send(new EvaluatorInvitationMail($invitation, $plainToken));
 

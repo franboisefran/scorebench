@@ -349,6 +349,7 @@ class ChallengeShowQuery
                 && $myEnrollment !== null
                 && $mySubmission === null,
             'canViewRanking' => $user->can('viewRanking', $challenge),
+            'canViewAudit' => $user->can('viewAudit', $challenge),
             'canDelete' => $user->can('delete', $challenge),
         ];
     }
