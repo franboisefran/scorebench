@@ -9,12 +9,14 @@ use App\Domain\Evaluation\Data\CriterionInput;
 use App\Domain\Evaluation\Exceptions\ChallengeException;
 use App\Domain\Evaluation\Exceptions\InvalidAllocationException;
 use App\Domain\Evaluation\Services\FormulaEngine;
+use App\Enums\ChallengeAuditEvent;
 use App\Enums\ChallengeDifficulty;
 use App\Enums\ChallengeStatus;
 use App\Enums\SubmissionFormat;
 use App\Enums\UserRole;
 use App\Models\Challenge;
 use App\Models\User;
+use App\Support\ChallengeAuditLogger;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -24,6 +26,7 @@ final readonly class CreateChallengeAction
     public function __construct(
         private FormulaEngine $formulaEngine,
         private InviteEvaluatorAction $inviteEvaluator,
+        private ChallengeAuditLogger $auditLogger = new ChallengeAuditLogger,
     ) {}
 
     /**
@@ -156,6 +159,18 @@ final readonly class CreateChallengeAction
                     'sort_order' => $criterion->sortOrder > 0 ? $criterion->sortOrder : $index + 1,
                 ]);
             }
+
+            $this->auditLogger->log(
+                challenge: $challenge,
+                event: ChallengeAuditEvent::CHALLENGE_CREATED,
+                summary: "Desafio \"{$challenge->title}\" criado em rascunho",
+                actor: $creator,
+                metadata: [
+                    'criteria_count' => count($criteria),
+                    'evaluators_per_submission' => $evaluatorsPerSubmission,
+                    'blind_review' => $blindReview ? 'Sim' : 'Não',
+                ],
+            );
 
             $invitedEmails = [];
 

@@ -6,6 +6,7 @@ namespace App\Actions\Evaluation;
 
 use App\Domain\Evaluation\Exceptions\EvaluationWorkflowException;
 use App\Enums\AssignmentStatus;
+use App\Enums\ChallengeAuditEvent;
 use App\Enums\ChallengeStatus;
 use App\Enums\HomologationAppealStatus;
 use App\Enums\HomologationEventAction;
@@ -16,10 +17,15 @@ use App\Models\Submission;
 use App\Models\SubmissionHomologationEvent;
 use App\Models\User;
 use App\Notifications\SubmissionHomologationUpdated;
+use App\Support\ChallengeAuditLogger;
 use Illuminate\Support\Facades\DB;
 
 final readonly class HomologateSubmissionAction
 {
+    public function __construct(
+        private ChallengeAuditLogger $auditLogger = new ChallengeAuditLogger,
+    ) {}
+
     public function execute(
         User $admin,
         Submission $submission,
@@ -71,6 +77,7 @@ final readonly class HomologateSubmissionAction
 
         return DB::transaction(function () use (
             $admin,
+            $challenge,
             $submission,
             $status,
             $cleanNotes,
@@ -155,6 +162,38 @@ final readonly class HomologateSubmissionAction
                     'notes' => $cleanNotes,
                     'metadata' => $metadata,
                 ]);
+
+                $auditEvent = match ($eventAction) {
+                    HomologationEventAction::APPROVED => ChallengeAuditEvent::HOMOLOGATION_APPROVED,
+                    HomologationEventAction::REJECTED_WITH_APPEAL,
+                    HomologationEventAction::REJECTED_WITH_RESUBMISSION,
+                    HomologationEventAction::REJECTED_DEFINITIVE => ChallengeAuditEvent::HOMOLOGATION_REJECTED,
+                    HomologationEventAction::REVERTED_TO_APPROVED,
+                    HomologationEventAction::REVERTED_TO_REJECTED => ChallengeAuditEvent::HOMOLOGATION_REVERTED,
+                    default => ChallengeAuditEvent::HOMOLOGATION_APPROVED,
+                };
+
+                $actionLabel = match ($eventAction) {
+                    HomologationEventAction::APPROVED => 'Submissão homologada',
+                    HomologationEventAction::REJECTED_WITH_APPEAL => 'Indeferida com direito a recurso',
+                    HomologationEventAction::REJECTED_WITH_RESUBMISSION => 'Indeferida com recurso e reenvio',
+                    HomologationEventAction::REJECTED_DEFINITIVE => 'Indeferida em caráter definitivo',
+                    HomologationEventAction::REVERTED_TO_APPROVED => 'Revertida para homologada',
+                    HomologationEventAction::REVERTED_TO_REJECTED => 'Revertida para indeferida',
+                    default => 'Homologação atualizada',
+                };
+
+                $this->auditLogger->log(
+                    challenge: $challenge,
+                    event: $auditEvent,
+                    summary: "Submissão #{$submission->id} (\"{$submission->title}\"): {$actionLabel}.",
+                    actor: $admin,
+                    metadata: [
+                        'submission_id' => $submission->id,
+                        'action' => $actionLabel,
+                        'notes' => $cleanNotes,
+                    ],
+                );
             }
 
             $fresh = $submission->fresh(['challenge', 'candidate', 'homologator', 'homologationEvents.actor']);
@@ -205,6 +244,16 @@ final readonly class HomologateSubmissionAction
                 $submission->setRelation('challenge', $challenge);
                 $submission->candidate?->notify(new SubmissionHomologationUpdated($submission));
             }
+
+            $this->auditLogger->log(
+                challenge: $challenge,
+                event: ChallengeAuditEvent::HOMOLOGATION_BATCH_APPROVED,
+                summary: "Homologação em lote concluída: {$pendingSubmissions->count()} submissão(ões) aprovada(s)",
+                actor: $admin,
+                metadata: [
+                    'approved_count' => $pendingSubmissions->count(),
+                ],
+            );
 
             return $pendingSubmissions->count();
         });

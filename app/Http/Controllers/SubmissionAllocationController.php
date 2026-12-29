@@ -33,7 +33,7 @@ class SubmissionAllocationController extends Controller
         $evaluator = User::query()->findOrFail((int) $validated['evaluator_id']);
 
         try {
-            $allocationAction->assign($challenge, $submission, $evaluator);
+            $allocationAction->assign($challenge, $submission, $evaluator, $request->user());
         } catch (SubmissionAllocationException $exception) {
             throw ValidationException::withMessages(['manual_allocation' => $exception->getMessage()]);
         }
@@ -59,7 +59,7 @@ class SubmissionAllocationController extends Controller
         $newEvaluator = User::query()->findOrFail((int) $validated['evaluator_id']);
 
         try {
-            $allocationAction->reassign($challenge, $submission, $assignment, $newEvaluator);
+            $allocationAction->reassign($challenge, $submission, $assignment, $newEvaluator, $request->user());
         } catch (SubmissionAllocationException $exception) {
             throw ValidationException::withMessages(['manual_allocation' => $exception->getMessage()]);
         }
@@ -68,6 +68,7 @@ class SubmissionAllocationController extends Controller
     }
 
     public function destroy(
+        Request $request,
         Challenge $challenge,
         Submission $submission,
         EvaluationAssignment $assignment,
@@ -78,7 +79,7 @@ class SubmissionAllocationController extends Controller
         abort_if($assignment->challenge_id !== $challenge->id || $assignment->submission_id !== $submission->id, 404);
 
         try {
-            $allocationAction->remove($challenge, $submission, $assignment);
+            $allocationAction->remove($challenge, $submission, $assignment, $request->user());
         } catch (SubmissionAllocationException $exception) {
             throw ValidationException::withMessages(['manual_allocation' => $exception->getMessage()]);
         }

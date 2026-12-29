@@ -219,6 +219,7 @@ export interface ChallengePermissions {
     canDelete: boolean;
     canEnroll?: boolean;
     canCancelEnrollment?: boolean;
+    canViewAudit?: boolean;
 }
 
 export interface SubmissionSummary {
@@ -406,4 +407,30 @@ export interface FailedQueueJobItem {
     exception_summary: string;
     exception_trace: string;
     failed_at: string;
+}
+
+export type ChallengeAuditCategoryKey = 'lifecycle' | 'governance' | 'board' | 'homologation' | 'allocation';
+
+export interface ChallengeAuditLogItem {
+    id: number;
+    category: ChallengeAuditCategoryKey;
+    category_label: string;
+    event: string;
+    event_label: string;
+    summary: string;
+    actor_name: string;
+    actor_role: string | null;
+    is_system: boolean;
+    metadata: Record<string, string | number | boolean | null>;
+    created_at: string | null;
+}
+
+export interface ChallengeAuditCategoryOption {
+    key: ChallengeAuditCategoryKey;
+    label: string;
+}
+
+export interface ChallengeAuditActorOption {
+    id: string;
+    name: string;
 }

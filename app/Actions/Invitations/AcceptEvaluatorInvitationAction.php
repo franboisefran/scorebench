@@ -5,16 +5,22 @@ declare(strict_types=1);
 namespace App\Actions\Invitations;
 
 use App\Domain\Evaluation\Exceptions\InvitationException;
+use App\Enums\ChallengeAuditEvent;
 use App\Enums\ChallengeStatus;
 use App\Enums\InvitationStatus;
 use App\Enums\UserRole;
 use App\Models\EvaluatorInvitation;
 use App\Models\User;
+use App\Support\ChallengeAuditLogger;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 final readonly class AcceptEvaluatorInvitationAction
 {
+    public function __construct(
+        private ChallengeAuditLogger $auditLogger = new ChallengeAuditLogger,
+    ) {}
+
     /**
      * @return array{invitation: EvaluatorInvitation, user: User, createdNewUser: bool}
      */
@@ -104,6 +110,17 @@ final readonly class AcceptEvaluatorInvitationAction
             'accepted_user_id' => $user->id,
             'responded_at' => now(),
         ]);
+
+        $this->auditLogger->log(
+            challenge: $invitation->challenge,
+            event: ChallengeAuditEvent::INVITATION_ACCEPTED,
+            summary: "{$user->name} ({$user->email}) aceitou o convite para compor a banca",
+            actor: $user,
+            metadata: [
+                'email' => $user->email,
+                'created_account' => $createdNewUser ? 'Sim' : 'Não',
+            ],
+        );
 
         return [
             'invitation' => $invitation->fresh(['challenge']),

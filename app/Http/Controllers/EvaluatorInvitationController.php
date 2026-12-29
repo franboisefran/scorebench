@@ -8,11 +8,13 @@ use App\Actions\Invitations\AcceptEvaluatorInvitationAction;
 use App\Actions\Invitations\DeclineEvaluatorInvitationAction;
 use App\Actions\Invitations\InviteEvaluatorAction;
 use App\Domain\Evaluation\Exceptions\InvitationException;
+use App\Enums\ChallengeAuditEvent;
 use App\Enums\ChallengeStatus;
 use App\Enums\InvitationStatus;
 use App\Models\Challenge;
 use App\Models\EvaluatorInvitation;
 use App\Models\User;
+use App\Support\ChallengeAuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -63,8 +65,12 @@ class EvaluatorInvitationController extends Controller
         return to_route('challenges.show', $challenge);
     }
 
-    public function revoke(Challenge $challenge, EvaluatorInvitation $invitation): RedirectResponse
-    {
+    public function revoke(
+        Request $request,
+        Challenge $challenge,
+        EvaluatorInvitation $invitation,
+        ChallengeAuditLogger $auditLogger,
+    ): RedirectResponse {
         Gate::authorize('manageEvaluators', $challenge);
 
         abort_unless($invitation->challenge_id === $challenge->id, 404);
@@ -74,6 +80,16 @@ class EvaluatorInvitationController extends Controller
                 'status' => InvitationStatus::REVOKED,
                 'responded_at' => now(),
             ]);
+
+            $auditLogger->log(
+                challenge: $challenge,
+                event: ChallengeAuditEvent::INVITATION_REVOKED,
+                summary: "Convite de banca para {$invitation->email} cancelado",
+                actor: $request->user(),
+                metadata: [
+                    'email' => $invitation->email,
+                ],
+            );
         }
 
         return to_route('challenges.show', $challenge);

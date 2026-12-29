@@ -196,4 +196,9 @@ class Challenge extends Model
     {
         return $this->hasMany(ChallengeAmendment::class)->orderByDesc('number');
     }
+
+    public function auditLogs(): HasMany
+    {
+        return $this->hasMany(ChallengeAuditLog::class);
+    }
 }

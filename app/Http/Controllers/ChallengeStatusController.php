@@ -42,6 +42,7 @@ class ChallengeStatusController extends Controller
                 closureDocumentPath: $closureDocumentPath,
                 closureDocumentOriginalName: $closureDocumentOriginalName,
                 closureDocumentSize: $closureDocumentSize,
+                actor: $request->user(),
             );
         } catch (ChallengeException $exception) {
             if ($closureDocumentPath !== null) {

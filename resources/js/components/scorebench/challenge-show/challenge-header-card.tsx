@@ -3,7 +3,21 @@ import { ChallengeStatusBadge } from '@/components/scorebench/status-badge';
 import { formatDateTime, formatFileSize } from '@/lib/scorebench';
 import { type ChallengeDetail, type ChallengePermissions } from '@/types/scorebench';
 import { Link, router } from '@inertiajs/react';
-import { AlertTriangle, CalendarClock, Copy, Download, ExternalLink, EyeOff, GitBranch, Paperclip, Pencil, Scale, Send, Trophy } from 'lucide-react';
+import {
+    AlertTriangle,
+    CalendarClock,
+    Copy,
+    Download,
+    ExternalLink,
+    EyeOff,
+    GitBranch,
+    History,
+    Paperclip,
+    Pencil,
+    Scale,
+    Send,
+    Trophy,
+} from 'lucide-react';
 import { useState } from 'react';
 
 interface ChallengeHeaderCardProps {
@@ -88,6 +102,13 @@ export function ChallengeHeaderCard({ challenge, permissions }: ChallengeHeaderC
                     </div>
 
                     <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-2">
+                        {permissions.canViewAudit && (
+                            <Link href={`/challenges/${challenge.slug}/audit`} className="nb-btn nb-btn-secondary text-xs">
+                                <History className="size-3.5" />
+                                Auditoria
+                            </Link>
+                        )}
+
                         {permissions.canClone && (
                             <button type="button" disabled={cloning} onClick={handleClone} className="nb-btn nb-btn-secondary text-xs">
                                 <Copy className="size-3.5" />
