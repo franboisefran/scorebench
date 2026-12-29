@@ -53,7 +53,7 @@ it('creates a draft challenge with criteria, validated formula, unique slug and 
         ->and($first->evaluators)->toHaveCount(0)
         ->and($first->invitations)->toHaveCount(3);
 
-    Mail::assertSent(EvaluatorInvitationMail::class, 3);
+    Mail::assertQueued(EvaluatorInvitationMail::class, 3);
 });
 
 it('rejects challenge creation when formula references unknown criteria without persisting', function (): void {

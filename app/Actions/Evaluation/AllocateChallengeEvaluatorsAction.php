@@ -14,6 +14,8 @@ use App\Enums\HomologationStatus;
 use App\Enums\UserRole;
 use App\Models\Challenge;
 use App\Models\EvaluationAssignment;
+use App\Models\User;
+use App\Notifications\EvaluationsAllocated;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -61,12 +63,6 @@ final readonly class AllocateChallengeEvaluatorsAction
             ->orderBy('id')
             ->get();
 
-        $submissions = $challenge->submissions()
-            ->where('homologation_status', HomologationStatus::APPROVED->value)
-            ->with('assignments:id,submission_id,evaluator_id')
-            ->orderBy('id')
-            ->get();
-
         if ($submissions->isEmpty()) {
             if ($challenge->submissions()->exists()) {
                 throw EvaluationWorkflowException::noApprovedSubmissionsToAllocate();
@@ -107,6 +103,18 @@ final readonly class AllocateChallengeEvaluatorsAction
 
             if ($challenge->status === ChallengeStatus::OPEN && $created->isNotEmpty()) {
                 $challenge->update(['status' => ChallengeStatus::EVALUATING]);
+            }
+
+            if ($created->isNotEmpty()) {
+                $countsByEvaluator = $created->countBy('evaluator_id');
+                $evaluators = User::query()
+                    ->whereIn('id', $countsByEvaluator->keys()->all())
+                    ->get()
+                    ->keyBy('id');
+
+                foreach ($countsByEvaluator as $evaluatorId => $count) {
+                    $evaluators->get($evaluatorId)?->notify(new EvaluationsAllocated($challenge, (int) $count));
+                }
             }
 
             return $created;

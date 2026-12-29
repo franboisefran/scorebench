@@ -15,6 +15,7 @@ use App\Models\Challenge;
 use App\Models\Submission;
 use App\Models\SubmissionHomologationEvent;
 use App\Models\User;
+use App\Notifications\SubmissionHomologationUpdated;
 use Illuminate\Support\Facades\DB;
 
 final readonly class HomologateSubmissionAction
@@ -44,10 +45,6 @@ final readonly class HomologateSubmissionAction
 
         if ($submission->hasPendingAppeal()) {
             throw EvaluationWorkflowException::pendingAppealBlocksDirectHomologation();
-        }
-
-        if ($submission->isDefinitivelyRejected()) {
-            throw EvaluationWorkflowException::cannotRevertDefinitiveRejection();
         }
 
         if ($submission->isDefinitivelyRejected()) {
@@ -160,7 +157,13 @@ final readonly class HomologateSubmissionAction
                 ]);
             }
 
-            return $submission->fresh(['homologator', 'homologationEvents.actor']);
+            $fresh = $submission->fresh(['challenge', 'candidate', 'homologator', 'homologationEvents.actor']);
+
+            if (in_array($status, [HomologationStatus::APPROVED, HomologationStatus::REJECTED], true)) {
+                $fresh->candidate?->notify(new SubmissionHomologationUpdated($fresh));
+            }
+
+            return $fresh;
         });
     }
 
@@ -172,6 +175,7 @@ final readonly class HomologateSubmissionAction
 
         return DB::transaction(function () use ($admin, $challenge): int {
             $pendingSubmissions = $challenge->submissions()
+                ->with('candidate')
                 ->where('homologation_status', HomologationStatus::PENDING->value)
                 ->get();
 
@@ -197,6 +201,9 @@ final readonly class HomologateSubmissionAction
                     'action' => HomologationEventAction::APPROVED,
                     'notes' => 'Homologada em lote',
                 ]);
+
+                $submission->setRelation('challenge', $challenge);
+                $submission->candidate?->notify(new SubmissionHomologationUpdated($submission));
             }
 
             return $pendingSubmissions->count();

@@ -12,6 +12,7 @@ use App\Models\Challenge;
 use App\Models\EvaluationAssignment;
 use App\Models\Submission;
 use App\Models\User;
+use App\Notifications\EvaluationsAllocated;
 
 final readonly class ManageSubmissionAllocationAction
 {
@@ -20,12 +21,16 @@ final readonly class ManageSubmissionAllocationAction
         $this->ensureAllocatableContext($challenge, $submission);
         $this->ensureEligibleEvaluator($challenge, $submission, $evaluator);
 
-        return EvaluationAssignment::create([
+        $assignment = EvaluationAssignment::create([
             'challenge_id' => $challenge->id,
             'submission_id' => $submission->id,
             'evaluator_id' => $evaluator->id,
             'status' => AssignmentStatus::PENDING,
         ]);
+
+        $evaluator->notify(new EvaluationsAllocated($challenge, 1));
+
+        return $assignment;
     }
 
     public function reassign(
@@ -49,6 +54,8 @@ final readonly class ManageSubmissionAllocationAction
         $assignment->update([
             'evaluator_id' => $newEvaluator->id,
         ]);
+
+        $newEvaluator->notify(new EvaluationsAllocated($challenge, 1));
 
         return $assignment->refresh();
     }

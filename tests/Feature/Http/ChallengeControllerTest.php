@@ -79,7 +79,7 @@ it('allows admin to create a draft challenge with validated formula, criteria, a
         ->and($challenge->evaluators)->toHaveCount(0)
         ->and($challenge->invitations)->toHaveCount(3);
 
-    Mail::assertSent(EvaluatorInvitationMail::class, 3);
+    Mail::assertQueued(EvaluatorInvitationMail::class, 3);
 
     $response->assertRedirect(route('challenges.show', $challenge));
 });

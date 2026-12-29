@@ -7,18 +7,28 @@ namespace App\Notifications;
 use App\Models\Challenge;
 use App\Models\ChallengeAmendment;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Queue\SerializesModels;
 
-class ChallengeAmendmentPublished extends Notification
+class ChallengeAmendmentPublished extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use Queueable, SerializesModels;
+
+    public int $tries = 3;
+
+    /**
+     * @var list<int>
+     */
+    public array $backoff = [10, 30, 60];
 
     public function __construct(
-        public readonly Challenge $challenge,
-        public readonly ChallengeAmendment $amendment,
+        public Challenge $challenge,
+        public ChallengeAmendment $amendment,
     ) {
         $this->amendment->loadMissing('author');
+        $this->afterCommit();
     }
 
     /**
@@ -31,6 +41,8 @@ class ChallengeAmendmentPublished extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
+        $this->amendment->loadMissing('author');
+
         $number = str_pad((string) $this->amendment->number, 2, '0', STR_PAD_LEFT);
         $challengeUrl = route('challenges.show', $this->challenge).'#retificacoes';
 

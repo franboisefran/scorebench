@@ -7,6 +7,9 @@ namespace App\Actions\Challenges;
 use App\Domain\Evaluation\Exceptions\ChallengeException;
 use App\Enums\ChallengeStatus;
 use App\Models\Challenge;
+use App\Models\User;
+use App\Notifications\ChallengeClosed;
+use Illuminate\Support\Facades\Notification;
 
 final readonly class TransitionChallengeStatusAction
 {
@@ -67,6 +70,27 @@ final readonly class TransitionChallengeStatusAction
 
         $challenge->update($attributes);
 
-        return $challenge->refresh();
+        $updated = $challenge->refresh();
+
+        if ($targetStatus === ChallengeStatus::CLOSED) {
+            $recipientIds = $updated->evaluators()->pluck('users.id')
+                ->merge($updated->enrolledCandidates()->pluck('users.id'))
+                ->merge($updated->submissions()->pluck('candidate_id'))
+                ->unique()
+                ->values()
+                ->all();
+
+            if ($recipientIds !== []) {
+                $recipients = User::query()
+                    ->whereIn('id', $recipientIds)
+                    ->get();
+
+                if ($recipients->isNotEmpty()) {
+                    Notification::send($recipients, new ChallengeClosed($updated));
+                }
+            }
+        }
+
+        return $updated;
     }
 }

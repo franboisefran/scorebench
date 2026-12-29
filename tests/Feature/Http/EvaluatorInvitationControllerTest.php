@@ -32,7 +32,7 @@ it('allows admin to invite an external evaluator by email and stores only hashed
         ->and($invitation->status)->toBe(InvitationStatus::PENDING)
         ->and(strlen($invitation->token_hash))->toBe(64);
 
-    Mail::assertSent(EvaluatorInvitationMail::class, function (EvaluatorInvitationMail $mail) use ($invitation): bool {
+    Mail::assertQueued(EvaluatorInvitationMail::class, function (EvaluatorInvitationMail $mail) use ($invitation): bool {
         return $mail->hasTo('externa@exemplo.com')
             && hash('sha256', $mail->plainToken) === $invitation->token_hash;
     });
@@ -74,7 +74,7 @@ it('allows an external invitee to create an evaluator account and accept the inv
         ->assertRedirect();
 
     $plainToken = null;
-    Mail::assertSent(EvaluatorInvitationMail::class, function (EvaluatorInvitationMail $mail) use (&$plainToken): bool {
+    Mail::assertQueued(EvaluatorInvitationMail::class, function (EvaluatorInvitationMail $mail) use (&$plainToken): bool {
         $plainToken = $mail->plainToken;
 
         return true;
@@ -115,7 +115,7 @@ it('allows an existing evaluator to accept an invitation without duplicating the
         ->assertRedirect();
 
     $plainToken = null;
-    Mail::assertSent(EvaluatorInvitationMail::class, function (EvaluatorInvitationMail $mail) use (&$plainToken): bool {
+    Mail::assertQueued(EvaluatorInvitationMail::class, function (EvaluatorInvitationMail $mail) use (&$plainToken): bool {
         $plainToken = $mail->plainToken;
 
         return true;
@@ -142,7 +142,7 @@ it('allows declining an invitation with a reason and prevents later acceptance',
         ->assertRedirect();
 
     $plainToken = null;
-    Mail::assertSent(EvaluatorInvitationMail::class, function (EvaluatorInvitationMail $mail) use (&$plainToken): bool {
+    Mail::assertQueued(EvaluatorInvitationMail::class, function (EvaluatorInvitationMail $mail) use (&$plainToken): bool {
         $plainToken = $mail->plainToken;
 
         return true;
@@ -189,7 +189,7 @@ it('allows admin to revoke a pending invitation and rejects expired or incompati
 
     $invitation = EvaluatorInvitation::query()->firstOrFail();
     $plainToken = null;
-    Mail::assertSent(EvaluatorInvitationMail::class, function (EvaluatorInvitationMail $mail) use (&$plainToken): bool {
+    Mail::assertQueued(EvaluatorInvitationMail::class, function (EvaluatorInvitationMail $mail) use (&$plainToken): bool {
         $plainToken = $mail->plainToken;
 
         return true;

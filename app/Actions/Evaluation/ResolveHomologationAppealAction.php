@@ -13,6 +13,7 @@ use App\Enums\HomologationStatus;
 use App\Models\Submission;
 use App\Models\SubmissionHomologationEvent;
 use App\Models\User;
+use App\Notifications\HomologationAppealResolved;
 use Illuminate\Support\Facades\DB;
 
 final readonly class ResolveHomologationAppealAction
@@ -86,7 +87,10 @@ final readonly class ResolveHomologationAppealAction
                 'notes' => $cleanNotes,
             ]);
 
-            return $submission->fresh(['homologator', 'appealResolver', 'homologationEvents.actor']);
+            $fresh = $submission->fresh(['challenge', 'candidate', 'homologator', 'appealResolver', 'homologationEvents.actor']);
+            $fresh->candidate?->notify(new HomologationAppealResolved($fresh));
+
+            return $fresh;
         });
     }
 }
