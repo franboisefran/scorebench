@@ -71,7 +71,9 @@ A interface adota uma estética **neo-brutalista** (bordas marcadas, sombras dur
 - **Avaliação cega (*Blind Review*):** ocultação automática da identidade do candidato para avaliadores, entrega restrita a pacote `.zip` com nome anonimizado (`submissao-{id}.zip`), bloqueio e mascaramento de `repository_url`, `demo_url`, perfil e avatar do candidato durante avaliações ativas e alertas preventivos contra vazamento de identidade;
 - **Motor de fórmulas dinâmicas (`FormulaEngine`):** parsing e cálculo seguro (Shunting-yard / RPN, sem `eval`) de expressões matemáticas customizáveis por critério (ex.: `(arquitetura * 0.5) + (testes * 0.35) + (doc * 0.15)`), com limites de tamanho, tokens, profundidade de parênteses e proteção contra divisão por zero ou overflow;
 - **Alocação balanceada e ranking determinístico (`EvaluatorAllocator` & `RankingCalculator`):** distribuição automática de submissões homologadas entre a banca, alerta de divergência entre notas, desempates consistentes por ordem de critérios e exportação de **relatórios PDF**;
-- **Certificados PDF verificáveis (`DomPDF`):** geração em A4 paisagem diferenciando automaticamente **Premiação (1º Ouro, 2º Prata, 3º Bronze)** e **Participação**, com validação pública em `/certificates/verify` e `/certificates/{code}` via código assinado com HMAC-SHA256 (`SB-YYYY-XXXX-HASH`).
+- **Certificados PDF verificáveis (`DomPDF`):** geração em A4 paisagem diferenciando automaticamente **Premiação (1º Ouro, 2º Prata, 3º Bronze)** e **Participação**, com validação pública em `/certificates/verify` e `/certificates/{code}` via código assinado com HMAC-SHA256 (`SB-YYYY-XXXX-HASH`);
+- **Listagens server-side com busca, filtros e paginação:** consultas paginadas no back-end em Desafios, Avaliações e Usuários (`LengthAwarePaginator` + `PaginationPayload`) com sincronização via URL, contadores globais por aba e busca protegida contra vazamento de identidade em *Blind Review*;
+- **Notificações e e-mails em fila assíncrona:** convites de banca, retificações de edital, decisões de homologação (individuais e em lote), resolução de recursos, alocações de avaliação (agrupadas e compatíveis com *Blind Review*) e encerramento de desafios processados via `ShouldQueue` + `afterCommit()` (com *retry/backoff* e worker dedicado), entregues por e-mail e no sino in-app com ícones por categoria
 
 ---
 
@@ -82,7 +84,7 @@ A interface adota uma estética **neo-brutalista** (bordas marcadas, sombras dur
 - **Cabeçalhos de segurança e CSP:** `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy` e `Content-Security-Policy` ativa fora do ambiente local;
 - **Blindagem de arquivos e PDFs:** avatares e pacotes `.zip` armazenados em disco privado e entregues via rotas autorizadas com `nosniff`; `DomPDF` configurado com `isRemoteEnabled: false` e `isPhpEnabled: false`;
 - **Rate limiting e governança de rede:** limitadores dedicados em autenticação, configurações, submissões, convites, exportações PDF e verificação de certificados, além de suporte a `TRUSTED_PROXIES` configurável por ambiente;
-- **Auditoria contínua no CI:** execução automatizada de `composer audit` e `npm audit --omit=dev` no workflow de lint, junto à suíte Pest (200+ testes).
+- **Auditoria contínua no CI:** execução automatizada de `composer audit` e `npm audit --omit=dev` no workflow de lint, junto à suíte Pest (210+ testes)
 
 ---
 
@@ -91,10 +93,10 @@ A interface adota uma estética **neo-brutalista** (bordas marcadas, sombras dur
 
 | Camada | Tecnologias |
 | :--- | :--- |
-| **Back-end** | PHP 8.4 (`^8.2`), Laravel 13, Inertia.js v3, Ziggy, DomPDF (`barryvdh/laravel-dompdf`) |
+| **Back-end** | PHP 8.4 (`^8.2`), Laravel 13, Queues (`database`), Inertia.js v3, Ziggy, DomPDF (`barryvdh/laravel-dompdf`) |
 | **Front-end** | React 19, TypeScript 5.9, Tailwind CSS v4, Radix UI, Lucide Icons, Vite 8 |
 | **Banco de dados** | PostgreSQL 16 (Docker) / SQLite `:memory:` (suíte de testes) |
-| **Infra & Qualidade** | Docker Compose, Mailpit (SMTP local), Pest 5, Laravel Pint, ESLint 9, Prettier, GitHub Actions |
+| **Infra & Qualidade** | Docker Compose (`app`, `queue`, `vite`, `postgres`, `mailpit`), Pest 5, Laravel Pint, ESLint 9, Prettier, GitHub Actions |
 
 ---
 
@@ -119,11 +121,11 @@ A interface adota uma estética **neo-brutalista** (bordas marcadas, sombras dur
    docker compose run --rm app composer install
    ```
 
-3. **Suba os containers (`postgres`, `mailpit`, `app` e `vite`):**
+3. **Suba os containers (`postgres`, `mailpit`, `app`, `queue` e `vite`):**
    ```bash
    docker compose up -d
    ```
-   > O container `vite` instala automaticamente as dependências Node (`npm install`) e sobe o servidor de desenvolvimento na porta `5173`.
+   > O container `vite` instala automaticamente as dependências Node (`npm install`) e sobe o servidor de desenvolvimento na porta `5173`; o container `queue` executa `php artisan queue:work` para processar e-mails e notificações assíncronas em segundo plano.
 
 4. **Gere a chave da aplicação e execute as migrações + seeder inicial (`AdminUserSeeder`):**
    ```bash
@@ -136,6 +138,7 @@ A interface adota uma estética **neo-brutalista** (bordas marcadas, sombras dur
    - **Aplicação web:** `http://localhost:8000`
    - **Validação pública de certificados:** `http://localhost:8000/certificates/verify`
    - **Mailpit (e-mails de convite e notificações):** `http://localhost:8025`
+   - **Logs do worker de filas:** `docker compose logs -f queue`
 
 ---
 
