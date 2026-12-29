@@ -1,4 +1,4 @@
-import { Bell, CheckCircle2, ClipboardCheck, Megaphone, Trophy, XCircle } from 'lucide-react';
+import { Bell, CheckCircle2, ClipboardCheck, Clock, Megaphone, Trophy, XCircle } from 'lucide-react';
 import { type ReactNode } from 'react';
 
 export function getNotificationVisual(type: string): { icon: ReactNode; unreadBg: string } {
@@ -15,6 +15,10 @@ export function getNotificationVisual(type: string): { icon: ReactNode; unreadBg
             return { icon: <Trophy className="size-3.5" />, unreadBg: 'bg-yellow-300 text-neutral-950' };
         case 'challenge_amendment':
             return { icon: <Megaphone className="size-3.5" />, unreadBg: 'bg-amber-300 text-neutral-950' };
+        case 'submission_deadline_reminder':
+        case 'appeal_deadline_reminder':
+        case 'pending_evaluations_reminder':
+            return { icon: <Clock className="size-3.5" />, unreadBg: 'bg-orange-300 text-neutral-950' };
         default:
             return { icon: <Bell className="size-3.5" />, unreadBg: 'bg-amber-300 text-neutral-950' };
     }

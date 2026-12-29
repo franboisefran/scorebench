@@ -60,6 +60,24 @@ services:
         condition: service_started
     command: php artisan queue:work --tries=3 --backoff=10,30,60 --sleep=3 --max-time=3600
 
+  scheduler:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        UID: ${UID:-1000}
+        GID: ${GID:-1000}
+    container_name: scorebench-scheduler
+    restart: unless-stopped
+    volumes:
+      - .:/var/www/html
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    command: php artisan schedule:work
+
   vite:
     build:
       context: .
