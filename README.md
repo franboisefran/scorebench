@@ -72,19 +72,20 @@ A interface adota uma estética **neo-brutalista** (bordas marcadas, sombras dur
 - **Motor de fórmulas dinâmicas (`FormulaEngine`):** parsing e cálculo seguro (Shunting-yard / RPN, sem `eval`) de expressões matemáticas customizáveis por critério (ex.: `(arquitetura * 0.5) + (testes * 0.35) + (doc * 0.15)`), com limites de tamanho, tokens, profundidade de parênteses e proteção contra divisão por zero ou overflow;
 - **Alocação balanceada e ranking determinístico (`EvaluatorAllocator` & `RankingCalculator`):** distribuição automática de submissões homologadas entre a banca, alerta de divergência entre notas, desempates consistentes por ordem de critérios e exportação de **relatórios PDF**;
 - **Certificados PDF verificáveis (`DomPDF`):** geração em A4 paisagem diferenciando automaticamente **Premiação (1º Ouro, 2º Prata, 3º Bronze)** e **Participação**, com validação pública em `/certificates/verify` e `/certificates/{code}` via código assinado com HMAC-SHA256 (`SB-YYYY-XXXX-HASH`);
-- **Listagens server-side com busca, filtros e paginação:** consultas paginadas no back-end em Desafios, Avaliações e Usuários (`LengthAwarePaginator` + `PaginationPayload`) com sincronização via URL, contadores globais por aba e busca protegida contra vazamento de identidade em *Blind Review*;
-- **Notificações e e-mails em fila assíncrona:** convites de banca, retificações de edital, decisões de homologação (individuais e em lote), resolução de recursos, alocações de avaliação (agrupadas e compatíveis com *Blind Review*) e encerramento de desafios processados via `ShouldQueue` + `afterCommit()` (com *retry/backoff* e worker dedicado), entregues por e-mail e no sino in-app com ícones por categoria
+- **Listagens server-side com busca, filtros e paginação:** consultas paginadas no back-end em Desafios, Avaliações, Usuários e Notificações (`LengthAwarePaginator` + `PaginationPayload`) com sincronização via URL, contadores globais por aba e busca protegida contra vazamento de identidade em *Blind Review*;
+- **Central de notificações, preferências e saúde das filas:** envios assíncronos via `ShouldQueue` + `afterCommit()` (com *retry/backoff* e worker dedicado), página `/notifications` com busca, filtros por status/categoria e limpeza em lote, controle granular de e-mails por categoria em `/settings/notifications` e painel administrativo `/queues` para monitorar jobs pendentes, inspecionar *stack traces* de `failed_jobs` e reprocessar ou descartar falhas pela interface;
+- **Automações agendadas e lembretes idempotentes (`Scheduler`):** worker dedicado `scheduler` (`schedule:work`) executando expiração automática de convites vencidos (`scorebench:expire-invitations`) e lembretes em fila com controle de unicidade em `scheduled_reminder_logs` (`scorebench:send-reminders`) para prazos de submissão, janela de recursos e cobrança periódica de avaliações pendentes compatível com *Blind Review*
 
 ---
 
 <a id="seguranca"></a>
 ## 🛡️ Segurança e hardening
 
-- **Proteção contra *mass assignment*:** atributos sensíveis (`role`, `email_verified_at`) fora de `$fillable`, atribuídos explicitamente em fluxos autorizados e seeders;
+- **Proteção contra *mass assignment*:** atributos sensíveis (`role`, `email_verified_at`, `notification_preferences`) fora de `$fillable`, atribuídos explicitamente em fluxos autorizados e seeders;
 - **Cabeçalhos de segurança e CSP:** `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy` e `Content-Security-Policy` ativa fora do ambiente local;
 - **Blindagem de arquivos e PDFs:** avatares e pacotes `.zip` armazenados em disco privado e entregues via rotas autorizadas com `nosniff`; `DomPDF` configurado com `isRemoteEnabled: false` e `isPhpEnabled: false`;
 - **Rate limiting e governança de rede:** limitadores dedicados em autenticação, configurações, submissões, convites, exportações PDF e verificação de certificados, além de suporte a `TRUSTED_PROXIES` configurável por ambiente;
-- **Auditoria contínua no CI:** execução automatizada de `composer audit` e `npm audit --omit=dev` no workflow de lint, junto à suíte Pest (210+ testes)
+- **Auditoria contínua no CI:** execução automatizada de `composer audit` e `npm audit --omit=dev` no workflow de lint, junto à suíte Pest (220+ testes)
 
 ---
 
@@ -93,10 +94,10 @@ A interface adota uma estética **neo-brutalista** (bordas marcadas, sombras dur
 
 | Camada | Tecnologias |
 | :--- | :--- |
-| **Back-end** | PHP 8.4 (`^8.2`), Laravel 13, Queues (`database`), Inertia.js v3, Ziggy, DomPDF (`barryvdh/laravel-dompdf`) |
+| **Back-end** | PHP 8.4 (`^8.2`), Laravel 13, Queues & Scheduler (`database`), Inertia.js v3, Ziggy, DomPDF (`barryvdh/laravel-dompdf`) |
 | **Front-end** | React 19, TypeScript 5.9, Tailwind CSS v4, Radix UI, Lucide Icons, Vite 8 |
 | **Banco de dados** | PostgreSQL 16 (Docker) / SQLite `:memory:` (suíte de testes) |
-| **Infra & Qualidade** | Docker Compose (`app`, `queue`, `vite`, `postgres`, `mailpit`), Pest 5, Laravel Pint, ESLint 9, Prettier, GitHub Actions |
+| **Infra & Qualidade** | Docker Compose (`app`, `queue`, `scheduler`, `vite`, `postgres`, `mailpit`), Pest 5, Laravel Pint, ESLint 9, Prettier, GitHub Actions |
 
 ---
 
@@ -121,11 +122,11 @@ A interface adota uma estética **neo-brutalista** (bordas marcadas, sombras dur
    docker compose run --rm app composer install
    ```
 
-3. **Suba os containers (`postgres`, `mailpit`, `app`, `queue` e `vite`):**
+3. **Suba os containers (`postgres`, `mailpit`, `app`, `queue`, `scheduler` e `vite`):**
    ```bash
    docker compose up -d
    ```
-   > O container `vite` instala automaticamente as dependências Node (`npm install`) e sobe o servidor de desenvolvimento na porta `5173`; o container `queue` executa `php artisan queue:work` para processar e-mails e notificações assíncronas em segundo plano.
+   > O container `vite` instala automaticamente as dependências Node (`npm install`) e sobe o servidor de desenvolvimento na porta `5173`; o `queue` executa `php artisan queue:work` para processar envios assíncronos e o `scheduler` roda `php artisan schedule:work` para expiração de convites e lembretes automáticos.
 
 4. **Gere a chave da aplicação e execute as migrações + seeder inicial (`AdminUserSeeder`):**
    ```bash
@@ -139,6 +140,7 @@ A interface adota uma estética **neo-brutalista** (bordas marcadas, sombras dur
    - **Validação pública de certificados:** `http://localhost:8000/certificates/verify`
    - **Mailpit (e-mails de convite e notificações):** `http://localhost:8025`
    - **Logs do worker de filas:** `docker compose logs -f queue`
+   - **Logs do scheduler:** `docker compose logs -f scheduler`
 
 ---
 
