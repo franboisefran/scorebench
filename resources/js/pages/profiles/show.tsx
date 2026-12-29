@@ -68,12 +68,10 @@ export default function UserProfileShow({
     const content = (
         <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 sm:p-6">
             {showBackToUsers && (
-                <div>
-                    <Link href="/users#contas-cadastradas" className="nb-btn nb-btn-secondary inline-flex px-3 py-1.5 text-xs">
-                        <ArrowLeft className="size-3.5" />
-                        Voltar para contas cadastradas
-                    </Link>
-                </div>
+                <Link href="/users#contas-cadastradas" className="nb-back-link">
+                    <ArrowLeft className="size-3.5" />
+                    Voltar para contas cadastradas
+                </Link>
             )}
 
             <section className="nb-card overflow-hidden p-0">
