@@ -6,10 +6,13 @@ use App\Models\Challenge;
 use App\Models\ChallengeAmendment;
 use App\Models\Submission;
 use App\Models\User;
+use App\Notifications\AppealDeadlineReminder;
 use App\Notifications\ChallengeAmendmentPublished;
 use App\Notifications\ChallengeClosed;
 use App\Notifications\EvaluationsAllocated;
 use App\Notifications\HomologationAppealResolved;
+use App\Notifications\PendingEvaluationsReminder;
+use App\Notifications\SubmissionDeadlineReminder;
 use App\Notifications\SubmissionHomologationUpdated;
 use App\Support\NotificationPreferences;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -22,11 +25,12 @@ it('renders and updates user email notification preferences', function (): void 
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('settings/notifications')
-            ->has('categories', 4)
+            ->has('categories', 5)
             ->where('preferences.amendments', true)
             ->where('preferences.homologation', true)
             ->where('preferences.evaluations', true)
-            ->where('preferences.challenge_results', true));
+            ->where('preferences.challenge_results', true)
+            ->where('preferences.reminders', true));
 
     $this->actingAs($user)
         ->patch('/settings/notifications', [
@@ -34,6 +38,7 @@ it('renders and updates user email notification preferences', function (): void 
             'homologation' => true,
             'evaluations' => false,
             'challenge_results' => false,
+            'reminders' => false,
         ])
         ->assertRedirect('/settings/notifications');
 
@@ -43,6 +48,7 @@ it('renders and updates user email notification preferences', function (): void 
     expect($user->wantsEmailFor(NotificationPreferences::CATEGORY_HOMOLOGATION))->toBeTrue();
     expect($user->wantsEmailFor(NotificationPreferences::CATEGORY_EVALUATIONS))->toBeFalse();
     expect($user->wantsEmailFor(NotificationPreferences::CATEGORY_CHALLENGE_RESULTS))->toBeFalse();
+    expect($user->wantsEmailFor(NotificationPreferences::CATEGORY_REMINDERS))->toBeFalse();
 });
 
 it('suppresses mail channel while keeping database channel when category email is disabled', function (): void {
@@ -52,6 +58,7 @@ it('suppresses mail channel while keeping database channel when category email i
         NotificationPreferences::CATEGORY_HOMOLOGATION => false,
         NotificationPreferences::CATEGORY_EVALUATIONS => false,
         NotificationPreferences::CATEGORY_CHALLENGE_RESULTS => true,
+        NotificationPreferences::CATEGORY_REMINDERS => false,
     ];
     $user->save();
 
@@ -73,4 +80,7 @@ it('suppresses mail channel while keeping database channel when category email i
     expect((new HomologationAppealResolved($submission))->via($user))->toBe(['database']);
     expect((new EvaluationsAllocated($challenge, 2))->via($user))->toBe(['database']);
     expect((new ChallengeClosed($challenge))->via($user))->toBe(['database', 'mail']);
+    expect((new SubmissionDeadlineReminder($challenge))->via($user))->toBe(['database']);
+    expect((new AppealDeadlineReminder($submission))->via($user))->toBe(['database']);
+    expect((new PendingEvaluationsReminder($challenge, 2))->via($user))->toBe(['database']);
 });

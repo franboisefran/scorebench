@@ -14,6 +14,8 @@ final class NotificationPreferences
 
     public const CATEGORY_CHALLENGE_RESULTS = 'challenge_results';
 
+    public const CATEGORY_REMINDERS = 'reminders';
+
     /**
      * @return array<string, array{
      *     label: string,
@@ -52,6 +54,16 @@ final class NotificationPreferences
                 'label' => 'Encerramento e resultados',
                 'description' => 'Publicação do ranking oficial e liberação de certificados ao encerrar um desafio',
                 'types' => ['challenge_closed'],
+                'default_email' => true,
+            ],
+            self::CATEGORY_REMINDERS => [
+                'label' => 'Lembretes de prazos e pendências',
+                'description' => 'Avisos automáticos antes do fim do prazo de submissão ou recurso e lembretes de avaliações pendentes',
+                'types' => [
+                    'submission_deadline_reminder',
+                    'appeal_deadline_reminder',
+                    'pending_evaluations_reminder',
+                ],
                 'default_email' => true,
             ],
         ];

@@ -10,6 +10,7 @@ enum InvitationStatus: string
     case ACCEPTED = 'accepted';
     case DECLINED = 'declined';
     case REVOKED = 'revoked';
+    case EXPIRED = 'expired';
 
     public function label(): string
     {
@@ -18,6 +19,7 @@ enum InvitationStatus: string
             self::ACCEPTED => 'Aceito',
             self::DECLINED => 'Recusado',
             self::REVOKED => 'Cancelado',
+            self::EXPIRED => 'Expirado',
         };
     }
 }

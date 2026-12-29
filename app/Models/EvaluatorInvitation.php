@@ -47,7 +47,7 @@ class EvaluatorInvitation extends Model
 
     public function isExpired(): bool
     {
-        return now()->greaterThan($this->expires_at);
+        return $this->status === InvitationStatus::EXPIRED || now()->greaterThan($this->expires_at);
     }
 
     public function isPending(): bool
