@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\UserRole;
+use App\Support\NotificationPreferences;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -44,6 +45,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'role' => UserRole::class,
+            'notification_preferences' => 'array',
         ];
     }
 
@@ -98,5 +100,18 @@ class User extends Authenticatable
     public function profile(): HasOne
     {
         return $this->hasOne(UserProfile::class);
+    }
+
+    /**
+     * @return array<string, bool>
+     */
+    public function emailNotificationPreferences(): array
+    {
+        return NotificationPreferences::resolveEmailPreferences($this->notification_preferences);
+    }
+
+    public function wantsEmailFor(string $category): bool
+    {
+        return NotificationPreferences::wantsEmailFor($this->notification_preferences, $category);
     }
 }
