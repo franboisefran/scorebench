@@ -1,0 +1,72 @@
+x-app-common: &app-common
+  build:
+    context: .
+    dockerfile: Dockerfile.prod
+    target: app
+  env_file:
+    - path: .env.production
+      required: false
+  restart: unless-stopped
+  volumes:
+    - scorebench_prod_storage:/var/www/html/storage/app
+  depends_on:
+    postgres:
+      condition: service_healthy
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-scorebench}
+      POSTGRES_USER: ${DB_USERNAME:-scorebench}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-change-me-in-production}
+    volumes:
+      - scorebench_prod_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-scorebench} -d ${DB_DATABASE:-scorebench}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  app:
+    <<: *app-common
+    environment:
+      RUN_MIGRATIONS: ${RUN_MIGRATIONS:-false}
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 9000, $e, $s, 2) ? 0 : 1);"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.prod
+      target: web
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8080}:80"
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/up >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  queue:
+    <<: *app-common
+    command: php artisan queue:work --tries=3 --backoff=10,30,60 --sleep=3 --max-time=3600
+    stop_grace_period: 60s
+
+  scheduler:
+    <<: *app-common
+    command: php artisan schedule:work
+
+volumes:
+  scorebench_prod_pgdata:
+  scorebench_prod_storage:
