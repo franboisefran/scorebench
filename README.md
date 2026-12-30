@@ -17,19 +17,19 @@
 </p>
 
 <p>
-  <a href="https://github.com/franboisefran/scorebench/actions/workflows/tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/franboisefran/scorebench/tests.yml?branch=main&style=for-the-badge&label=TESTS&labelColor=18181B" alt="Tests" /></a>
-  <a href="https://github.com/franboisefran/scorebench/actions/workflows/lint.yml"><img src="https://img.shields.io/github/actions/workflow/status/franboisefran/scorebench/lint.yml?branch=main&style=for-the-badge&label=LINT&labelColor=18181B" alt="Lint" /></a>
-  <img src="https://img.shields.io/badge/LICENSE-MIT-FACC15?style=for-the-badge&labelColor=18181B" alt="MIT License" />
+  <a href="[https://github.com/franboisefran/scorebench/actions/workflows/tests.yml](https://github.com/franboisefran/scorebench/actions/workflows/tests.yml)"><img src="[https://img.shields.io/github/actions/workflow/status/franboisefran/scorebench/tests.yml?branch=main&style=for-the-badge&label=TESTS&labelColor=18181B](https://img.shields.io/github/actions/workflow/status/franboisefran/scorebench/tests.yml?branch=main&style=for-the-badge&label=TESTS&labelColor=18181B)" alt="Tests" /></a>
+  <a href="[https://github.com/franboisefran/scorebench/actions/workflows/lint.yml](https://github.com/franboisefran/scorebench/actions/workflows/lint.yml)"><img src="[https://img.shields.io/github/actions/workflow/status/franboisefran/scorebench/lint.yml?branch=main&style=for-the-badge&label=LINT&labelColor=18181B](https://img.shields.io/github/actions/workflow/status/franboisefran/scorebench/lint.yml?branch=main&style=for-the-badge&label=LINT&labelColor=18181B)" alt="Lint" /></a>
+  <img src="[https://img.shields.io/badge/LICENSE-MIT-FACC15?style=for-the-badge&labelColor=18181B](https://img.shields.io/badge/LICENSE-MIT-FACC15?style=for-the-badge&labelColor=18181B)" alt="MIT License" />
 </p>
 
 <p>
-  <img src="https://img.shields.io/badge/PHP-8.4-777BB4?style=for-the-badge&labelColor=18181B" alt="PHP 8.4" />
-  <img src="https://img.shields.io/badge/Laravel-13-FF2D20?style=for-the-badge&labelColor=18181B" alt="Laravel 13" />
-  <img src="https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&labelColor=18181B" alt="React 19" />
-  <img src="https://img.shields.io/badge/TypeScript-5.9-3178C6?style=for-the-badge&labelColor=18181B" alt="TypeScript" />
-  <img src="https://img.shields.io/badge/Tailwind-v4-06B6D4?style=for-the-badge&labelColor=18181B" alt="Tailwind CSS v4" />
-  <img src="https://img.shields.io/badge/PostgreSQL-16-4169E1?style=for-the-badge&labelColor=18181B" alt="PostgreSQL 16" />
-  <img src="https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&labelColor=18181B" alt="Docker Compose" />
+  <img src="[https://img.shields.io/badge/PHP-8.4-777BB4?style=for-the-badge&labelColor=18181B](https://img.shields.io/badge/PHP-8.4-777BB4?style=for-the-badge&labelColor=18181B)" alt="PHP 8.4" />
+  <img src="[https://img.shields.io/badge/Laravel-13-FF2D20?style=for-the-badge&labelColor=18181B](https://img.shields.io/badge/Laravel-13-FF2D20?style=for-the-badge&labelColor=18181B)" alt="Laravel 13" />
+  <img src="[https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&labelColor=18181B](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&labelColor=18181B)" alt="React 19" />
+  <img src="[https://img.shields.io/badge/TypeScript-5.9-3178C6?style=for-the-badge&labelColor=18181B](https://img.shields.io/badge/TypeScript-5.9-3178C6?style=for-the-badge&labelColor=18181B)" alt="TypeScript" />
+  <img src="[https://img.shields.io/badge/Tailwind-v4-06B6D4?style=for-the-badge&labelColor=18181B](https://img.shields.io/badge/Tailwind-v4-06B6D4?style=for-the-badge&labelColor=18181B)" alt="Tailwind CSS v4" />
+  <img src="[https://img.shields.io/badge/PostgreSQL-16-4169E1?style=for-the-badge&labelColor=18181B](https://img.shields.io/badge/PostgreSQL-16-4169E1?style=for-the-badge&labelColor=18181B)" alt="PostgreSQL 16" />
+  <img src="[https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&labelColor=18181B](https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&labelColor=18181B)" alt="Docker Compose" />
 </p>
 
 </div>
@@ -39,7 +39,7 @@
 <a id="sobre"></a>
 ## 💻 Sobre o projeto
 
-O **ScoreBench** cobre o ciclo completo de desafios e provas técnicas — da publicação do edital e composição de banca até a homologação com recursos, distribuição cega entre avaliadores, cálculo determinístico de notas e emissão de certificados PDF com validação pública
+O **ScoreBench** cobre o ciclo completo de desafios e provas técnicas — da publicação do edital e composição de banca até a homologação com recursos, distribuição cega entre avaliadores, cálculo determinístico de notas, auditoria operacional e emissão de certificados PDF com validação pública
 
 A interface adota uma estética **neo-brutalista** (bordas marcadas, sombras duras e alta legibilidade) voltada para clareza operacional em fluxos densos de triagem, avaliação e auditoria
 
@@ -67,12 +67,13 @@ A interface adota uma estética **neo-brutalista** (bordas marcadas, sombras dur
 
 - **Usuários, perfis, avatares e convites (`ADMIN`, `EVALUATOR`, `CANDIDATE`):** controle de acesso centralizado em Laravel Policies, perfis configuráveis (bio, headline, habilidades, links e visibilidade pública/privada), upload de avatar servido via streaming autenticado com remoção automática do storage na exclusão de conta/usuário, convites dedicados para banca e candidatos (com preview e revogação) e inscrição em um clique antes do envio;
 - **Ciclo de vida e governança de desafios:** transições controladas entre `DRAFT`, `OPEN`, `EVALUATING` e `CLOSED`, critérios configuráveis, encerramento antecipado protegido, retenção via soft-delete e **retificações públicas de edital** com auto-diff e notificações por e-mail e in-app;
-- **Homologação, recursos e trilha de auditoria:** indeferimento em 3 níveis (com opção de recurso e reenvio dentro do prazo), trava de homologações aprovadas, reversão auditada e histórico completo em `homologation_events`;
+- **Homologação, recursos e histórico de decisões:** indeferimento em 3 níveis (com opção de recurso e reenvio dentro do prazo), trava de homologações aprovadas, reversão auditada e histórico completo em `homologation_events`;
+- **Trilha unificada de auditoria (`ChallengeAuditLog`):** central administrativa por desafio em `/challenges/{slug}/audit` registrando eventos de ciclo de vida, governança, convites de banca (inclusive expirações automáticas via scheduler), homologação, recursos e alocações (automáticas e manuais), com filtros por categoria, responsável, busca textual e paginação;
 - **Avaliação cega (*Blind Review*):** ocultação automática da identidade do candidato para avaliadores, entrega restrita a pacote `.zip` com nome anonimizado (`submissao-{id}.zip`), bloqueio e mascaramento de `repository_url`, `demo_url`, perfil e avatar do candidato durante avaliações ativas e alertas preventivos contra vazamento de identidade;
 - **Motor de fórmulas dinâmicas (`FormulaEngine`):** parsing e cálculo seguro (Shunting-yard / RPN, sem `eval`) de expressões matemáticas customizáveis por critério (ex.: `(arquitetura * 0.5) + (testes * 0.35) + (doc * 0.15)`), com limites de tamanho, tokens, profundidade de parênteses e proteção contra divisão por zero ou overflow;
-- **Alocação balanceada e ranking determinístico (`EvaluatorAllocator` & `RankingCalculator`):** distribuição automática de submissões homologadas entre a banca, alerta de divergência entre notas, desempates consistentes por ordem de critérios e exportação de **relatórios PDF**;
+- **Alocação balanceada, ranking determinístico e exportações operacionais (`EvaluatorAllocator` & `RankingCalculator`):** distribuição automática e manual de submissões homologadas entre a banca, alerta de divergência entre notas, desempates consistentes por ordem de critérios, relatórios **PDF** e exportações **CSV** em padrão PT-BR (BOM UTF-8, separador `;`, vírgula decimal e datas `DD/MM/AAAA HH:MM:SS`) para **Inscritos**, **Submissões e Homologação**, **Matriz de Avaliações** (compatível com *Blind Review*), **Ranking consolidado** e **Trilha de Auditoria**;
 - **Certificados PDF verificáveis (`DomPDF`):** geração em A4 paisagem diferenciando automaticamente **Premiação (1º Ouro, 2º Prata, 3º Bronze)** e **Participação**, com validação pública em `/certificates/verify` e `/certificates/{code}` via código assinado com HMAC-SHA256 (`SB-YYYY-XXXX-HASH`);
-- **Listagens server-side com busca, filtros e paginação:** consultas paginadas no back-end em Desafios, Avaliações, Usuários e Notificações (`LengthAwarePaginator` + `PaginationPayload`) com sincronização via URL, contadores globais por aba e busca protegida contra vazamento de identidade em *Blind Review*;
+- **Listagens server-side com busca, filtros e paginação:** consultas paginadas no back-end em Desafios, Avaliações, Usuários, Notificações e Auditoria (`LengthAwarePaginator` + `PaginationPayload`) com sincronização via URL, contadores globais por aba e busca protegida contra vazamento de identidade em *Blind Review*;
 - **Central de notificações, preferências e saúde das filas:** envios assíncronos via `ShouldQueue` + `afterCommit()` (com *retry/backoff* e worker dedicado), página `/notifications` com busca, filtros por status/categoria e limpeza em lote, controle granular de e-mails por categoria em `/settings/notifications` e painel administrativo `/queues` para monitorar jobs pendentes, inspecionar *stack traces* de `failed_jobs` e reprocessar ou descartar falhas pela interface;
 - **Automações agendadas e lembretes idempotentes (`Scheduler`):** worker dedicado `scheduler` (`schedule:work`) executando expiração automática de convites vencidos (`scorebench:expire-invitations`) e lembretes em fila com controle de unicidade em `scheduled_reminder_logs` (`scorebench:send-reminders`) para prazos de submissão, janela de recursos e cobrança periódica de avaliações pendentes compatível com *Blind Review*
 
@@ -83,9 +84,9 @@ A interface adota uma estética **neo-brutalista** (bordas marcadas, sombras dur
 
 - **Proteção contra *mass assignment*:** atributos sensíveis (`role`, `email_verified_at`, `notification_preferences`) fora de `$fillable`, atribuídos explicitamente em fluxos autorizados e seeders;
 - **Cabeçalhos de segurança e CSP:** `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy` e `Content-Security-Policy` ativa fora do ambiente local;
-- **Blindagem de arquivos e PDFs:** avatares e pacotes `.zip` armazenados em disco privado e entregues via rotas autorizadas com `nosniff`; `DomPDF` configurado com `isRemoteEnabled: false` e `isPhpEnabled: false`;
+- **Blindagem de arquivos, PDFs e CSVs:** avatares e pacotes `.zip` armazenados em disco privado e entregues via rotas autorizadas com `nosniff`; `DomPDF` configurado com `isRemoteEnabled: false` e `isPhpEnabled: false`; exportações CSV protegidas contra *CSV Injection* (`CsvExporter`) com escape de células iniciadas por fórmulas (`=`, `+`, `-`, `@`);
 - **Rate limiting e governança de rede:** limitadores dedicados em autenticação, configurações, submissões, convites, exportações PDF e verificação de certificados, além de suporte a `TRUSTED_PROXIES` configurável por ambiente;
-- **Auditoria contínua no CI:** execução automatizada de `composer audit` e `npm audit --omit=dev` no workflow de lint, junto à suíte Pest (220+ testes)
+- **Auditoria contínua no CI:** execução automatizada de `composer audit` e `npm audit --omit=dev` no workflow de lint, junto à suíte Pest (230+ testes).
 
 ---
 
@@ -111,7 +112,7 @@ A interface adota uma estética **neo-brutalista** (bordas marcadas, sombras dur
 
 1. **Clone o repositório e configure o ambiente:**
    ```bash
-   git clone [https://github.com/franboisefran/scorebench.git](https://github.com/franboisefran/scorebench.git)
+   git clone https://github.com/franboisefran/scorebench.git
    cd scorebench
    cp .env.example .env
    ```
@@ -172,5 +173,5 @@ Distribuído sob a licença **MIT** - consulte o arquivo [`LICENSE`](LICENSE) pa
 ---
 
 <p align="center">
-  Feito com ☕ e bordas grossas por <a href="https://franboisefran.github.io/thats_that_me_fran/">Fran</a> • <a href="https://www.linkedin.com/in/francielleferrari/">LinkedIn</a>
+  Feito com ☕ e bordas grossas por <a href="[https://franboisefran.github.io/thats_that_me_fran/](https://franboisefran.github.io/thats_that_me_fran/)">Fran</a> • <a href="[https://www.linkedin.com/in/francielleferrari/](https://www.linkedin.com/in/francielleferrari/)">LinkedIn</a>
 </p>
