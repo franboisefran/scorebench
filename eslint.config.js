@@ -38,7 +38,24 @@ export default [
         },
     },
     {
-        ignores: ['vendor', 'node_modules', 'public', 'bootstrap/ssr', 'tailwind.config.js', '.github/**'],
+        files: ['playwright.config.ts', 'tests/e2e/**/*.ts'],
+        languageOptions: {
+            globals: {
+                ...globals.node,
+            },
+        },
+    },
+    {
+        ignores: [
+            'vendor',
+            'node_modules',
+            'public',
+            'bootstrap/ssr',
+            'tailwind.config.js',
+            '.github/**',
+            'playwright-report/**',
+            'test-results/**',
+        ],
     },
     prettier, // Turn off all rules that might conflict with Prettier
 ];
