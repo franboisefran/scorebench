@@ -13,6 +13,7 @@
   <a href="#seguranca">segurança</a> •
   <a href="#stack">stack</a> •
   <a href="#rodar">rodar localmente</a> •
+  <a href="#producao">produção</a> •
   <a href="#testes">testes</a>
 </p>
 
@@ -30,6 +31,7 @@
   <img src="https://img.shields.io/badge/Tailwind-v4-06B6D4?style=for-the-badge&labelColor=18181B" alt="Tailwind CSS v4" />
   <img src="https://img.shields.io/badge/PostgreSQL-16-4169E1?style=for-the-badge&labelColor=18181B" alt="PostgreSQL 16" />
   <img src="https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&labelColor=18181B" alt="Docker Compose" />
+  <img src="https://img.shields.io/badge/Playwright-E2E-2EAD33?style=for-the-badge&labelColor=18181B" alt="Playwright E2E" />
 </p>
 
 </div>
@@ -86,7 +88,7 @@ A interface adota uma estética **neo-brutalista** (bordas marcadas, sombras dur
 - **Cabeçalhos de segurança e CSP:** `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy` e `Content-Security-Policy` ativa fora do ambiente local;
 - **Blindagem de arquivos, PDFs e CSVs:** avatares e pacotes `.zip` armazenados em disco privado e entregues via rotas autorizadas com `nosniff`; `DomPDF` configurado com `isRemoteEnabled: false` e `isPhpEnabled: false`; exportações CSV protegidas contra *CSV Injection* (`CsvExporter`) com escape de células iniciadas por fórmulas (`=`, `+`, `-`, `@`);
 - **Rate limiting e governança de rede:** limitadores dedicados em autenticação, configurações, submissões, convites, exportações PDF e verificação de certificados, além de suporte a `TRUSTED_PROXIES` configurável por ambiente;
-- **Auditoria contínua no CI:** execução automatizada de `composer audit` e `npm audit --omit=dev` no workflow de lint, junto à suíte Pest (230+ testes).
+- **Hardening de produção e auditoria contínua:** imagens multi-stage dedicadas (`PHP 8.4-FPM` com OPcache + `Nginx stable-alpine` sem exposição de versão e com execução não-root para workers), além de `composer audit`, `npm audit --omit=dev`, **234 testes Pest rodando contra PostgreSQL 16** e testes **E2E em Playwright** no GitHub Actions
 
 ---
 
@@ -97,8 +99,8 @@ A interface adota uma estética **neo-brutalista** (bordas marcadas, sombras dur
 | :--- | :--- |
 | **Back-end** | PHP 8.4 (`^8.2`), Laravel 13, Queues & Scheduler (`database`), Inertia.js v3, Ziggy, DomPDF (`barryvdh/laravel-dompdf`) |
 | **Front-end** | React 19, TypeScript 5.9, Tailwind CSS v4, Radix UI, Lucide Icons, Vite 8 |
-| **Banco de dados** | PostgreSQL 16 (Docker) / SQLite `:memory:` (suíte de testes) |
-| **Infra & Qualidade** | Docker Compose (`app`, `queue`, `scheduler`, `vite`, `postgres`, `mailpit`), Pest 5, Laravel Pint, ESLint 9, Prettier, GitHub Actions |
+| **Banco de dados** | PostgreSQL 16 (dev, produção e CI) / SQLite `:memory:` (execução rápida local) |
+| **Infra & Qualidade** | Docker Compose (dev & produção com Nginx + PHP-FPM), Pest 5, Playwright (E2E), Laravel Pint, ESLint 9, Prettier, GitHub Actions |
 
 ---
 
@@ -127,7 +129,7 @@ A interface adota uma estética **neo-brutalista** (bordas marcadas, sombras dur
    ```bash
    docker compose up -d
    ```
-   > O container `vite` instala automaticamente as dependências Node (`npm install`) e sobe o servidor de desenvolvimento na porta `5173`; o `queue` executa `php artisan queue:work` para processar envios assíncronos e o `scheduler` roda `php artisan schedule:work` para expiração de convites e lembretes automáticos.
+   > O container `vite` instala automaticamente as dependências Node (`npm install`) e sobe o servidor de desenvolvimento na porta `5173`; o `queue` executa `php artisan queue:work` para processar envios assíncronos e o `scheduler` roda `php artisan schedule:work` para expiração de convites e lembretes automáticos
 
 4. **Gere a chave da aplicação e execute as migrações + seeder inicial (`AdminUserSeeder`):**
    ```bash
@@ -138,6 +140,7 @@ A interface adota uma estética **neo-brutalista** (bordas marcadas, sombras dur
 
 5. **Acesse os serviços:**
    - **Aplicação web:** `http://localhost:8000`
+   - **Healthcheck:** `http://localhost:8000/up`
    - **Validação pública de certificados:** `http://localhost:8000/certificates/verify`
    - **Mailpit (e-mails de convite e notificações):** `http://localhost:8025`
    - **Logs do worker de filas:** `docker compose logs -f queue`
@@ -145,12 +148,33 @@ A interface adota uma estética **neo-brutalista** (bordas marcadas, sombras dur
 
 ---
 
+<a id="producao"></a>
+## 📦 Build e stack de produção
+
+O projeto inclui um `Dockerfile.prod` multi-stage (`app` com PHP 8.4-FPM + OPcache e `web` com Nginx servindo os assets compilados) e um `docker-compose.prod.yml` com healthchecks e volumes persistentes para banco e uploads (`storage/app`):
+
+```bash
+cp .env.production.example .env.production
+# Preencha APP_KEY, APP_URL, DB_PASSWORD, TRUSTED_PROXIES e credenciais SMTP
+
+docker compose -f docker-compose.prod.yml up -d --build
+docker compose -f docker-compose.prod.yml exec app php artisan migrate --force
+```
+
+---
+
 <a id="testes"></a>
 ## 📊 Testes e qualidade de código
 
 ```bash
-# Testes de feature e unidade (Pest)
+# Testes de feature e unidade (Pest em SQLite :memory:)
 docker compose exec app php artisan test
+
+# Suíte Pest contra PostgreSQL 16 (mesmo perfil do CI)
+docker compose exec -e DB_HOST=postgres app ./vendor/bin/pest -c phpunit.pgsql.xml
+
+# Testes End-to-End no navegador (Playwright)
+npm run test:e2e
 
 # Formatação, tipagem e lint (PHP + TypeScript/React)
 docker compose exec app ./vendor/bin/pint --test
