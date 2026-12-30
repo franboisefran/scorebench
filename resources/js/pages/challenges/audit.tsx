@@ -12,7 +12,20 @@ import {
     type PaginatedResponse,
 } from '@/types/scorebench';
 import { Head, Link, router } from '@inertiajs/react';
-import { ArrowLeft, Bot, ClipboardCheck, FileText, GitCommitHorizontal, History, Search, ShieldCheck, UserRound, Users, X } from 'lucide-react';
+import {
+    ArrowLeft,
+    Bot,
+    ClipboardCheck,
+    Download,
+    FileText,
+    GitCommitHorizontal,
+    History,
+    Search,
+    ShieldCheck,
+    UserRound,
+    Users,
+    X,
+} from 'lucide-react';
 import { type ReactNode, type SubmitEvent, useState } from 'react';
 
 interface ChallengeAuditPageProps {
@@ -121,6 +134,19 @@ export default function ChallengeAuditPage({ challenge, auditLogs, counts, categ
 
     const hasActiveFilters = filters.q !== '' || filters.category !== 'all' || filters.actor !== 'all';
 
+    const exportSearchParams = new URLSearchParams();
+    if (filters.q !== '') {
+        exportSearchParams.set('q', filters.q);
+    }
+    if (filters.category !== 'all') {
+        exportSearchParams.set('category', filters.category);
+    }
+    if (filters.actor !== 'all') {
+        exportSearchParams.set('actor', filters.actor);
+    }
+    const exportQuery = exportSearchParams.toString();
+    const auditExportUrl = `/challenges/${challenge.slug}/exports/audit${exportQuery !== '' ? `?${exportQuery}` : ''}`;
+
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={`Auditoria — ${challenge.title}`} />
@@ -148,6 +174,11 @@ export default function ChallengeAuditPage({ challenge, auditLogs, counts, categ
                                 </div>
                                 <h1 className="text-xl font-black tracking-tight sm:text-2xl">{challenge.title}</h1>
                             </div>
+
+                            <a href={auditExportUrl} className="nb-btn nb-btn-secondary text-xs">
+                                <Download className="size-3.5" />
+                                {hasActiveFilters ? 'Exportar filtro (.csv)' : 'Exportar CSV'}
+                            </a>
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2">

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\ChallengeAllocationController;
 use App\Http\Controllers\ChallengeAuditController;
 use App\Http\Controllers\ChallengeController;
+use App\Http\Controllers\ChallengeDataExportController;
 use App\Http\Controllers\ChallengeEnrollmentController;
 use App\Http\Controllers\ChallengeRankingController;
 use App\Http\Controllers\ChallengeRankingExportController;
@@ -58,7 +59,7 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
         ->middleware('throttle:submissions')
         ->name('submissions.appeal.store');
 
-    // Homologação e análise de recursos (admi
+    // Homologação e análise de recursos (admin)
     Route::patch('challenges/{challenge:slug}/submissions/{submission}/homologation', [SubmissionHomologationController::class, 'update'])
         ->name('challenges.submissions.homologation.update');
     Route::post('challenges/{challenge:slug}/homologation/approve-all', [SubmissionHomologationController::class, 'approveAll'])
@@ -100,6 +101,16 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
         ->middleware('throttle:pdf-exports')
         ->name('challenges.ranking.pdf');
     Route::get('challenges/{challenge:slug}/ranking/csv', [ChallengeRankingExportController::class, 'csv'])->name('challenges.ranking.csv');
+
+    // Exportações CSV operacionais (admin)
+    Route::get('challenges/{challenge:slug}/exports/enrollments', [ChallengeDataExportController::class, 'enrollments'])
+        ->name('challenges.exports.enrollments');
+    Route::get('challenges/{challenge:slug}/exports/submissions', [ChallengeDataExportController::class, 'submissions'])
+        ->name('challenges.exports.submissions');
+    Route::get('challenges/{challenge:slug}/exports/evaluations', [ChallengeDataExportController::class, 'evaluations'])
+        ->name('challenges.exports.evaluations');
+    Route::get('challenges/{challenge:slug}/exports/audit', [ChallengeDataExportController::class, 'audit'])
+        ->name('challenges.exports.audit');
 
     // Trilha de auditoria do desafio (admin)
     Route::get('challenges/{challenge:slug}/audit', ChallengeAuditController::class)

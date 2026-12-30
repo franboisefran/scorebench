@@ -235,7 +235,7 @@ it('computes passing score, flags divergence for admin, and exports ranking as p
     expect($csvContent)->toContain("'+Projeto Lider")
         ->and($csvContent)->toContain("'=CMD|calc")
         ->and($csvContent)->toContain('Aprovado')
-        ->and($csvContent)->toContain('Nao classificado');
+        ->and($csvContent)->toContain('Não classificado');
 });
 
 it('masks candidate identity during blind review for evaluators and reveals after closing', function (): void {

@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Actions\Evaluation\GetChallengeRankingAction;
 use App\Models\Challenge;
 use App\Models\Submission;
+use App\Support\CsvExporter;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -85,89 +86,64 @@ class ChallengeRankingExportController extends Controller
             ->get()
             ->keyBy('id');
 
-        $filename = "ranking-{$challenge->slug}.csv";
+        $header = ['Posição', 'Submissão', 'Candidato', 'E-mail'];
 
-        return response()->streamDownload(function () use ($challenge, $ranked, $submissions): void {
-            $output = fopen('php://output', 'w');
+        foreach ($challenge->criteria as $criterion) {
+            $header[] = $criterion->name;
+        }
 
-            if ($output === false) {
-                return;
-            }
+        $header[] = 'Avaliações';
+        $header[] = 'Nota final';
 
-            // BOM UTF-8 para abrir com acentuação correta no Excel
-            fwrite($output, "\xEF\xBB\xBF");
+        if ($challenge->passing_score !== null) {
+            $header[] = 'Resultado';
+        }
 
-            $header = ['Posicao', 'Submissao', 'Candidato', 'Email'];
+        if ($challenge->divergence_threshold !== null) {
+            $header[] = 'Amplitude';
+            $header[] = 'Divergência';
+        }
+
+        $header[] = 'Enviada em';
+
+        $rows = [];
+
+        foreach ($ranked as $entry) {
+            /** @var Submission|null $submission */
+            $submission = $submissions->get($entry->submissionId);
+
+            $row = [
+                $entry->position !== null ? (string) $entry->position : 'Pendente',
+                $submission?->title ?? "Submissão #{$entry->submissionId}",
+                $submission?->candidate->name ?? '',
+                $submission?->candidate->email ?? '',
+            ];
 
             foreach ($challenge->criteria as $criterion) {
-                $header[] = $this->sanitizeCsvCell($criterion->name);
+                $row[] = $entry->finalScore !== null
+                    ? number_format($entry->criterionAverages[$criterion->key] ?? 0.0, 4, ',', '')
+                    : '';
             }
 
-            $header[] = 'Avaliacoes';
-            $header[] = 'Nota final';
+            $row[] = (string) $entry->completedEvaluationsCount;
+            $row[] = $entry->finalScore !== null ? number_format($entry->finalScore, 4, ',', '') : '';
 
             if ($challenge->passing_score !== null) {
-                $header[] = 'Resultado';
+                $row[] = $entry->passed === null
+                    ? 'Pendente'
+                    : ($entry->passed ? 'Aprovado' : 'Não classificado');
             }
 
             if ($challenge->divergence_threshold !== null) {
-                $header[] = 'Amplitude';
-                $header[] = 'Divergencia';
+                $row[] = number_format($entry->scoreSpread, 2, ',', '');
+                $row[] = $entry->hasDivergence ? 'Sim' : 'Não';
             }
 
-            $header[] = 'Enviada Em';
+            $row[] = CsvExporter::formatDateTime($entry->submittedAt);
 
-            fputcsv($output, $header);
-
-            foreach ($ranked as $entry) {
-                /** @var Submission|null $submission */
-                $submission = $submissions->get($entry->submissionId);
-
-                $row = [
-                    $entry->position !== null ? (string) $entry->position : 'Pendente',
-                    $this->sanitizeCsvCell($submission?->title ?? "Submissao #{$entry->submissionId}"),
-                    $this->sanitizeCsvCell($submission?->candidate->name ?? ''),
-                    $this->sanitizeCsvCell($submission?->candidate->email ?? ''),
-                ];
-
-                foreach ($challenge->criteria as $criterion) {
-                    $row[] = $entry->finalScore !== null
-                        ? number_format($entry->criterionAverages[$criterion->key] ?? 0.0, 4, '.', '')
-                        : '';
-                }
-
-                $row[] = (string) $entry->completedEvaluationsCount;
-                $row[] = $entry->finalScore !== null ? number_format($entry->finalScore, 4, '.', '') : '';
-
-                if ($challenge->passing_score !== null) {
-                    $row[] = $entry->passed === null
-                        ? 'Pendente'
-                        : ($entry->passed ? 'Aprovado' : 'Nao classificado');
-                }
-
-                if ($challenge->divergence_threshold !== null) {
-                    $row[] = number_format($entry->scoreSpread, 2, '.', '');
-                    $row[] = $entry->hasDivergence ? 'Sim' : 'Nao';
-                }
-
-                $row[] = $entry->submittedAt->setTimezone(new \DateTimeZone('America/Sao_Paulo'))->format('Y-m-d H:i:s');
-
-                fputcsv($output, $row);
-            }
-
-            fclose($output);
-        }, $filename, [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-            'X-Content-Type-Options' => 'nosniff',
-        ]);
-    }
-
-    private function sanitizeCsvCell(string $value): string
-    {
-        if ($value !== '' && in_array($value[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
-            return "'".$value;
+            $rows[] = $row;
         }
 
-        return $value;
+        return CsvExporter::download("ranking-{$challenge->slug}.csv", $header, $rows);
     }
 }
