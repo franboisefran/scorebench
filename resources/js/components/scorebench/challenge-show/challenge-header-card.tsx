@@ -1,3 +1,4 @@
+import { ChallengeExportsMenu } from '@/components/scorebench/challenge-show/challenge-exports-menu';
 import { FormulaPill } from '@/components/scorebench/formula-pill';
 import { ChallengeStatusBadge } from '@/components/scorebench/status-badge';
 import { formatDateTime, formatFileSize } from '@/lib/scorebench';
@@ -46,8 +47,8 @@ export function ChallengeHeaderCard({ challenge, permissions }: ChallengeHeaderC
     );
 
     return (
-        <div className="nb-card overflow-hidden p-0">
-            <div className="nb-topbar">
+        <div className="nb-card p-0">
+            <div className="nb-topbar rounded-t-[inherit]">
                 <span className="font-mono text-[11px] font-black tracking-widest uppercase opacity-75">SCOREBENCH // DETALHE DO DESAFIO</span>
                 <span className="font-mono text-[11px] font-bold opacity-60">/{challenge.slug}</span>
             </div>
@@ -102,6 +103,10 @@ export function ChallengeHeaderCard({ challenge, permissions }: ChallengeHeaderC
                     </div>
 
                     <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-2">
+                        {permissions.canUpdate && (
+                            <ChallengeExportsMenu slug={challenge.slug} isBlindActive={challenge.blind_review && challenge.status !== 'closed'} />
+                        )}
+
                         {permissions.canViewAudit && (
                             <Link href={`/challenges/${challenge.slug}/audit`} className="nb-btn nb-btn-secondary text-xs">
                                 <History className="size-3.5" />
