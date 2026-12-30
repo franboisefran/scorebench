@@ -17,19 +17,19 @@
 </p>
 
 <p>
-  <a href="[https://github.com/franboisefran/scorebench/actions/workflows/tests.yml](https://github.com/franboisefran/scorebench/actions/workflows/tests.yml)"><img src="[https://img.shields.io/github/actions/workflow/status/franboisefran/scorebench/tests.yml?branch=main&style=for-the-badge&label=TESTS&labelColor=18181B](https://img.shields.io/github/actions/workflow/status/franboisefran/scorebench/tests.yml?branch=main&style=for-the-badge&label=TESTS&labelColor=18181B)" alt="Tests" /></a>
-  <a href="[https://github.com/franboisefran/scorebench/actions/workflows/lint.yml](https://github.com/franboisefran/scorebench/actions/workflows/lint.yml)"><img src="[https://img.shields.io/github/actions/workflow/status/franboisefran/scorebench/lint.yml?branch=main&style=for-the-badge&label=LINT&labelColor=18181B](https://img.shields.io/github/actions/workflow/status/franboisefran/scorebench/lint.yml?branch=main&style=for-the-badge&label=LINT&labelColor=18181B)" alt="Lint" /></a>
-  <img src="[https://img.shields.io/badge/LICENSE-MIT-FACC15?style=for-the-badge&labelColor=18181B](https://img.shields.io/badge/LICENSE-MIT-FACC15?style=for-the-badge&labelColor=18181B)" alt="MIT License" />
+  <a href="https://github.com/franboisefran/scorebench/actions/workflows/tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/franboisefran/scorebench/tests.yml?branch=main&style=for-the-badge&label=TESTS&labelColor=18181B" alt="Tests" /></a>
+  <a href="https://github.com/franboisefran/scorebench/actions/workflows/lint.yml"><img src="https://img.shields.io/github/actions/workflow/status/franboisefran/scorebench/lint.yml?branch=main&style=for-the-badge&label=LINT&labelColor=18181B" alt="Lint" /></a>
+  <img src="https://img.shields.io/badge/LICENSE-MIT-FACC15?style=for-the-badge&labelColor=18181B" alt="MIT License" />
 </p>
 
 <p>
-  <img src="[https://img.shields.io/badge/PHP-8.4-777BB4?style=for-the-badge&labelColor=18181B](https://img.shields.io/badge/PHP-8.4-777BB4?style=for-the-badge&labelColor=18181B)" alt="PHP 8.4" />
-  <img src="[https://img.shields.io/badge/Laravel-13-FF2D20?style=for-the-badge&labelColor=18181B](https://img.shields.io/badge/Laravel-13-FF2D20?style=for-the-badge&labelColor=18181B)" alt="Laravel 13" />
-  <img src="[https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&labelColor=18181B](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&labelColor=18181B)" alt="React 19" />
-  <img src="[https://img.shields.io/badge/TypeScript-5.9-3178C6?style=for-the-badge&labelColor=18181B](https://img.shields.io/badge/TypeScript-5.9-3178C6?style=for-the-badge&labelColor=18181B)" alt="TypeScript" />
-  <img src="[https://img.shields.io/badge/Tailwind-v4-06B6D4?style=for-the-badge&labelColor=18181B](https://img.shields.io/badge/Tailwind-v4-06B6D4?style=for-the-badge&labelColor=18181B)" alt="Tailwind CSS v4" />
-  <img src="[https://img.shields.io/badge/PostgreSQL-16-4169E1?style=for-the-badge&labelColor=18181B](https://img.shields.io/badge/PostgreSQL-16-4169E1?style=for-the-badge&labelColor=18181B)" alt="PostgreSQL 16" />
-  <img src="[https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&labelColor=18181B](https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&labelColor=18181B)" alt="Docker Compose" />
+  <img src="https://img.shields.io/badge/PHP-8.4-777BB4?style=for-the-badge&labelColor=18181B" alt="PHP 8.4" />
+  <img src="https://img.shields.io/badge/Laravel-13-FF2D20?style=for-the-badge&labelColor=18181B" alt="Laravel 13" />
+  <img src="https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&labelColor=18181B" alt="React 19" />
+  <img src="https://img.shields.io/badge/TypeScript-5.9-3178C6?style=for-the-badge&labelColor=18181B" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/Tailwind-v4-06B6D4?style=for-the-badge&labelColor=18181B" alt="Tailwind CSS v4" />
+  <img src="https://img.shields.io/badge/PostgreSQL-16-4169E1?style=for-the-badge&labelColor=18181B" alt="PostgreSQL 16" />
+  <img src="https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&labelColor=18181B" alt="Docker Compose" />
 </p>
 
 </div>
@@ -173,5 +173,5 @@ Distribuído sob a licença **MIT** - consulte o arquivo [`LICENSE`](LICENSE) pa
 ---
 
 <p align="center">
-  Feito com ☕ e bordas grossas por <a href="[https://franboisefran.github.io/thats_that_me_fran/](https://franboisefran.github.io/thats_that_me_fran/)">Fran</a> • <a href="[https://www.linkedin.com/in/francielleferrari/](https://www.linkedin.com/in/francielleferrari/)">LinkedIn</a>
+  Feito com ☕ e bordas grossas por <a href="https://franboisefran.github.io/thats_that_me_fran/">Fran</a> • <a href="https://www.linkedin.com/in/francielleferrari/">LinkedIn</a>
 </p>
