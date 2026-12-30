@@ -34,7 +34,7 @@ services:
     environment:
       RUN_MIGRATIONS: ${RUN_MIGRATIONS:-false}
     healthcheck:
-      test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 9000, $e, $s, 2) ? 0 : 1);"]
+      test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 9000, timeout: 2) ? 0 : 1);"]
       interval: 15s
       timeout: 5s
       retries: 5

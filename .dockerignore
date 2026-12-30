@@ -27,3 +27,6 @@ storage/framework/sessions/*
 storage/framework/views/*
 storage/logs/*
 *.log
+playwright.config.ts
+playwright-report
+test-results
